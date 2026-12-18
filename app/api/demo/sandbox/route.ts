@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import {
-  ACCOUNT_COOKIE,
   VISITOR_COOKIE,
   ensureSandbox,
   newVisitorId,
@@ -33,7 +32,6 @@ export async function POST(request: Request): Promise<NextResponse> {
       maxAge: MAX_AGE_SECONDS,
     };
     response.cookies.set(VISITOR_COOKIE, visitorId, options);
-    response.cookies.set(ACCOUNT_COOKIE, sandbox.accountId, options);
     return response;
   } catch (error) {
     const status = error instanceof MockAdsError ? 502 : 500;

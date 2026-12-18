@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { Client, type Notification } from 'pg';
 import { getDatabaseUrl } from '../../../../../lib/db';
 import { readEvents } from '../../../../../lib/events';
-import { getTurnById } from '../../../../../lib/agent/store';
+import { readableTurn } from '../../../../../lib/intent/web';
 import type { TurnEvent } from '../../../../../lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
   const initialCursor = headerCursor ?? afterSeqParam ?? 0;
 
   try {
-    const turn = await getTurnById(id);
+    const turn = await readableTurn(request, id);
     if (!turn) {
       return errorResponse(404, 'not_found', `turn ${id} not found`);
     }
