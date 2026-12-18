@@ -204,3 +204,23 @@ export function mergeEvents<T extends { seq: number }>(existing: T[], incoming: 
   for (const e of incoming) bySeq.set(e.seq, e);
   return Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
 }
+
+export type ValidatorRejection = { type: string; keyword: string; notes: string[] };
+
+/** Proposals the validator refused during a turn, from its event log. */
+export function validatorRejections(
+  events: Array<{ type: string; payload: Record<string, unknown> }>,
+): ValidatorRejection[] {
+  const out: ValidatorRejection[] = [];
+  for (const e of events) {
+    if (e.type !== 'validator.rejected') continue;
+    const target = (e.payload.target ?? {}) as { keyword?: unknown; keywordId?: unknown };
+    const notes = Array.isArray(e.payload.notes) ? e.payload.notes.filter((n): n is string => typeof n === 'string') : [];
+    out.push({
+      type: String(e.payload.type ?? ''),
+      keyword: typeof target.keyword === 'string' ? target.keyword : String(target.keywordId ?? ''),
+      notes,
+    });
+  }
+  return out;
+}
