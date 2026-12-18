@@ -129,6 +129,26 @@ export const AGENT_TOOLS: LlmTool[] = [
 
 export const AGENT_TOOL_NAMES = AGENT_TOOLS.map((tool) => tool.name);
 
+export const WASTE_CANDIDATES_TOOL: LlmTool = {
+  name: 'get_waste_candidates',
+  description:
+    'Playbook v1 precomputed stats. Returns every search term and keyword with full-window numbers (days, clicks, cost, conversions, conversion value), judged-window conversions, and threshold flags (volume, zero conversions in judged window, brand, value >= spend, already negative or paused). Takes no arguments; windows come from the account asOf date.',
+  parameters: {
+    type: 'object',
+    properties: {},
+    additionalProperties: false,
+  },
+};
+
+/** v0 keeps the raw tools only; v1 adds the precomputed waste tool. */
+export function agentToolsFor(version: string | null | undefined): LlmTool[] {
+  return version === 'v0' ? AGENT_TOOLS : [...AGENT_TOOLS, WASTE_CANDIDATES_TOOL];
+}
+
+export function agentToolNamesFor(version: string | null | undefined): string[] {
+  return agentToolsFor(version).map((tool) => tool.name);
+}
+
 export function toOpenAiTools(tools: LlmTool[]): Array<{
   type: 'function';
   function: { name: string; description: string; parameters: Record<string, unknown> };
