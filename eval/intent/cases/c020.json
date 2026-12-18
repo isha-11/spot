@@ -1,0 +1,117 @@
+{
+  "id": "c020",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c020",
+      "version": 1,
+      "name": "Paycove",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Payroll software for small businesses with 5 to 100 employees."
+        },
+        {
+          "id": "f2",
+          "text": "Offers a free payroll calculator tool."
+        }
+      ]
+    },
+    "asOf": "2026-12-07",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "payroll software for small business",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 66,
+        "costCents": 13200,
+        "qualifiedLeads": 5,
+        "daysObserved": 50
+      },
+      {
+        "id": "q2",
+        "text": "payroll calculator",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 40,
+        "costCents": 3200,
+        "qualifiedLeads": 1,
+        "daysObserved": 50
+      },
+      {
+        "id": "q3",
+        "text": "payroll jobs near me",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 31,
+        "costCents": 2480,
+        "qualifiedLeads": 0,
+        "daysObserved": 50
+      },
+      {
+        "id": "q4",
+        "text": "payroll clerk salary",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 18,
+        "costCents": 1260,
+        "qualifiedLeads": 0,
+        "daysObserved": 50
+      },
+      {
+        "id": "q5",
+        "text": "payroll tax form 941 download",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 14,
+        "costCents": 1400,
+        "qualifiedLeads": 0,
+        "daysObserved": 50
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Payroll for Small Business",
+        "description": "Run payroll in minutes.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Paycove Payroll",
+        "body": "Payroll, tax filing and benefits for small businesses. Try the free calculator."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Core service."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Free tool is offered and a qualified lead exists."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Job search; negative on jobs, not payroll."
+    },
+    {
+      "queryId": "q4",
+      "decision": "exclude",
+      "why": "Salary research for employees; phrase negative on salary is safe."
+    },
+    {
+      "queryId": "q5",
+      "decision": "investigate",
+      "why": "Form guidance may fit small-business filers but the facts do not say what the product covers."
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "c024",
+  "category": "maturity",
+  "input": {
+    "business": {
+      "id": "biz-c024",
+      "version": 1,
+      "name": "RapidDrain",
+      "salesCycleDays": 1,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Emergency drain and pipe repair, answered 24/7."
+        },
+        {
+          "id": "f2",
+          "text": "Customers typically book within an hour of the call."
+        }
+      ]
+    },
+    "asOf": "2026-12-12",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "burst pipe repair",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 60,
+        "costCents": 18000,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Burst Pipe Repair",
+        "description": "Fast response.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "RapidDrain",
+        "body": "Emergency pipe and drain repair around the clock."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Relevant and well served; 45 days is mature for a one day cycle, but zero conversions alone is not grounds to exclude."
+    }
+  ]
+}

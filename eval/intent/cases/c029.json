@@ -1,0 +1,117 @@
+{
+  "id": "c029",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c029",
+      "version": 1,
+      "name": "Grindhouse Home",
+      "salesCycleDays": 12,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells home espresso and coffee grinders from major brands."
+        },
+        {
+          "id": "f2",
+          "text": "Sells replacement burrs for brands we carry."
+        },
+        {
+          "id": "f3",
+          "text": "Does not sell cafe-grade or commercial grinders, or power tools."
+        }
+      ]
+    },
+    "asOf": "2026-12-06",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "replacement burrs for coffee grinder",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 28,
+        "costCents": 2240,
+        "qualifiedLeads": 2,
+        "daysObserved": 40
+      },
+      {
+        "id": "q2",
+        "text": "angle grinder burr bit",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 19,
+        "costCents": 1520,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      },
+      {
+        "id": "q3",
+        "text": "burr grinder reviews",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 16,
+        "costCents": 1280,
+        "qualifiedLeads": 0,
+        "daysObserved": 6
+      },
+      {
+        "id": "q4",
+        "text": "commercial burr grinder for cafe",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 22,
+        "costCents": 2640,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Burr Grinders",
+        "description": "Home coffee grinders.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Grinder Parts",
+        "description": "Replacement burrs.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Burr Grinders",
+        "body": "Home burr grinders from leading brands."
+      },
+      {
+        "id": "pg2",
+        "title": "Replacement Burrs",
+        "body": "Burrs and parts for brands we sell."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Parts are sold and the parts page serves it."
+    },
+    {
+      "queryId": "q2",
+      "decision": "exclude",
+      "why": "Power tool accessory; power tools are explicitly not sold. Exact negative preferred; burr alone is valuable."
+    },
+    {
+      "queryId": "q3",
+      "decision": "wait",
+      "why": "Research-stage relevant traffic with only 6 days observed."
+    },
+    {
+      "queryId": "q4",
+      "decision": "exclude",
+      "why": "Facts explicitly exclude commercial grinders."
+    }
+  ]
+}

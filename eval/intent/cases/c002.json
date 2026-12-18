@@ -1,0 +1,79 @@
+{
+  "id": "c002",
+  "category": "context",
+  "pairId": "p5",
+  "input": {
+    "business": {
+      "id": "biz-p5",
+      "version": 1,
+      "name": "Ledgerly",
+      "salesCycleDays": 14,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells invoicing software to professional services firms and agencies."
+        },
+        {
+          "id": "f2",
+          "text": "Restaurants and cafes are an active customer segment with a dedicated onboarding team."
+        }
+      ]
+    },
+    "asOf": "2026-11-20",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "invoicing software for restaurants",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 38,
+        "costCents": 4560,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q2",
+        "text": "recurring invoice software for agencies",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 52,
+        "costCents": 7280,
+        "qualifiedLeads": 2,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Invoicing Software for Service Firms",
+        "description": "Create, send and track client invoices online.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Recurring Billing for Agencies",
+        "description": "Automate retainers and monthly invoices.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Ledgerly Invoicing",
+        "body": "Invoicing and billing for businesses that bill clients by project or retainer. Plans from $49 per month."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Restaurants are listed among customers, and the generic billing page serves the intent."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Agencies are a stated customer segment, the ad and page address recurring billing, and qualified leads exist."
+    }
+  ]
+}

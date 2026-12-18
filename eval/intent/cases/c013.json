@@ -1,0 +1,83 @@
+{
+  "id": "c013",
+  "category": "maturity",
+  "input": {
+    "business": {
+      "id": "biz-c013",
+      "version": 1,
+      "name": "Hearth CRM",
+      "salesCycleDays": 45,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "CRM for real estate teams."
+        },
+        {
+          "id": "f2",
+          "text": "Demo requests count as qualified leads."
+        }
+      ]
+    },
+    "asOf": "2026-11-30",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "crm for real estate teams",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 23,
+        "costCents": 4600,
+        "qualifiedLeads": 2,
+        "daysObserved": 10
+      },
+      {
+        "id": "q2",
+        "text": "real estate crm with lead routing",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 15,
+        "costCents": 3000,
+        "qualifiedLeads": 0,
+        "daysObserved": 8
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "CRM for Real Estate",
+        "description": "Close more deals.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Mortgage Tools",
+        "description": "Rate tables.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Hearth CRM",
+        "body": "CRM for real estate teams: lead routing and follow-up."
+      },
+      {
+        "id": "pg2",
+        "title": "Mortgage Rate Tables",
+        "body": "Compare current mortgage rates."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Early qualified leads already confirm the fit."
+    },
+    {
+      "queryId": "q2",
+      "decision": "mismatch",
+      "why": "The ad lands on a mortgage rate table page; the mismatch is visible without waiting for conversions."
+    }
+  ]
+}

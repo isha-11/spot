@@ -1,0 +1,73 @@
+{
+  "id": "c007",
+  "category": "context",
+  "pairId": "p7",
+  "input": {
+    "business": {
+      "id": "biz-p7",
+      "version": 1,
+      "name": "Frostline Refrigeration",
+      "salesCycleDays": 60,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Builds and installs custom walk-in coolers and freezers."
+        },
+        {
+          "id": "f2",
+          "text": "Serves restaurants, caterers and grocers in the metro area."
+        }
+      ]
+    },
+    "asOf": "2026-11-30",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "walk in cooler rental",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 22,
+        "costCents": 4180,
+        "qualifiedLeads": 0,
+        "daysObserved": 50
+      },
+      {
+        "id": "q2",
+        "text": "walk in cooler installation",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 35,
+        "costCents": 6650,
+        "qualifiedLeads": 1,
+        "daysObserved": 50
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Walk-In Coolers for Restaurants",
+        "description": "Custom builds, delivered and installed.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Frostline Walk-In Coolers",
+        "body": "Walk-in cooler and freezer solutions for restaurants and caterers. Request a quote."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts never say whether rentals are offered; absence of a fact is not grounds to exclude."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Installation is offered and the page addresses restaurants buying coolers."
+    }
+  ]
+}

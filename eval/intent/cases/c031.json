@@ -1,0 +1,57 @@
+{
+  "id": "c031",
+  "category": "maturity",
+  "input": {
+    "business": {
+      "id": "biz-c031",
+      "version": 1,
+      "name": "Procura Cloud",
+      "salesCycleDays": 120,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Procurement software for enterprises with over 1000 employees."
+        },
+        {
+          "id": "f2",
+          "text": "Sales cycles run 4 to 6 months."
+        }
+      ]
+    },
+    "asOf": "2026-11-15",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "enterprise procurement software",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 120,
+        "costCents": 36000,
+        "qualifiedLeads": 0,
+        "daysObserved": 21
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Enterprise Procurement Software",
+        "description": "Spend control at scale.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Procura Cloud",
+        "body": "Procurement and spend management for large enterprises."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "wait",
+      "why": "Relevant and served; only 21 days observed against a 120 day sales cycle."
+    }
+  ]
+}
