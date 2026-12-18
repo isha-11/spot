@@ -17,11 +17,12 @@ export function showcaseInput(): IntentInput {
     costCents: number,
     qualifiedLeads: number,
     daysObserved = WINDOW_DAYS,
+    adId = 'ad_commercial_machines',
   ) => ({
     id,
     text,
     adGroupId: 'ag_commercial_machines',
-    adId: 'ad_commercial_machines',
+    adId,
     clicks,
     costCents,
     qualifiedLeads,
@@ -40,7 +41,8 @@ export function showcaseInput(): IntentInput {
         { id: 'f_no_residential', text: 'Does not sell residential or home espresso machines.' },
         { id: 'f_no_training', text: 'Does not offer barista training or courses.' },
         { id: 'f_no_jobs', text: 'Is not hiring through ads and has no job listings.' },
-        { id: 'f_install', text: 'Offers free installation on commercial machine orders.' },
+        { id: 'f_leasing', text: 'Offers leasing on commercial espresso machines.' },
+      { id: 'f_install', text: 'Offers free installation on commercial machine orders.' },
       ],
     },
     asOf: AS_OF,
@@ -51,7 +53,7 @@ export function showcaseInput(): IntentInput {
       q('q_home_espresso_machine', 'home espresso machine for kitchen', 70, 21000, 0),
       q('q_barista_training_course', 'barista training course', 45, 15750, 0),
       q('q_espresso_machine_jobs', 'espresso machine technician jobs', 25, 8750, 0),
-      q('q_espresso_machine_financing', 'espresso machine financing for cafe', 40, 17000, 1),
+      q('q_espresso_machine_financing', 'espresso machine financing for cafe', 40, 17000, 1, WINDOW_DAYS, 'ad_financing'),
       q('q_refurbished_commercial_machine', 'refurbished commercial espresso machine', 30, 13500, 0),
       q('q_commercial_machine_lease', 'commercial espresso machine lease', 6, 2700, 0, 4),
     ],
@@ -62,12 +64,18 @@ export function showcaseInput(): IntentInput {
         description: 'New commercial espresso machines for your cafe. Free installation.',
         pageId: 'page_generic_home',
       },
+      {
+        id: 'ad_financing',
+        headline: 'Espresso Machine Financing for Cafes',
+        description: 'Finance your commercial espresso machine with monthly payments.',
+        pageId: 'page_generic_home',
+      },
     ],
     pages: [
       {
         id: 'page_generic_home',
         title: 'Northwind Coffee: Commercial Espresso Equipment',
-        body: 'Browse our range of new commercial espresso machines and grinders. Request a quote to speak with a specialist.',
+        body: 'Browse our range of new commercial espresso machines and grinders. Leasing is available and installation is free on commercial machine orders. Request a quote to speak with a specialist.',
       },
     ],
   };
@@ -119,12 +127,12 @@ export function showcaseFindings(): Finding[] {
       decision: 'mismatch',
       reason:
         'Financing is offered and the buyer is a fit, but the generic landing page never mentions it. Fix the destination instead of blocking the query.',
-      factIds: ['q_espresso_machine_financing', 'f_financing', ad, page],
+      factIds: ['q_espresso_machine_financing', 'f_financing', 'ad_financing', page],
     },
     {
       queryId: 'q_refurbished_commercial_machine',
       decision: 'investigate',
-      reason: 'The business facts say new equipment only but do not say whether refurbished units are sold. Blocking would be a guess.',
+      reason: 'The business facts describe new equipment but do not say whether refurbished units are sold. Blocking would be a guess.',
       factIds: ['q_refurbished_commercial_machine', 'f_product', ad, page],
       question: 'Does Northwind sell refurbished commercial espresso machines?',
     },
@@ -133,7 +141,7 @@ export function showcaseFindings(): Finding[] {
       decision: 'wait',
       reason:
         'This query is new and the sales cycle is long, so the absence of leads so far is not evidence. Revisit after a full sales cycle.',
-      factIds: ['q_commercial_machine_lease', 'f_product', ad],
+      factIds: ['q_commercial_machine_lease', 'f_leasing', 'f_product', ad, page],
     },
   ];
 }
