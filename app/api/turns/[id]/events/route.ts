@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readEvents } from '../../../../../lib/events';
-import { getTurnById } from '../../../../../lib/agent/store';
+import { readableTurn } from '../../../../../lib/intent/web';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -32,7 +32,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Next
   }
 
   try {
-    const turn = await getTurnById(id);
+    const turn = await readableTurn(request, id);
     if (!turn) {
       return errorResponse(404, 'not_found', `turn ${id} not found`);
     }

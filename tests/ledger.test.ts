@@ -1,10 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { GET as ledgerGet } from '../app/api/ledger/route';
-import { runMigrations } from '../db/migrate';
-import { closeDb, query } from '../lib/db';
-import { newLedgerId } from '../lib/ids';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dbAvailable } from './helpers/db';
-import { createProposal, deleteTurns } from './helpers/proposals';
+import { newVisitor, setupThrowaway, type Throwaway } from './helpers/throwaway';
 
 type LedgerApiEntry = {
   id: string;
@@ -24,22 +20,33 @@ type LedgerApiEntry = {
 };
 
 describe.runIf(dbAvailable)('ledger API', () => {
-  const turnIds: string[] = [];
+  let env: Throwaway;
+  let db: typeof import('../lib/db');
+  let proposals: typeof import('./helpers/proposals');
+  let ids: typeof import('../lib/ids');
+  let ledgerGet: (request: Request) => Promise<Response>;
 
   beforeAll(async () => {
-    await runMigrations();
-  });
-
-  afterEach(async () => {
-    const ids = turnIds.splice(0, turnIds.length);
-    await deleteTurns(ids);
+    env = await setupThrowaway('spot_ledger_api');
+    db = await import('../lib/db');
+    proposals = await import('./helpers/proposals');
+    ids = await import('../lib/ids');
+    ledgerGet = (await import('../app/api/ledger/route')).GET;
   });
 
   afterAll(async () => {
-    await closeDb();
+    await env?.teardown();
   });
 
-  it('returns ledger entries newest first joined with proposal fields', async () => {
+  const call = (cookie?: string) =>
+    ledgerGet(new Request('http://localhost/api/ledger', { headers: cookie ? { cookie } : {} }));
+
+  it('returns only the visitor\'s ledger entries, newest first, joined with proposal fields', async () => {
+    const v = await newVisitor();
+    const stranger = await newVisitor();
+    const { createProposal } = proposals;
+    const { query } = db;
+    const { newLedgerId } = ids;
     const older = await createProposal({
       accountId: 'acct_ledger_old',
       state: 'failed',
@@ -51,7 +58,16 @@ describe.runIf(dbAvailable)('ledger API', () => {
       type: 'pause_keyword',
       target: { accountId: 'acct_ledger_new', keywordId: 'kw_pause_me' },
     });
-    turnIds.push(older.turnId, newer.turnId);
+    await query('UPDATE turns SET visitor_id = $2 WHERE id = $1', [older.turnId, v.visitorId]);
+    await query('UPDATE turns SET visitor_id = $2 WHERE id = $1', [newer.turnId, v.visitorId]);
+    const foreign = await createProposal({ accountId: 'acct_ledger_foreign' });
+    await query('UPDATE turns SET visitor_id = $2 WHERE id = $1', [foreign.turnId, stranger.visitorId]);
+    const foreignLedgerId = newLedgerId();
+    await query(
+      `INSERT INTO ledger (id, proposal_id, idempotency_key, requested, outcome, attempts)
+       VALUES ($1, $2, $3, '{}'::jsonb, 'pending', 0)`,
+      [foreignLedgerId, foreign.id, foreign.idempotencyKey],
+    );
 
     const olderLedgerId = newLedgerId();
     const newerLedgerId = newLedgerId();
@@ -86,10 +102,15 @@ describe.runIf(dbAvailable)('ledger API', () => {
       ],
     );
 
-    const response = await ledgerGet();
+    const anonymous = (await (await call()).json()) as { entries: unknown[] };
+    expect(anonymous.entries).toEqual([]);
+
+    const response = await call(v.cookie);
     expect(response.status).toBe(200);
     const body = (await response.json()) as { entries: LedgerApiEntry[] };
 
+    expect(body.entries.map((e) => e.id)).not.toContain(foreignLedgerId);
+    expect(body.entries).toHaveLength(2);
     const olderIndex = body.entries.findIndex((entry) => entry.id === olderLedgerId);
     const newerIndex = body.entries.findIndex((entry) => entry.id === newerLedgerId);
     expect(olderIndex).toBeGreaterThanOrEqual(0);
