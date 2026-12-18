@@ -1,5 +1,7 @@
 # Spot: Settled Decisions
 
+> **Historical (legacy v0/v1 decisions).** Decisions on edit, pause, change types and the legacy results are superseded by the intent auditor (approve or reject only; exact ad-group negatives). See `README.md` and `docs/intent.md`.
+
 Date: 2026-12-17
 Companion to `guarded-ads-agent-prd.md` (copy of `bait/PRD.md`). Where this file conflicts with the PRD, this file wins. Everything not mentioned here carries over from the PRD unchanged.
 
