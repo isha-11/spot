@@ -7,6 +7,7 @@ import {
   type MatchType,
   type WriteResponse,
 } from './mock-ads-client';
+import { revalidateIntentProposal, STALE_PREFIX } from './intent/revalidate';
 import type { ChangeType, ProposalTarget } from './types';
 
 export type RequestedPayload = Record<string, unknown>;
@@ -23,6 +24,7 @@ export type ClaimedProposal = {
   priorAttempts: number;
   lastError: string | null;
   recovered: boolean;
+  intentQueryId: string | null;
 };
 
 export type ApplyOutcome = 'confirmed' | 'partially_applied' | 'failed';
@@ -84,6 +86,7 @@ type ClaimRow = {
   target: ProposalTarget;
   state: string;
   idempotency_key: string;
+  intent_query_id: string | null;
 };
 
 type LedgerRow = {
@@ -167,11 +170,13 @@ export async function claimNextProposal(options: ApplierOptions = {}): Promise<C
 
   return withTransaction(async (client) => {
     const result = await client.query<ClaimRow>(
-      `SELECT p.id, p.turn_id, p.account_id, p.type, p.target, p.state, p.idempotency_key
+      `SELECT p.id, p.turn_id, p.account_id, p.type, p.target, p.state, p.idempotency_key,
+              p.intent_query_id
        FROM proposals p
        LEFT JOIN ledger l ON l.proposal_id = p.id
        WHERE (
-         (p.state IN ('approved', 'edited') AND l.id IS NULL)
+         (p.state IN ('approved', 'edited') AND l.id IS NULL
+           AND (p.intent_query_id IS NULL OR p.state = 'approved'))
          OR (
            p.state = 'applying'
            AND p.updated_at < now() - ($1::double precision * interval '1 millisecond')
@@ -197,7 +202,9 @@ export async function claimNextProposal(options: ApplierOptions = {}): Promise<C
        LIMIT 1`,
       [proposal.id],
     );
-    const edited = editResult.rows[0]?.edited_payload ?? null;
+    // Intent proposals are never editable: the audited target is the only payload ever applied.
+    const edited =
+      proposal.intent_query_id !== null ? null : (editResult.rows[0]?.edited_payload ?? null);
     const effectiveTarget: ProposalTarget = edited
       ? ({ ...proposal.target, ...edited } as ProposalTarget)
       : proposal.target;
@@ -274,6 +281,7 @@ export async function claimNextProposal(options: ApplierOptions = {}): Promise<C
       priorAttempts,
       lastError,
       recovered: proposal.state === 'applying',
+      intentQueryId: proposal.intent_query_id,
     };
   });
 }
@@ -545,6 +553,14 @@ export async function applyClaimedProposal(
     let writeError: unknown = null;
     let wrote = false;
     try {
+      if (claim.intentQueryId !== null) {
+        const verdict = await revalidateIntentProposal(
+          { ...claim, intentQueryId: claim.intentQueryId },
+          client,
+          { allowOwnWrite: claim.recovered || claim.priorAttempts > 0 || attempts > claim.priorAttempts },
+        );
+        if (!verdict.ok) throw new NonRetryableApplyError(`${STALE_PREFIX}${verdict.stale}`);
+      }
       await performWrite(claim, client);
       wrote = true;
     } catch (error) {
