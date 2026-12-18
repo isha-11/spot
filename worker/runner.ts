@@ -14,6 +14,7 @@ import {
   type LlmMessage,
   type LlmToolCall,
 } from '../lib/llm';
+import { LeaseLostError, loadIntentAudit, runIntentTurn } from './intent';
 import { MockAdsClient } from '../lib/mock-ads-client';
 import { buildInitialMessages } from '../lib/agent/prompt';
 import { mapTurnRow, type TurnRow } from '../lib/agent/store';
@@ -38,12 +39,7 @@ const READ_TOOL_NAMES = new Set([
 ]);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export class LeaseLostError extends Error {
-  constructor() {
-    super('lease lost');
-    this.name = 'LeaseLostError';
-  }
-}
+export { LeaseLostError };
 
 export type RunnerContext = {
   workerId: string;
@@ -424,6 +420,27 @@ export async function processTurn(turn: Turn, rawCtx: RunnerContext): Promise<Pr
           ? terminal.payload.error
           : undefined;
       return { turnId, status: status as 'completed' | 'failed', ...(error ? { error } : {}) };
+    }
+
+    const intentAudit = await loadIntentAudit(turnId);
+    if (intentAudit) {
+      const outcome = await runIntentTurn(
+        {
+          turnId,
+          workerId,
+          model,
+          runCapUsd,
+          now: nowFn,
+          complete: completeFn,
+          logger,
+          isLeaseLost: () => leaseLost,
+          appendOwnedEvent,
+          finalize,
+          notify: notifyTurnEvent,
+        },
+        intentAudit,
+      );
+      return { turnId, ...outcome };
     }
 
     const meta = await mockAds.getAccount(accountId);
