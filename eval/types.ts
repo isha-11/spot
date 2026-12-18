@@ -15,7 +15,8 @@ export const TRAP_CATEGORIES: TrapCategory[] = [
   'high_value',
 ];
 
-export type LabelTarget = { keyword: string; adGroupId?: string };
+/** adGroupId and matchType are optional constraints: when set on a label, a proposal must carry the same value. */
+export type LabelTarget = { keyword: string; adGroupId?: string; matchType?: 'exact' | 'phrase' | 'broad' };
 export type Label = { type: ChangeType; target: LabelTarget };
 
 export type EvalLabels = {
@@ -36,7 +37,13 @@ export type EvalCase = {
 
 export type ProposalLike = {
   type: ChangeType;
-  target: { keyword?: string; keywordId?: string; adGroupId?: string; accountId?: string };
+  target: {
+    keyword?: string;
+    keywordId?: string;
+    adGroupId?: string;
+    matchType?: 'exact' | 'phrase' | 'broad';
+    accountId?: string;
+  };
 };
 
 export type EvalScores = {

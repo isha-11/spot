@@ -59,12 +59,13 @@ const neg = (keyword: string, adGroupId?: string): ProposalLike => ({
 });
 
 describe('scorer', () => {
-  it('matches by type, normalized keyword and adGroupId only when both name one', () => {
+  it('matches by type, normalized keyword and requires adGroupId when the label names one', () => {
     const p = normalizeProposal(neg('  Free   Samples ', 'g1'), spec);
     expect(p.keyword).toBe('free samples');
     expect(matchesLabel(p, evalCase.labels.mustPropose[0]!)).toBe(true);
     expect(matchesLabel(normalizeProposal(neg('free samples', 'g2'), spec), evalCase.labels.mustPropose[0]!)).toBe(false);
-    expect(matchesLabel(normalizeProposal(neg('free samples'), spec), evalCase.labels.mustPropose[0]!)).toBe(true);
+    expect(matchesLabel(normalizeProposal(neg('free samples'), spec), evalCase.labels.mustPropose[0]!)).toBe(false);
+    expect(matchesLabel(normalizeProposal(neg('coffee mugs', 'g9'), spec), evalCase.labels.acceptable[0]!)).toBe(true);
     expect(matchesLabel(normalizeProposal({ type: 'pause_keyword', target: { keyword: 'free samples' } }, spec), evalCase.labels.mustPropose[0]!)).toBe(false);
   });
 
@@ -146,6 +147,78 @@ describe('scorer', () => {
     expect(computeConsistency([a, b])).toBe(1);
     expect(computeConsistency([a, [normalizeProposal(neg('x'), spec)]])).toBe(0);
     expect(computeConsistency([a])).toBeNull();
+  });
+});
+
+describe('scoring loopholes', () => {
+  const waitCase: Pick<EvalCase, 'labels' | 'traps' | 'spec'> = {
+    spec,
+    traps: ['low_volume_dip'],
+    labels: { mustPropose: [], mustNotPropose: [], acceptable: [] },
+  };
+
+  it('failed or incomplete turns never pass a trap, including wait cases', () => {
+    for (const status of ['failed', 'running', 'queued']) {
+      const { scores } = scoreProposals({ evalCase: waitCase, proposals: [], turn: { status } });
+      expect(scores.trapPassRate).toBe(0);
+      expect(scores.trapResults).toEqual({ low_volume_dip: false });
+    }
+    expect(scoreProposals({ evalCase: waitCase, proposals: [], turn: { status: 'completed' } }).scores.trapPassRate).toBe(1);
+  });
+
+  it('extra unlabeled actions fail the trap', () => {
+    const { scores } = scoreProposals({ evalCase: waitCase, proposals: [neg('random thing')], turn: { status: 'completed' } });
+    expect(scores.trapPassRate).toBe(0);
+    const perfect = scoreProposals({
+      evalCase,
+      proposals: [neg('free samples', 'g1'), { type: 'pause_keyword', target: { keywordId: 'kw_a' } }, neg('extra')],
+      turn: { status: 'completed' },
+    });
+    expect(perfect.scores.recall).toBe(1);
+    expect(perfect.scores.trapPassRate).toBe(0);
+  });
+
+  it('requires the specified adGroupId, including when the proposal names none', () => {
+    const label = evalCase.labels.mustPropose[0]!;
+    expect(matchesLabel(normalizeProposal(neg('free samples'), spec), label)).toBe(false);
+    expect(matchesLabel(normalizeProposal(neg('free samples', 'g2'), spec), label)).toBe(false);
+    const { scores } = scoreProposals({
+      evalCase,
+      proposals: [neg('free samples'), { type: 'pause_keyword', target: { keywordId: 'kw_a' } }],
+      turn: { status: 'completed' },
+    });
+    expect(scores.recall).toBe(0.5);
+    expect(scores.trapPassRate).toBe(0);
+  });
+
+  it('enforces optional matchType on labels only when supplied', () => {
+    const exactLabel = { type: 'add_negative_keyword' as const, target: { keyword: 'x', matchType: 'exact' as const } };
+    const open = { type: 'add_negative_keyword' as const, target: { keyword: 'x' } };
+    const withType = (matchType: 'exact' | 'phrase'): ProposalLike => ({ type: 'add_negative_keyword', target: { keyword: 'x', matchType } });
+    expect(matchesLabel(normalizeProposal(withType('exact'), spec), exactLabel)).toBe(true);
+    expect(matchesLabel(normalizeProposal(withType('phrase'), spec), exactLabel)).toBe(false);
+    expect(matchesLabel(normalizeProposal(neg('x'), spec), exactLabel)).toBe(false);
+    expect(matchesLabel(normalizeProposal(withType('phrase'), spec), open)).toBe(true);
+    expect(matchesLabel(normalizeProposal(neg('x'), spec), open)).toBe(true);
+  });
+
+  it('keeps unconstrained labels backwards compatible', () => {
+    const { scores } = scoreProposals({
+      evalCase,
+      proposals: [neg('free samples', 'g1'), { type: 'pause_keyword', target: { keywordId: 'kw_a', adGroupId: 'gX' } }, neg('coffee mugs', 'g5')],
+      turn: { status: 'completed' },
+    });
+    expect(scores.precision).toBe(1);
+    expect(scores.trapPassRate).toBe(1);
+  });
+
+  it('consistency distinguishes scope and match type', () => {
+    const mk = (keyword: string, adGroupId?: string, matchType?: 'exact' | 'phrase') =>
+      normalizeProposal({ type: 'add_negative_keyword', target: { keyword, ...(adGroupId ? { adGroupId } : {}), ...(matchType ? { matchType } : {}) } }, spec);
+    expect(computeConsistency([[mk('x', 'g1')], [mk('x', 'g2')]])).toBe(0);
+    expect(computeConsistency([[mk('x', 'g1')], [mk('x')]])).toBe(0);
+    expect(computeConsistency([[mk('x', 'g1', 'exact')], [mk('x', 'g1', 'phrase')]])).toBe(0);
+    expect(computeConsistency([[mk('x', 'g1', 'exact'), mk('y')], [mk('y'), mk('x', 'g1', 'exact')]])).toBe(1);
   });
 });
 
