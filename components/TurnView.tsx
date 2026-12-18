@@ -47,7 +47,7 @@ export function TurnView({ turnId }: { turnId: string }) {
   }, [refetch]);
   useTurnRefresh(turnId, () => void refetch());
 
-  const readOnly = data?.readOnly ?? false;
+  const readOnly = data ? data.readOnly !== false : true;
   const audit = data?.audit ?? null;
   const groups = useMemo(
     () => (data && audit ? groupRows(buildRows(audit, data.proposals, data.decisions, data.ledger)) : []),
