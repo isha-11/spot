@@ -137,15 +137,46 @@ describe('guardFindings', () => {
     }
   });
 
-  it('scrubs numeric reasons and questions on non-exclusions', () => {
+  it('downgrades non-exclusions with numeric or savings text to investigate', () => {
     const i = base();
     const r = guardFindings(i, [
       fnd('q1', 'keep', { reason: 'Brings 12 leads' }),
       fnd('q2', 'investigate', { reason: 'ok', question: 'Did it save 50%?' }),
     ]);
+    expect(isInv(r.findings[0])).toBe(true);
     expect(r.findings[0].reason).not.toMatch(/\d/);
+    expect(isInv(r.findings[1])).toBe(true);
     expect(r.findings[1].question).not.toMatch(/\d|%/);
-    expect(r.findings[1].decision).toBe('investigate');
+  });
+
+  it('fails closed on invalid existing negatives', () => {
+    const i = base();
+    const good = { text: 'x', matchType: 'exact', scope: 'adGroup', scopeId: 'ag1' };
+    for (const bad of [
+      { ...good, matchType: undefined },
+      { ...good, matchType: 'regex' },
+      { ...good, scope: 'account' },
+      { ...good, scopeId: '' },
+      { ...good, scopeId: '   ' },
+      { ...good, text: '' },
+      null,
+    ]) {
+      const r = guardFindings(i, withQ2(i, fnd('q2', 'exclude')), [bad as unknown as Negative]);
+      expect(r.findings).toEqual([]);
+      expect(r.blocked).toHaveLength(2);
+    }
+  });
+
+  it('rejects id collisions across kinds (query cannot cite itself as a fact)', () => {
+    const i = base();
+    i.business.facts[0].id = 'q2';
+    const r = guardFindings(i, withQ2(i, fnd('q2', 'exclude', { factIds: ['q2'] })));
+    expect(r.findings).toEqual([]);
+    expect(r.blocked.map((b) => b.queryId)).toEqual(['q1', 'q2']);
+    const j = base();
+    j.pages[0].id = 'a1';
+    j.ads[0].pageId = 'a1';
+    expect(guardFindings(j, keepAll(j)).findings).toEqual([]);
   });
 
   it('mismatch requires linked ad and page citations', () => {
