@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { runMigrations } from '../db/migrate';
 import { closeDb, query } from '../lib/db';
@@ -22,7 +23,7 @@ import {
   processTurn,
   startTurnLoop,
 } from '../worker/runner';
-import { dbAvailable } from './helpers/db';
+import { dbAvailable, TEST_DATABASE_URL, withDatabase } from './helpers/db';
 import { startMockServer, type MockServer } from './helpers/mock-server';
 
 const TOKEN = 'test-token';
@@ -129,7 +130,16 @@ describe.runIf(dbAvailable)('turn runner', () => {
   let mockAds: CountingAds;
   const createdTurns: string[] = [];
 
+  const dbName = `spot_runner_${Date.now()}_${Math.floor(Math.random() * 1_000_000)}`;
+  const adminUrl = withDatabase(TEST_DATABASE_URL, 'postgres');
+  const savedUrl = process.env.DATABASE_URL;
+
   beforeAll(async () => {
+    const admin = new Client({ connectionString: adminUrl });
+    await admin.connect();
+    await admin.query(`CREATE DATABASE ${dbName}`);
+    await admin.end();
+    process.env.DATABASE_URL = withDatabase(TEST_DATABASE_URL, dbName);
     await runMigrations();
     server = await startMockServer({ staticToken: TOKEN });
     mockAds = new CountingAds({ baseUrl: server.url, token: TOKEN });
@@ -138,6 +148,12 @@ describe.runIf(dbAvailable)('turn runner', () => {
   afterAll(async () => {
     await server.close();
     await closeDb();
+    if (savedUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = savedUrl;
+    const admin = new Client({ connectionString: adminUrl });
+    await admin.connect();
+    await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    await admin.end();
   });
 
   afterEach(async () => {
