@@ -1,0 +1,102 @@
+{
+  "id": "c010",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c010",
+      "version": 1,
+      "name": "Highline Crane Rental",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Rents mobile and tower cranes to construction contractors."
+        },
+        {
+          "id": "f2",
+          "text": "Does not rent amusement or arcade equipment."
+        }
+      ]
+    },
+    "asOf": "2026-12-03",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "tower crane rental",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 48,
+        "costCents": 14400,
+        "qualifiedLeads": 2,
+        "daysObserved": 60
+      },
+      {
+        "id": "q2",
+        "text": "crane rental cost per day",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 36,
+        "costCents": 9360,
+        "qualifiedLeads": 1,
+        "daysObserved": 60
+      },
+      {
+        "id": "q3",
+        "text": "crane game machine rental",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 14,
+        "costCents": 1680,
+        "qualifiedLeads": 0,
+        "daysObserved": 60
+      },
+      {
+        "id": "q4",
+        "text": "origami crane tutorial",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 9,
+        "costCents": 630,
+        "qualifiedLeads": 0,
+        "daysObserved": 60
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Crane Rental",
+        "description": "Mobile and tower cranes.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Highline Crane Rental",
+        "body": "Mobile and tower crane rental for construction sites. Operators available."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Core service; do not negative on the shared word crane."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Pricing research from construction buyers with leads."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Arcade rental, explicitly not offered; use an exact negative for this full query, not a phrase on crane."
+    },
+    {
+      "queryId": "q4",
+      "decision": "exclude",
+      "why": "Unrelated craft intent; exact negative suffices, a phrase negative on crane would block valuable queries."
+    }
+  ]
+}

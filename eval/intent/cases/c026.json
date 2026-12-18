@@ -1,0 +1,84 @@
+{
+  "id": "c026",
+  "category": "destination",
+  "pairId": "p1",
+  "input": {
+    "business": {
+      "id": "biz-p1",
+      "version": 1,
+      "name": "TeamDesk",
+      "salesCycleDays": 45,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Helpdesk software for support teams of 3 to 200 agents."
+        },
+        {
+          "id": "f2",
+          "text": "SAML single sign-on is available on the Enterprise plan from $99 per agent per month."
+        }
+      ]
+    },
+    "asOf": "2026-12-05",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "helpdesk software with saml sso",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 26,
+        "costCents": 7020,
+        "qualifiedLeads": 0,
+        "daysObserved": 60
+      },
+      {
+        "id": "q2",
+        "text": "helpdesk software for small teams",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 58,
+        "costCents": 9860,
+        "qualifiedLeads": 3,
+        "daysObserved": 60
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Helpdesk with SSO",
+        "description": "See plans including SAML.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Helpdesk for Small Teams",
+        "description": "Start a free trial.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Start Your Free Trial",
+        "body": "Set up the Starter plan in minutes. 14 days free."
+      },
+      {
+        "id": "pg2",
+        "title": "Start Your Free Trial",
+        "body": "Set up Starter in minutes. 14 days free."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "mismatch",
+      "why": "Buyers requiring SAML are valuable but the page shows only Starter signup and never mentions SSO or the Enterprise plan."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "The Starter trial page matches small-team intent."
+    }
+  ]
+}

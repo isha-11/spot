@@ -1,0 +1,87 @@
+{
+  "id": "c005",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c005",
+      "version": 1,
+      "name": "Brightside Dental",
+      "salesCycleDays": 21,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "General dentistry, cleanings and Invisalign."
+        },
+        {
+          "id": "f2",
+          "text": "Does not provide dentures or partials; patients are referred out."
+        }
+      ]
+    },
+    "asOf": "2026-12-04",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "dentures near me",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 21,
+        "costCents": 3150,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q2",
+        "text": "teeth whitening deals",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 18,
+        "costCents": 2340,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q3",
+        "text": "invisalign cost",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 44,
+        "costCents": 6600,
+        "qualifiedLeads": 3,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Dentist Accepting Patients",
+        "description": "Book online.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Brightside Dental",
+        "body": "Family dentistry, Invisalign and cleanings."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "exclude",
+      "why": "Facts explicitly state dentures are not provided and there are no qualified leads."
+    },
+    {
+      "queryId": "q2",
+      "decision": "investigate",
+      "why": "Whitening is not mentioned either way in the facts."
+    },
+    {
+      "queryId": "q3",
+      "decision": "keep",
+      "why": "Invisalign is offered and the page addresses it."
+    }
+  ]
+}

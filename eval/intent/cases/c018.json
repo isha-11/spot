@@ -1,0 +1,57 @@
+{
+  "id": "c018",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c018",
+      "version": 1,
+      "name": "Slotwise",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Online scheduling software for independent clinics."
+        },
+        {
+          "id": "f2",
+          "text": "Plans include SMS reminders and a patient portal."
+        }
+      ]
+    },
+    "asOf": "2026-11-12",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "hipaa compliant scheduling software",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 19,
+        "costCents": 3420,
+        "qualifiedLeads": 0,
+        "daysObserved": 55
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Clinic Scheduling Software",
+        "description": "Fewer no-shows.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Slotwise Scheduling",
+        "body": "Scheduling, reminders and patient portal for clinics."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts are silent on HIPAA compliance, which decides whether this buyer can be served."
+    }
+  ]
+}

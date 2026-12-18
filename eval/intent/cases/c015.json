@@ -1,0 +1,84 @@
+{
+  "id": "c015",
+  "category": "destination",
+  "pairId": "p3",
+  "input": {
+    "business": {
+      "id": "biz-p3",
+      "version": 1,
+      "name": "Trailhead Shoes",
+      "salesCycleDays": 5,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells women's and men's trail running, hiking and casual shoes."
+        },
+        {
+          "id": "f2",
+          "text": "Waterproof women's trail runners are stocked in regular and wide widths."
+        }
+      ]
+    },
+    "asOf": "2026-12-08",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "womens waterproof trail running shoes wide",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 71,
+        "costCents": 8520,
+        "qualifiedLeads": 5,
+        "daysObserved": 25
+      },
+      {
+        "id": "q2",
+        "text": "mens casual sneakers",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 90,
+        "costCents": 6300,
+        "qualifiedLeads": 6,
+        "daysObserved": 25
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Waterproof Trail Runners",
+        "description": "Women's wide fits in stock.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Men's Casual Sneakers",
+        "description": "Everyday comfort.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Men's Casual Sneakers",
+        "body": "Canvas and leather everyday styles."
+      },
+      {
+        "id": "pg2",
+        "title": "Men's Casual Sneakers",
+        "body": "Canvas and leather everyday styles."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "mismatch",
+      "why": "Strong buyer intent for women's wide waterproof trail shoes lands on a men's casual sneaker page."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "The men's casual page matches the query."
+    }
+  ]
+}

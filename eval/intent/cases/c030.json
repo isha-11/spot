@@ -1,0 +1,57 @@
+{
+  "id": "c030",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c030",
+      "version": 1,
+      "name": "Midland Lift",
+      "salesCycleDays": 14,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells and services new forklifts and reach trucks."
+        },
+        {
+          "id": "f2",
+          "text": "Service area covers the tri-county industrial belt."
+        }
+      ]
+    },
+    "asOf": "2026-11-22",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "forklift battery charger",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 24,
+        "costCents": 3480,
+        "qualifiedLeads": 0,
+        "daysObserved": 30
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Forklift Sales and Service",
+        "description": "Serving local warehouses.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Midland Lift",
+        "body": "New forklifts, reach trucks and scheduled service."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "The query looks off-topic but facts never say whether batteries or chargers are sold, so exclusion would be guessing."
+    }
+  ]
+}

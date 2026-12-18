@@ -1,0 +1,79 @@
+{
+  "id": "c008",
+  "category": "context",
+  "pairId": "p2",
+  "input": {
+    "business": {
+      "id": "biz-p2",
+      "version": 1,
+      "name": "Northpeak Bags",
+      "salesCycleDays": 7,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells padded tablet sleeves in 8, 10 and 11 inch sizes."
+        },
+        {
+          "id": "f2",
+          "text": "Sells laptop sleeves in 13 and 15 inch sizes."
+        }
+      ]
+    },
+    "asOf": "2026-11-18",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "13 inch laptop sleeve",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 64,
+        "costCents": 3200,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      },
+      {
+        "id": "q2",
+        "text": "10 inch tablet sleeve",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 41,
+        "costCents": 1640,
+        "qualifiedLeads": 3,
+        "daysObserved": 40
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Sleeves and Cases",
+        "description": "Protective sleeves for your devices.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Tablet Sleeves 8 to 11 Inch",
+        "description": "Slim padded sleeves for tablets.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Northpeak Sleeves",
+        "body": "Padded sleeves and cases for portable devices. Free returns within 30 days."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Laptop sleeves in 13 inch are in the catalog and the page covers device sleeves."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Tablet sleeves are sold in this size range and the ad addresses them."
+    }
+  ]
+}

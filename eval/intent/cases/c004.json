@@ -1,0 +1,79 @@
+{
+  "id": "c004",
+  "category": "context",
+  "pairId": "p4",
+  "input": {
+    "business": {
+      "id": "biz-p4",
+      "version": 1,
+      "name": "Eastvale Plumbing Co",
+      "salesCycleDays": 2,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Service area: Eastvale, Riverton and Westmere."
+        },
+        {
+          "id": "f2",
+          "text": "24/7 emergency calls accepted."
+        }
+      ]
+    },
+    "asOf": "2026-12-02",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "plumber in riverton",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 29,
+        "costCents": 3190,
+        "qualifiedLeads": 0,
+        "daysObserved": 35
+      },
+      {
+        "id": "q2",
+        "text": "emergency plumber eastvale",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 47,
+        "costCents": 6110,
+        "qualifiedLeads": 4,
+        "daysObserved": 35
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Plumber in Eastvale",
+        "description": "Licensed, insured, same-day visits.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Emergency Plumbing Help",
+        "description": "Burst pipes and leaks fixed fast.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Eastvale Plumbing Co",
+        "body": "Licensed plumbers for leaks, drains and fixtures. Call or book online."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Riverton is inside the stated service area and the ad and page serve a plumber search."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Inside the stated service area, served by the emergency ad, with qualified leads."
+    }
+  ]
+}

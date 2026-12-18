@@ -1,0 +1,57 @@
+{
+  "id": "c022",
+  "category": "maturity",
+  "input": {
+    "business": {
+      "id": "biz-c022",
+      "version": 1,
+      "name": "ShipTrail",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Shipment tracking software for ecommerce brands."
+        },
+        {
+          "id": "f2",
+          "text": "Sells to brands, not to carriers or consumers."
+        }
+      ]
+    },
+    "asOf": "2026-12-14",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "track my package fedex",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 2,
+        "costCents": 260,
+        "qualifiedLeads": 0,
+        "daysObserved": 3
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Shipment Tracking for Brands",
+        "description": "Branded tracking pages.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "ShipTrail",
+        "body": "Branded tracking pages and delay alerts for ecommerce brands."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "exclude",
+      "why": "Consumers and a carrier site are explicit non-customers; a clear mismatch does not wait on conversion data."
+    }
+  ]
+}

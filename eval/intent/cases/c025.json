@@ -1,0 +1,57 @@
+{
+  "id": "c025",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c025",
+      "version": 1,
+      "name": "Summit Roofing",
+      "salesCycleDays": 21,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Residential roofing replacement and repair for homeowners."
+        },
+        {
+          "id": "f2",
+          "text": "Commercial flat-roof coating contracts make up most of annual revenue."
+        }
+      ]
+    },
+    "asOf": "2026-12-01",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "commercial roof coating contractor",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 17,
+        "costCents": 2890,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Roofing Contractors",
+        "description": "Free estimates.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Summit Roofing",
+        "body": "Roof replacement and repair. Free estimates."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts contradict each other on whether commercial work is offered, so neither exclusion nor keep is supportable yet."
+    }
+  ]
+}
