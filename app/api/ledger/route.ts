@@ -1,4 +1,5 @@
 import { query } from '../../../lib/db';
+import { visitorIdFromRequest } from '../../../lib/demo';
 import type { ChangeType, LedgerEntry, ProposalTarget } from '../../../lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,10 @@ function errorResponse(status: number, code: string, message: string): Response 
   return Response.json({ error: { code, message } }, { status });
 }
 
-export async function GET(): Promise<Response> {
+/** Scoped to the visitor's own turns; without a visitor cookie there is nothing to show. */
+export async function GET(request: Request): Promise<Response> {
+  const visitorId = visitorIdFromRequest(request);
+  if (!visitorId) return Response.json({ entries: [] }, { status: 200 });
   try {
     const result = await query<LedgerJoinRow>(
       `SELECT l.id, l.proposal_id, l.idempotency_key, l.requested, l.confirmed, l.outcome,
@@ -32,7 +36,10 @@ export async function GET(): Promise<Response> {
               p.turn_id, p.account_id, p.type, p.target
        FROM ledger l
        JOIN proposals p ON p.id = l.proposal_id
+       JOIN turns t ON t.id = p.turn_id
+       WHERE t.visitor_id = $1
        ORDER BY l.created_at DESC, l.id DESC`,
+      [visitorId],
     );
 
     const entries = result.rows.map((row) => ({
