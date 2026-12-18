@@ -1,5 +1,7 @@
 # Spot: PRD
 
+> **Historical (legacy v0/v1 design).** This PRD predates the intent auditor and describes editing, pausing and a tool-calling audit loop that are no longer the current product. For current behaviour see `README.md` and `docs/intent.md`. Baseline tag: `spot-v1-baseline`.
+
 Status: draft for confirmation. Nothing is built yet.
 
 > Superseded in places by `docs/decisions.md`. The product name is Spot; the Bait name and tagline are retired.
