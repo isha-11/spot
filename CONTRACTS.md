@@ -395,6 +395,8 @@ Applier loop in worker: poll proposals `state IN ('approved','edited')` with no 
 
 ## Eval harness
 
+`GET /api/evals` (owned by the eval block) returns `{runs: Array<EvalRun>}` newest first, where `EvalRun = {id, agentVersion, model, caseId, suite: 'dev'|'heldout', runIndex, scores: EvalScores, cost, latencyMs, tracePath, createdAt}`. `EvalScores` has `precision`, `recall`, `trapPassRate`, `evidenceAccuracy` (all 0..1 or null), `consistency` (0..1 or null), `judge` (number|null), `judgeAgreement` (number|null), and `failures: string[]`. The UI aggregates rows by suite/version/model; the CLI writes the same rows plus `eval/results/latest.json`.
+
 `eval/cli.ts` flags: `--suite dev|heldout --version v0|v1 --runs 1|3 --model <id> --out <path>`. For each case: register account via mock API, create a turn via `POST /api/audits` (or call runner directly if app is not running; prefer HTTP so it exercises the real path), wait for terminal state, compare proposals to labels, score, write `eval_runs` rows and `eval/results/<timestamp>.json` + `latest.json`.
 
 Case shape:
@@ -441,6 +443,6 @@ Judge: optional, `JUDGE_MODEL`; rubric scored 1–5 per proposal/turn, compared 
 - Agent block owns `lib/llm/**`, `lib/agent/**`, `lib/validator.ts`, `worker/runner.ts`, `app/api/audits/**`, `app/api/turns/**`.
 - Proposals block owns `lib/applier.ts`, `worker/applier-loop.ts`, `app/api/proposals/**`, `app/api/ledger/**`.
 - UI block owns `app/page.tsx`, `app/t/[turnId]/**`, `app/evals/**`, `app/ledger/**`, `components/**`, `app/globals.css`.
-- Eval block owns `eval/**`, `lib/playbook.ts`, `tests/eval*`.
+- Eval block owns `eval/**`, `lib/playbook.ts`, `app/api/evals/**`, `tests/eval*`. It may extend agent version files to add a v1 precomputed tool when it iterates v0 → v1.
 - Demo block owns `lib/demo.ts`, `app/api/demo/**`, `app/api/showcase/**`, `scripts/**`, deploy config, README.
 - `worker/index.ts` is created by foundation with imports of `startTurnLoop()` and `startApplierLoop()`; each block fills its module and does not edit the other's module. If an import is missing, add a stub in your own module, not in the other block's files.
