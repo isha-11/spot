@@ -1,14 +1,15 @@
 :root {
   color-scheme: light;
-  --bg: #faf9f6;
-  --ink: #1c1b18;
-  --muted: #6b675c;
-  --line: #e2ded2;
-  --card: #ffffff;
-  --accent: #2f5d8a;
-  --ok: #1f7a46;
+  --bg: #faf8f2;
+  --ink: #192a26;
+  --muted: #5b6862;
+  --line: #ddd8c8;
+  --card: #fffdf8;
+  --accent: #145542;
+  --orange: #d85c32;
+  --ok: #145542;
   --warn: #b25e00;
-  --bad: #b3261e;
+  --bad: #b03a1a;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -18,6 +19,7 @@ body {
   color: var(--ink);
   line-height: 1.5;
 }
+h1, h2, h3 { font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-weight: 600; }
 h1 { font-size: 1.9rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
 h2 { font-size: 1.2rem; margin: 1.5rem 0 0.5rem; }
 h3 { font-size: 1rem; margin: 0; }
@@ -25,12 +27,12 @@ h4 { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
 p { margin: 0 0 0.75rem; }
 a { color: var(--accent); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; word-break: break-all; }
-:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0; background: #fff; padding: 0.5rem; }
 .skip:focus { left: 0; z-index: 10; }
-.site-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--card); }
-.brand { font-weight: 700; text-decoration: none; color: var(--ink); font-size: 1.1rem; }
+.site-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { font-family: Georgia, 'Iowan Old Style', serif; font-weight: 700; text-decoration: none; color: var(--ink); font-size: 1.1rem; }
 .site-header nav a { margin-left: 1rem; }
 .page { max-width: 90rem; margin: 0 auto; padding: 1.5rem; }
 .muted { color: var(--muted); }
