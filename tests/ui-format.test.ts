@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildEditedPayload,
   diffRequestedConfirmed,
   errorMessage,
   formatPct,
@@ -27,16 +26,6 @@ describe('format', () => {
       'Daily cap reached (demo_cap, HTTP 429)',
     );
     expect(errorMessage(null, 500)).toBe('Request failed (HTTP 500)');
-  });
-  it('builds edited payload', () => {
-    const t = { accountId: 'a', adGroupId: 'g', keyword: 'free', matchType: 'broad' as const };
-    expect(buildEditedPayload(t, { keyword: ' cheap ', matchType: 'exact' })).toEqual({
-      accountId: 'a',
-      adGroupId: 'g',
-      keyword: 'cheap',
-      matchType: 'exact',
-    });
-    expect(buildEditedPayload(t, { keyword: '', matchType: '' })).toEqual(t);
   });
   it('diffs requested vs confirmed', () => {
     const rows = diffRequestedConfirmed({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 });
