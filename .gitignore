@@ -5,7 +5,9 @@ coverage/
 .env
 .env.local
 *.log
-eval/results/
+eval/results/*
+!eval/results/README.md
+eval/traces/
 traces/
 .DS_Store
 

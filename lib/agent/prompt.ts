@@ -22,6 +22,11 @@ function accountMetaBlock(meta: AccountMeta, windows: AuditWindows): string {
 function toolRulesBlock(includePlaybookGuidance: boolean): string {
   const lines = [
     `Tool rules`,
+    ...(includePlaybookGuidance
+      ? [
+          `- get_waste_candidates(): start here. Returns every search term and keyword with full-window numbers (days, clicks, cost, conversions, conversion value), judged-window conversions, and playbook threshold flags (volume, zero conversions in the judged window, brand, value >= spend, already negative or paused). A flag shows the numbers pass; you still apply the playbook, including the traps (low volume, brand, conversion lag, high conversion value). Cite fullWindow numbers with evidence.window set to the full audit window.`,
+        ]
+      : []),
     `- get_account_summary({from, to}): account, campaign and ad group totals for an explicit date window (YYYY-MM-DD).`,
     `- get_search_terms({from, to, minClicks?, minCost?}): search terms with their parent keyword, ad group and aggregated totals.`,
     `- get_keyword_performance({from, to}): keywords with status, match type, ad group and aggregated totals.`,

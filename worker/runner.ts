@@ -3,8 +3,8 @@ import { query, withTransaction } from '../lib/db';
 import { appendEvent, readEvents } from '../lib/events';
 import { newProposalId as defaultNewProposalId } from '../lib/ids';
 import {
-  AGENT_TOOLS,
-  AGENT_TOOL_NAMES,
+  agentToolNamesFor,
+  agentToolsFor,
   complete,
   defaultModelForProvider,
   getProvider,
@@ -18,6 +18,7 @@ import { MockAdsClient } from '../lib/mock-ads-client';
 import { buildInitialMessages } from '../lib/agent/prompt';
 import { mapTurnRow, type TurnRow } from '../lib/agent/store';
 import { computeAuditWindows } from '../lib/agent/windows';
+import { getWasteCandidates } from '../lib/agent/waste';
 import type {
   ChangeType,
   ProposalEvidence,
@@ -637,6 +638,8 @@ export async function processTurn(turn: Turn, rawCtx: RunnerContext): Promise<Pr
             result = { ok: false, notes: outcome.notes };
             error = outcome.notes.join('; ');
           }
+        } else if (call.name === 'get_waste_candidates' && agentVersion !== 'v0') {
+          result = await getWasteCandidates(mockAds, accountId);
         } else if (READ_TOOL_NAMES.has(call.name)) {
           result = await executeReadTool(call.name, call.args ?? {});
         } else {
@@ -706,7 +709,7 @@ export async function processTurn(turn: Turn, rawCtx: RunnerContext): Promise<Pr
         model,
         step,
         messageCount: messages.length,
-        toolNames: AGENT_TOOL_NAMES,
+        toolNames: agentToolNamesFor(agentVersion),
       };
       if (!isKnownModel(model)) {
         requestPayload.warning = `unknown model ${model}: cost recorded as 0`;
@@ -718,7 +721,7 @@ export async function processTurn(turn: Turn, rawCtx: RunnerContext): Promise<Pr
       const response = await completeFn({
         model,
         messages,
-        tools: AGENT_TOOLS,
+        tools: agentToolsFor(agentVersion),
         temperature: 0,
         step,
       });
