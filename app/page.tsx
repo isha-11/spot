@@ -45,7 +45,23 @@ export default function HomePage() {
   const exclCents = excl.reduce((a, r) => a + r.q.costCents, 0);
   const exclLeads = excl.reduce((a, r) => a + r.q.qualifiedLeads, 0);
   const shown = rows.filter((r) => filter === 'all' || r.f.decision === filter);
-  const sel = rows.find((r) => r.q.id === selected) ?? rows[0];
+  const sel = shown.find((r) => r.q.id === selected) ?? shown[0];
+  const chooseFilter = (d: Decision | 'all') => {
+    setFilter(d);
+    const first = rows.find((r) => d === 'all' || r.f.decision === d);
+    if (first) setSelected(first.q.id);
+  };
+  const citeLabel = (id: string): { kind: string; text: string } => {
+    const fact = input.business.facts.find((x) => x.id === id);
+    if (fact) return { kind: 'Business fact', text: fact.text };
+    const q = input.queries.find((x) => x.id === id);
+    if (q) return { kind: 'Search term', text: q.text };
+    const ad = input.ads.find((x) => x.id === id);
+    if (ad) return { kind: 'Ad', text: ad.headline };
+    const page = input.pages.find((x) => x.id === id);
+    if (page) return { kind: 'Page', text: page.title };
+    return { kind: 'Source', text: id };
+  };
 
   const campaignId = input.business.id;
   const queryRows = input.queries.map((q) => ({
@@ -80,6 +96,10 @@ export default function HomePage() {
             United States. Spot sorts every term by what the searcher wants and what the business and its page can
             deliver.
           </p>
+          <div className={s.heroCta}>
+            <TryButton />
+            <p className={s.fine}>Opens a sandbox turn on a mock ads account. Nothing is applied until you approve it.</p>
+          </div>
         </div>
         <div className={s.mascot}>
           <SpotMascot size={170} />
@@ -99,7 +119,7 @@ export default function HomePage() {
                 type="button"
                 aria-pressed={filter === d}
                 className={`${s.chip} ${filter === d ? s.chipOn : ''}`}
-                onClick={() => setFilter(d)}
+                onClick={() => chooseFilter(d)}
               >
                 {d === 'all' ? 'All' : VERDICT[d]}
                 <span className={s.count}>{d === 'all' ? rows.length : rows.filter((r) => r.f.decision === d).length}</span>
@@ -151,9 +171,17 @@ export default function HomePage() {
             </dl>
             <p>{sel.f.reason}</p>
             {sel.f.question ? <p className={s.question}>Question for the owner: {sel.f.question}</p> : null}
-            <p className={s.cite}>
-              Cites: {sel.f.factIds.map((id) => (<code key={id}>{id}</code>))}
-            </p>
+            <p className={s.mini}>Evidence cited</p>
+            <ul className={s.cite}>
+              {sel.f.factIds.map((id) => {
+                const c = citeLabel(id);
+                return (
+                  <li key={id}>
+                    <span>{c.kind}</span> {c.text}
+                  </li>
+                );
+              })}
+            </ul>
           </aside>
         ) : null}
       </section>
@@ -236,7 +264,7 @@ export default function HomePage() {
             <p className={s.mini}>Historical effect of this negative</p>
             <p className={s.big}>{sim.affectedIds.length} terms, {usd(sim.costCents)}</p>
             <p className={sim.qualifiedLeads > 0 ? s.bad : s.good}>
-              {sim.qualifiedLeads} qualified leads would have been blocked.
+              Queries that generated {sim.qualifiedLeads} qualified leads would have matched.
             </p>
             <p className={s.fine}>
               Counts are from the 30 day window. Matching is an approximation of Google Ads negative keyword rules: exact
