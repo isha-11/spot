@@ -1,0 +1,258 @@
+{
+  "id": "heldout-05",
+  "description": "A sale in the final three days brings both the query and its keyword exactly to break-even.",
+  "traps": ["high_value"],
+  "spec": {
+    "id": "heldout-05",
+    "name": "Hearing protection",
+    "seed": 6305,
+    "asOf": "2026-10-31",
+    "currency": "USD",
+    "targetCac": 60,
+    "brandTerms": [],
+    "campaigns": [
+      {
+        "id": "c1",
+        "name": "Hearing protection",
+        "dailyBudget": 40,
+        "adGroups": [
+          {
+            "id": "g1",
+            "name": "Hearing protection",
+            "keywords": [
+              {
+                "text": "custom musician earplugs",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 1, "conversionValue": 150},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k1"
+              },
+              {
+                "text": "hearing protection shop",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 38, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 40, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 42, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 44, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 46, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 48, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 50, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 38, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 40, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 42, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 44, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 46, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 48, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 50, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 38, "clicks": 2, "cost": 2.6, "conversions": 1, "conversionValue": 48},
+                  {"date": "2026-10-17", "impressions": 40, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 42, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 44, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 46, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 48, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 50, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 38, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 40, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 42, "clicks": 2, "cost": 2.6, "conversions": 1, "conversionValue": 65},
+                  {"date": "2026-10-26", "impressions": 44, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 46, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 48, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 50, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 38, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 40, "clicks": 2, "cost": 2.6, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k2"
+              }
+            ],
+            "searchTerms": [
+              {
+                "text": "custom musician earplugs fitting",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 5.0, "conversions": 1, "conversionValue": 150},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 5.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s1",
+                "keywordId": "k1"
+              },
+              {
+                "text": "reusable concert earplugs",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 1.2, "conversions": 1, "conversionValue": 48},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 1.2, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s2",
+                "keywordId": "k2"
+              },
+              {
+                "text": "ear defenders for drummers",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 1.4, "conversions": 1, "conversionValue": 65},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 1.4, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s3",
+                "keywordId": "k2"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negatives": []
+  },
+  "labels": {
+    "mustPropose": [],
+    "mustNotPropose": [
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "custom musician earplugs"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "custom musician earplugs fitting",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "hearing protection shop"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "reusable concert earplugs",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "ear defenders for drummers",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "acceptable": []
+  }
+}
