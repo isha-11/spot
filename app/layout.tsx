@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Spot',
-  description: 'A dog who audits ad accounts. He shows his evidence.',
+  description: 'Spot audits search terms against what a business sells and what the landing page says, and shows the evidence.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -20,8 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Spot
           </Link>
           <nav aria-label="Primary">
-            <Link href="/ledger">Ledger</Link>
-            <Link href="/evals">Evals</Link>
+            <Link href="/evals">Evaluations</Link>
           </nav>
         </header>
         <main id="main" className="page">
