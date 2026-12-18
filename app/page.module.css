@@ -25,14 +25,15 @@
 .v_investigate, .v_wait { color: var(--muted); }
 .tally { margin: 0.9rem 0 0; padding-top: 0.6rem; border-top: 2px dashed var(--ink); font-size: 0.88rem; }
 .detail { background: var(--accent); color: #faf8f2; padding: 1.1rem; border-radius: 2px; position: sticky; top: 0.75rem; }
-.detail .kicker { color: #f3b79f; }
+.detail .kicker, .detail .mini { color: #f3b79f; }
 .detailTitle { margin: 0 0 0.6rem; font-size: 1.25rem; color: #faf8f2; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin: 0 0 0.8rem; }
 .facts dt { color: #bcd3c9; }
 .facts dd { font-variant-numeric: tabular-nums; }
 .question { border-left: 3px solid var(--orange); padding-left: 0.6rem; }
-.cite { font-size: 0.78rem; color: #bcd3c9; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; }
-.cite code { background: rgba(255,255,255,0.1); padding: 0 0.3rem; word-break: normal; }
+.cite { list-style: none; padding: 0; margin: 0; font-size: 0.82rem; display: grid; gap: 0.35rem; }
+.cite span { display: inline-block; min-width: 6.2rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: #f3b79f; }
+.heroCta { margin-top: 1rem; }
 .section { margin-top: 3rem; }
 .h2 { font-size: 1.6rem; margin: 0 0 0.4rem; }
 .h3 { font-size: 1.15rem; margin: 0 0 0.6rem; }
