@@ -225,10 +225,20 @@ export type ScenarioSpec = {
   id: string;
   name: string;
   seed: number;
+  asOf: string; // YYYY-MM-DD, last day of generated data
   currency: 'USD';
   targetCac: number;
   brandTerms: string[];
   campaigns: Campaign[];
+};
+
+export type AccountMeta = {
+  accountId: string;
+  name: string;
+  currency: string;
+  targetCac: number;
+  asOf: string;
+  brandTerms: string[];
 };
 
 export type AccountSummary = {
@@ -303,6 +313,7 @@ Endpoints:
 
 - `GET /health` → `{ok:true}` (no auth)
 - `POST /v1/auth/token` → `{token, expiresAt}`
+- `GET /v1/accounts/:accountId` → `AccountMeta`
 - `GET /v1/accounts/:accountId/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` → `AccountSummary`
 - `GET /v1/accounts/:accountId/search-terms?from&to&minClicks&minCost` → `{rows: Array<{searchTermId,text,keywordId,keywordText,adGroupId,adGroupName,campaignId,campaignName,metrics:MetricTotals}>}`
 - `GET /v1/accounts/:accountId/keywords?from&to` → `{rows: Array<{keywordId,text,matchType,status,adGroupId,adGroupName,campaignId,campaignName,metrics:MetricTotals}>}`
@@ -331,7 +342,7 @@ Determinism: account state is built once from `spec`; mutations persist in memor
 - Worker claims queued turns or expired leases: transaction with `SELECT ... FOR UPDATE SKIP LOCKED`, set `status='running'`, `lease_owner`, `lease_expires_at=now()+30s`, append `turn.started`, commit.
 - Lease renewal every 10s while working. If lease lost, stop without committing further events.
 - Replay: rebuild message history from events (`model.request/response`, `tool.call/result`, `proposal.created`). Do not re-run completed tool calls; read their results from the log. Model calls may repeat; that is allowed (read-only). Proposal creation is idempotent by key.
-- Agent loop: max 12 steps. System prompt contains playbook text + tool rules. First user message: audit the account for the last 30 days. Tools:
+- Agent loop: max 12 steps. Before the loop, fetch `GET /v1/accounts/:accountId`, compute the window as the 30 days ending on `asOf`, and put that exact window in the system/user prompt. System prompt contains playbook text + tool rules. First user message: audit that account for that window. Tools:
   - `get_account_summary({from,to})`
   - `get_search_terms({from,to,minClicks?,minCost?})`
   - `get_keyword_performance({from,to})`
