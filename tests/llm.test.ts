@@ -278,7 +278,7 @@ describe('openrouter adapter', () => {
       await expect(
         openRouterComplete(
           { model: 'openai/gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }] },
-          { apiKey: 'or-key', baseUrl: stub.url },
+          { apiKey: 'or-key', baseUrl: stub.url, maxRetries: 1, sleep: async () => {} },
         ),
       ).rejects.toThrow(/429.*rate limited/);
     } finally {

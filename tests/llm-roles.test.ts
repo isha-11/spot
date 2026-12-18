@@ -114,3 +114,13 @@ describe('pricing and guard', () => {
     expect(parseArgs(['--allow-unpriced']).allowUnpriced).toBe(true);
   });
 });
+
+describe('hermetic test env', () => {
+  it('runs with the fake provider and no real keys', () => {
+    expect(process.env.LLM_PROVIDER).toBe('fake');
+    for (const key of ['OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY', 'GROQ_API_KEY', 'AGENT_API_KEY', 'JUDGE_API_KEY']) {
+      expect(process.env[key] ?? '').toBe('');
+    }
+    expect(resolveAgentRole().kind).toBe('fake');
+  });
+});
