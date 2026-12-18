@@ -1,7 +1,4 @@
-import { anthropicComplete } from './anthropic';
-import { fakeComplete } from './fake';
-import { openRouterComplete } from './openrouter';
-import { defaultModelForProvider, getProvider } from './types';
+import { createCompleteFn, type LlmRoleName } from './roles';
 import type { CompleteRequest, CompleteResponse } from './types';
 
 export * from './types';
@@ -20,12 +17,12 @@ export {
 export { openRouterComplete, type OpenRouterOptions } from './openrouter';
 export { anthropicComplete, type AnthropicOptions } from './anthropic';
 
+export * from './roles';
+
 // `step` lets the fake provider replay a deterministic script; real providers ignore it.
-export async function complete(request: CompleteRequest): Promise<CompleteResponse> {
-  const provider = getProvider();
-  const model = request.model || defaultModelForProvider(provider);
-  const withModel: CompleteRequest = { ...request, model };
-  if (provider === 'openrouter') return openRouterComplete(withModel);
-  if (provider === 'anthropic') return anthropicComplete(withModel);
-  return fakeComplete(withModel);
+export async function complete(
+  request: CompleteRequest,
+  options: { role?: LlmRoleName } = {},
+): Promise<CompleteResponse> {
+  return createCompleteFn(options.role ?? 'agent')(request);
 }

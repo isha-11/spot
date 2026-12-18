@@ -21,11 +21,26 @@ const PRICES: Record<string, ModelPrice> = {
   'claude-sonnet-4-20250514': { inputPerMillion: 3, outputPerMillion: 15 },
   'anthropic/claude-3.7-sonnet': { inputPerMillion: 3, outputPerMillion: 15 },
   'claude-3-7-sonnet-latest': { inputPerMillion: 3, outputPerMillion: 15 },
+  'deepseek/deepseek-v4.1-flash': { inputPerMillion: 0.05, outputPerMillion: 0.48 },
+  'qwen/qwen3.7-flash': { inputPerMillion: 0.03, outputPerMillion: 0.13 },
+  'openai/gpt-oss-120b': { inputPerMillion: 0.09, outputPerMillion: 0.36 },
+  'openai/gpt-oss-20b': { inputPerMillion: 0.03, outputPerMillion: 0.13 },
+  'z-ai/glm-5.3-flash': { inputPerMillion: 0.04, outputPerMillion: 0.18 },
+  // approximate
+  'qwen/qwen3.8-27b': { inputPerMillion: 0.1, outputPerMillion: 0.4 },
+  'z-ai/glm-5.3:free': { inputPerMillion: 0, outputPerMillion: 0 },
+  'nvidia/nemotron-3-ultra-550b-a55b:free': { inputPerMillion: 0, outputPerMillion: 0 },
+  'google/gemma-4-31b-it:free': { inputPerMillion: 0, outputPerMillion: 0 },
 };
+
+const FREE_PRICE: ModelPrice = { inputPerMillion: 0, outputPerMillion: 0 };
 
 export function priceForModel(model: string | null | undefined): ModelPrice | null {
   if (!model) return null;
-  return PRICES[model] ?? null;
+  const known = PRICES[model];
+  if (known) return known;
+  if (model.endsWith(':free')) return FREE_PRICE;
+  return null;
 }
 
 export function isKnownModel(model: string | null | undefined): boolean {
