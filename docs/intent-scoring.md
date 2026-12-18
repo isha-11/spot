@@ -34,9 +34,24 @@ Compared within the same run, per query:
 - `introducedHarmfulExclusions`: final excluded harmfully, raw did not.
 - `netPreventedHarmfulExclusions = prevented - introduced`.
 - A failed final view earns no credit for prevention.
-- `preventedLostLeads`, `preventedLostCostCents`: raw minus final collateral.
+- `preventedLostLeads`, `preventedLostCostCents`: raw minus final collateral, summed per slot over slots where both views are scored. A slot whose final (or raw) view failed contributes nothing, so a failed final is never counted as prevented lost leads or cost.
 - `harmfulExclusionCountChange`, `decisionAccuracyChange`, `excludePrecisionChange`, `wasteRecallChange`: final minus raw, `null` when either side is null.
 
 ## Limits
 
 Exact matching is the approximation in `docs/negative-matching.md`. Scores say nothing about real Google Ads behaviour.
+
+## Running it (`eval/intent/cli.ts`)
+
+```
+npx tsx eval/intent/cli.ts                       # offline dev: threshold and dictionary, no model, deterministic
+npx tsx eval/intent/cli.ts --live --runs 3 --model openai/gpt-4o-mini --cost-cap 1
+```
+
+Flags: `--live`, `--runs N` (1 to 10, live only), `--model <id>`, `--cost-cap <usd>` (default 1), `--out`, `--trace-dir`.
+
+- Dev is 20 cases; the split lives in `SEALED_IDS` and `DEV_IDS` and matches `eval/intent/README.md`. Dev loading reads only dev files.
+- Systems: `threshold` and `dictionary` (offline, raw equals final), plus with `--live` `llm-raw` (raw prompt, raw equals final) and `spot` (Spot prompt; raw is the model output, final is `guardFindings` output). Models see only `case.input`, never labels, category or pair id.
+- `--live` needs a real `LLM_PROVIDER` and the model must have a known price in `lib/llm/pricing.ts`, otherwise it refuses before any call. Before each call the projected cost (input length plus the largest output seen, or 4096 tokens) is checked against the cap; if it would exceed, the call is skipped and every remaining slot fails closed. Cost per call is the larger of the provider-reported cost and the cost from the price table.
+- Output: `eval/intent/results/dev.json` offline, `dev-live.json` live, containing the summary plus per-query decisions (no reasons, no prompts). Live runs also write one trace per call under `eval/intent/traces/<timestamp>/` (gitignored: prompts and raw responses). `/evals` renders `dev-live.json` if present, else `dev.json`.
+- Sealed (14 cases): `--suite sealed --live --confirm-sealed-once`, `--runs` must be 1. A `results/sealed.lock.json` is created (exclusively) before any call; if it or `sealed.json` exists the run is refused. The sealed report holds the summary only: no per-query content and no traces.
