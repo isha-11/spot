@@ -1,0 +1,1 @@
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS agent_version text NOT NULL DEFAULT 'v1';
