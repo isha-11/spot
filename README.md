@@ -162,6 +162,8 @@ Known by design, independent of the evals:
 
 Demo reset (not an npm script): `npx tsx scripts/reset-demo.ts`.
 
+Kill-the-worker demo: `APP_URL=http://localhost:3000 scripts/demo-kill-worker.sh` (no other worker running). It starts a worker on a slow scripted fake model, `kill -9`s it after the first proposal, starts a second worker, and checks the event log for duplicated tool calls or proposals. It relies on three opt-in env vars, all off by default: `FAKE_SCRIPT_FILE`, `FAKE_STEP_DELAY_MS` (fake provider) and `WORKER_LEASE_TTL_MS` (worker lease, default 30s).
+
 ## Stack
 
 TypeScript strict, Node 26, npm, Next.js App Router, React 19, Postgres 16, `pg`, `zod`, `express`, `tsx`, `vitest`.

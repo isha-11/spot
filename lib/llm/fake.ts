@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { computeCostUsd } from './pricing';
 import type { CompleteRequest, CompleteResponse, LlmToolCall, LlmUsage } from './types';
 
@@ -57,6 +58,24 @@ export function getFakeCalls(): FakeCallRecord[] {
 
 const DEFAULT_FINAL_CONTENT = 'Audit review complete. No further changes proposed.';
 
+function envPositiveInt(name: string): number {
+  const parsed = Number((process.env[name] ?? '').trim());
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+}
+
+/**
+ * Test/demo only, off by default. FAKE_SCRIPT_FILE points at a JSON array of FakeStep, used when no
+ * in-process script was set (a separate worker process cannot share one). FAKE_STEP_DELAY_MS slows
+ * every fake model call so a turn lasts long enough to kill the worker mid-run.
+ */
+export function loadFakeScriptFromEnv(): FakeStep[] {
+  const file = (process.env.FAKE_SCRIPT_FILE ?? '').trim();
+  if (!file) return [];
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!Array.isArray(parsed)) throw new Error(`FAKE_SCRIPT_FILE ${file} must contain a JSON array`);
+  return parsed as FakeStep[];
+}
+
 export async function fakeComplete(request: CompleteRequest): Promise<CompleteResponse> {
   const current = state();
   const step = request.step && request.step > 0 ? Math.floor(request.step) : current.calls.length + 1;
@@ -68,7 +87,12 @@ export async function fakeComplete(request: CompleteRequest): Promise<CompleteRe
     toolNames: (request.tools ?? []).map((tool) => tool.name),
   });
 
+  if (current.script.length === 0) current.script = loadFakeScriptFromEnv();
   const scripted: FakeStep | undefined = current.script[step - 1];
+  const stepDelayMs = envPositiveInt('FAKE_STEP_DELAY_MS');
+  if (stepDelayMs > 0 && !(scripted?.delayMs && scripted.delayMs > 0)) {
+    await new Promise((resolve) => setTimeout(resolve, stepDelayMs));
+  }
   if (!scripted) {
     // No script for this turn/step: plain final message, no tool calls, no invented proposals.
     const usage: LlmUsage = {
