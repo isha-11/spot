@@ -86,6 +86,7 @@ RESET_SECRET=dev-reset
 
 ```ts
 export type TurnStatus = 'queued' | 'running' | 'completed' | 'failed';
+export type AgentVersion = 'v0' | 'v1';
 export type ProposalState =
   | 'proposed'
   | 'awaiting_approval'
@@ -139,6 +140,7 @@ export type Turn = {
   id: string;
   accountId: string;
   visitorId: string | null;
+  agentVersion: AgentVersion;
   status: TurnStatus;
   model: string | null;
   leaseOwner: string | null;
@@ -274,7 +276,7 @@ export type MetricTotals = {
 
 All ids are text. Timestamps `timestamptz`. JSON is `jsonb`.
 
-- `turns`: `id` pk, `account_id`, `visitor_id` nullable, `status` default `'queued'`, `model`, `lease_owner`, `lease_expires_at`, `cost_usd numeric(12,4) default 0`, `tokens_in int default 0`, `tokens_out int default 0`, `created_at`, `updated_at`, `completed_at`.
+- `turns`: `id` pk, `account_id`, `visitor_id` nullable, `agent_version` default `'v1'` (added in `002_turn_version.sql`), `status` default `'queued'`, `model`, `lease_owner`, `lease_expires_at`, `cost_usd numeric(12,4) default 0`, `tokens_in int default 0`, `tokens_out int default 0`, `created_at`, `updated_at`, `completed_at`.
 - `events`: `id bigserial` pk, `turn_id` fk cascade, `seq int`, `type text`, `payload jsonb`, `created_at`; unique (`turn_id`,`seq`).
 - `proposals`: `id` pk, `turn_id` fk, `account_id`, `type`, `target jsonb`, `reason text`, `evidence jsonb`, `state`, `validator_notes jsonb default '[]'`, `idempotency_key text unique`, `created_at`, `updated_at`.
 - `decisions`: `id` pk, `proposal_id` fk, `action`, `note`, `edited_payload jsonb`, `created_at`.
@@ -291,7 +293,7 @@ Append with `appendEvent(turnId, type, payload)`; `seq` is `max(seq)+1` inside a
 Event types and payloads (minimum):
 
 - `turn.started` `{workerId}`
-- `audit.requested` `{accountId, from, to}`
+- `audit.requested` `{accountId, from, to, agentVersion}`
 - `model.request` `{model, step, messageCount, toolNames}`
 - `model.response` `{step, content, toolCalls:[{id,name,args}], usage:{inputTokens,outputTokens,costUsd}}`
 - `tool.call` `{step, toolCallId, name, args}`
@@ -341,7 +343,7 @@ Determinism: account state is built once from `spec`; mutations persist in memor
 
 Window rule: the audit window is the 30 days ending on the account's `asOf`. Conversion judgements ignore the most recent 3 days, so the judged window for conversions is `from` through `asOf - 3 days`. Volume and spend thresholds use the full 30-day audit window. Tools accept explicit `from`/`to`, so the agent and validator can query both windows. `MetricTotals.days` is the count of distinct dates with data in the queried window; `leadQuality` is the click-weighted average lead quality (0..1) or null when none.
 
-`POST /api/audits` body `{accountId, visitorId?}`:
+`POST /api/audits` body `{accountId, visitorId?, agentVersion?}` (agentVersion defaults to `v1`, must be `v0` or `v1`):
 - Check demo caps (see below). Create turn `queued` + `audit.requested` event. Return 201 `{turnId}`.
 - Worker claims queued turns or expired leases: transaction with `SELECT ... FOR UPDATE SKIP LOCKED`, set `status='running'`, `lease_owner`, `lease_expires_at=now()+30s`, append `turn.started`, commit.
 - Lease renewal every 10s while working. If lease lost, stop without committing further events.
