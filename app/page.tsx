@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
+import type { Decision, LedgerEntry, Proposal, Turn, TurnEvent } from '../lib/types';
 import { serverGet } from '../components/api';
+import { validatorRejections } from '../components/format';
 import { ProposalCard } from '../components/ProposalCard';
 import { SpotMascot } from '../components/SpotMascot';
 import { TryButton } from '../components/TryButton';
@@ -22,6 +23,8 @@ export default async function HomePage() {
   const ledger = Array.isArray(showcase?.ledger) ? showcase.ledger : [];
   const decisions = Array.isArray(showcase?.decisions) ? showcase.decisions : [];
   const turnId = showcase?.turn?.id;
+  const eventsRes = turnId ? await serverGet<{ events?: TurnEvent[] }>(`/api/turns/${encodeURIComponent(turnId)}/events`) : null;
+  const rejections = eventsRes?.ok ? validatorRejections(eventsRes.data.events ?? []) : [];
 
   return (
     <>
@@ -69,6 +72,24 @@ export default async function HomePage() {
                 decision={decisions.find((d) => d.proposalId === p.id) ?? null}
               />
             ))}
+            {rejections.length > 0 ? (
+              <div className="card" aria-labelledby="refused-h">
+                <h3 id="refused-h">Refused by the validator</h3>
+                <p className="muted">Spot proposed these. The validator checked them against the account and the playbook and did not let them through.</p>
+                {rejections.map((r, i) => (
+                  <div key={`${r.type}-${r.keyword}-${i}`}>
+                    <p>
+                      {r.type.replace(/_/g, ' ')}: <code>{r.keyword}</code>
+                    </p>
+                    <ul>
+                      {r.notes.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </>
         )}
       </section>

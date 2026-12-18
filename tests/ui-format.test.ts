@@ -9,6 +9,7 @@ import {
   num,
   stateTone,
   summarizeEvent,
+  validatorRejections,
 } from '../components/format';
 import { aggregateRuns, failingRuns, mean, normalizeRun } from '../components/aggregate';
 
@@ -99,5 +100,23 @@ describe('aggregate', () => {
     expect(r.precision).toBeNull();
     expect(r.failures).toEqual([]);
     expect(aggregateRuns([r])).toHaveLength(1);
+  });
+});
+
+describe('validatorRejections', () => {
+  it('extracts brand-term rejections from the event log', () => {
+    const out = validatorRejections([
+      { type: 'tool.call', payload: {} },
+      {
+        type: 'validator.rejected',
+        payload: { type: 'add_negative_keyword', target: { keyword: 'northwind coffee' }, notes: ['brand terms are never negated'] },
+      },
+    ]);
+    expect(out).toEqual([
+      { type: 'add_negative_keyword', keyword: 'northwind coffee', notes: ['brand terms are never negated'] },
+    ]);
+  });
+  it('returns nothing when there are no rejections', () => {
+    expect(validatorRejections([{ type: 'turn.completed', payload: {} }])).toEqual([]);
   });
 });
