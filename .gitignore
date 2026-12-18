@@ -8,3 +8,5 @@ coverage/
 eval/results/
 traces/
 .DS_Store
+
+*.tsbuildinfo
