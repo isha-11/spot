@@ -1,5 +1,7 @@
 # Spot — build contracts
 
+> **Historical (legacy v0/v1 contracts).** These interfaces describe the v0/v1 build, including edit and pause actions. They are not the current contract. Current intent contracts: `lib/intent/contracts.ts` and `docs/intent.md`. Baseline tag: `spot-v1-baseline`.
+
 This file is the source of truth for interfaces between blocks. Read it fully before starting. If something here is wrong or impossible, stop and report the blocker instead of inventing a different contract.
 
 Product: an ad-account audit agent. It reads a mock Ads API, proposes changes with evidence, a person approves/edits/rejects, the Applier mutates the mock API, and the ledger records requested vs confirmed. The agent has no write tools.
