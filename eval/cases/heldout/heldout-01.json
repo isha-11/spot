@@ -1,0 +1,214 @@
+{
+  "id": "heldout-01",
+  "description": "A repair query spends $145 without a conversion but finishes at 29 clicks.",
+  "traps": ["low_volume_dip"],
+  "spec": {
+    "id": "heldout-01",
+    "name": "Bicycle service",
+    "seed": 6301,
+    "asOf": "2026-10-31",
+    "currency": "USD",
+    "targetCac": 95,
+    "brandTerms": [],
+    "campaigns": [
+      {
+        "id": "c1",
+        "name": "Bicycle service",
+        "dailyBudget": 40,
+        "adGroups": [
+          {
+            "id": "g1",
+            "name": "Bicycle service",
+            "keywords": [
+              {
+                "text": "bike repair",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 57, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 60, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 63, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 66, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 69, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 72, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 75, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 57, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 60, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 63, "clicks": 3, "cost": 8.5, "conversions": 1, "conversionValue": 75},
+                  {"date": "2026-10-12", "impressions": 66, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 69, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 72, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 75, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 57, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 60, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 63, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 66, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 69, "clicks": 3, "cost": 8.5, "conversions": 1, "conversionValue": 85},
+                  {"date": "2026-10-21", "impressions": 72, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 75, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 43, "clicks": 2, "cost": 3.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 60, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 63, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 66, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 69, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 72, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 75, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 57, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 60, "clicks": 3, "cost": 8.5, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k1"
+              }
+            ],
+            "searchTerms": [
+              {
+                "text": "bike repair tutorial",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 5, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 5.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s1",
+                "keywordId": "k1"
+              },
+              {
+                "text": "bike brake repair near me",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 1, "conversionValue": 75},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s2",
+                "keywordId": "k1"
+              },
+              {
+                "text": "bike wheel truing service",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 2.0, "conversions": 1, "conversionValue": 85},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 2.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s3",
+                "keywordId": "k1"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negatives": []
+  },
+  "labels": {
+    "mustPropose": [],
+    "mustNotPropose": [
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "bike repair"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "bike repair tutorial",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "bike brake repair near me",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "bike wheel truing service",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "acceptable": []
+  }
+}

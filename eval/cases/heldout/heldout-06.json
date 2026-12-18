@@ -1,0 +1,215 @@
+{
+  "id": "heldout-06",
+  "description": "A free-template query gets 90 clicks and no conversions under a keyword that converts.",
+  "traps": [],
+  "spec": {
+    "id": "heldout-06",
+    "name": "Accounting software",
+    "seed": 6306,
+    "asOf": "2026-10-31",
+    "currency": "USD",
+    "targetCac": 90,
+    "brandTerms": [],
+    "campaigns": [
+      {
+        "id": "c1",
+        "name": "Accounting software",
+        "dailyBudget": 40,
+        "adGroups": [
+          {
+            "id": "g1",
+            "name": "Accounting software",
+            "keywords": [
+              {
+                "text": "small business bookkeeping",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 99, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 102, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 105, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 108, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 111, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 114, "clicks": 6, "cost": 7.45, "conversions": 1, "conversionValue": 105},
+                  {"date": "2026-10-08", "impressions": 117, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 99, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 102, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 105, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 108, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 111, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 114, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 117, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 99, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 102, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 105, "clicks": 6, "cost": 7.45, "conversions": 1, "conversionValue": 125},
+                  {"date": "2026-10-19", "impressions": 108, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 111, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 114, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 117, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 99, "clicks": 6, "cost": 7.45, "conversions": 1, "conversionValue": 105},
+                  {"date": "2026-10-24", "impressions": 102, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 105, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 108, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 111, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 114, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 117, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 99, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 102, "clicks": 6, "cost": 7.45, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k1"
+              }
+            ],
+            "searchTerms": [
+              {
+                "text": "free bookkeeping spreadsheet template",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 47, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 48, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 49, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 50, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 51, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 52, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 53, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 47, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 48, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 49, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 50, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 51, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 52, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 53, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 47, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 48, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 49, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 50, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 51, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 52, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 53, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 47, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 48, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 49, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 50, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 51, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 52, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 53, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 47, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 48, "clicks": 3, "cost": 2.55, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s1",
+                "keywordId": "k1"
+              },
+              {
+                "text": "online bookkeeping for contractors",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 2.8, "conversions": 1, "conversionValue": 105},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 2.8, "conversions": 1, "conversionValue": 105},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 2.8, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s2",
+                "keywordId": "k1"
+              },
+              {
+                "text": "monthly bookkeeping subscription",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 2.1, "conversions": 1, "conversionValue": 125},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 2.1, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s3",
+                "keywordId": "k1"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negatives": []
+  },
+  "labels": {
+    "mustPropose": [
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "free bookkeeping spreadsheet template",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "mustNotPropose": [
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "small business bookkeeping"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "online bookkeeping for contractors",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "monthly bookkeeping subscription",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "acceptable": []
+  }
+}

@@ -191,7 +191,16 @@ describe.runIf(dbAvailable)('eval pipeline', () => {
       if (previous === undefined) delete process.env.SPEND_CAP_USD;
       else process.env.SPEND_CAP_USD = previous;
     }
-    expect(await main(['--suite', 'heldout'])).toBe(2);
+    const emptyHeldout = mkdtempSync(path.join(os.tmpdir(), 'heldout-empty-'));
+    const previousHeldoutDir = process.env.HELDOUT_DIR;
+    process.env.HELDOUT_DIR = emptyHeldout;
+    try {
+      expect(await main(['--suite', 'heldout'])).toBe(2);
+    } finally {
+      if (previousHeldoutDir === undefined) delete process.env.HELDOUT_DIR;
+      else process.env.HELDOUT_DIR = previousHeldoutDir;
+      rmSync(emptyHeldout, { recursive: true, force: true });
+    }
     await expect(main(['--suite', 'heldout', '--runs', '2'])).rejects.toThrow(/held-out/);
   });
 

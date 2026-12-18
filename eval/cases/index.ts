@@ -50,5 +50,5 @@ export function loadHeldoutCases(dir: string = HELDOUT_DIR): EvalCase[] {
 }
 
 export function loadCases(suite: 'dev' | 'heldout'): EvalCase[] {
-  return suite === 'dev' ? devCases : loadHeldoutCases();
+  return suite === 'dev' ? devCases : loadHeldoutCases(process.env.HELDOUT_DIR || HELDOUT_DIR);
 }
