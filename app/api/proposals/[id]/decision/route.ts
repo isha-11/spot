@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { withTransaction } from '../../../../../lib/db';
 import { appendEvent } from '../../../../../lib/events';
+import { VISITOR_COOKIE, readCookie, isVisitorId } from '../../../../../lib/demo';
 import { newDecisionId } from '../../../../../lib/ids';
-import type { ChangeType, DecisionAction, Proposal, ProposalTarget } from '../../../../../lib/types';
+import type { ChangeType, Proposal, ProposalTarget } from '../../../../../lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,26 +19,9 @@ class ApiError extends Error {
   }
 }
 
-type EditedPayloadInput = {
-  accountId?: string;
-  adGroupId?: string | null;
-  keywordId?: string;
-  keyword?: string;
-  matchType?: 'exact' | 'phrase' | 'broad';
-};
-
-const editedPayloadSchema = z.object({
-  accountId: z.string().trim().min(1).optional(),
-  adGroupId: z.string().trim().min(1).nullable().optional(),
-  keywordId: z.string().trim().min(1).optional(),
-  keyword: z.string().trim().min(1).optional(),
-  matchType: z.enum(['exact', 'phrase', 'broad']).optional(),
-});
-
-const decisionSchema = z.object({
-  action: z.enum(['approve', 'edit', 'reject']),
+const decisionSchema = z.strictObject({
+  action: z.enum(['approve', 'reject']),
   note: z.string().nullish(),
-  editedPayload: editedPayloadSchema.nullish(),
 });
 
 type ProposalRow = {
@@ -85,35 +69,22 @@ function toProposal(row: ProposalRow): Proposal {
   };
 }
 
-function stripUndefined<T extends Record<string, unknown>>(input: T): Partial<T> {
-  const out: Partial<T> = {};
-  for (const [key, value] of Object.entries(input)) {
-    if (value !== undefined) out[key as keyof T] = value as T[keyof T];
-  }
-  return out;
-}
-
-function targetsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const key of keys) {
-    const left = a[key] ?? null;
-    const right = b[key] ?? null;
-    if (left !== right) return false;
-  }
-  return true;
-}
-
-const ACTION_STATE: Record<DecisionAction, Proposal['state']> = {
+const ACTION_STATE = {
   approve: 'approved',
-  edit: 'edited',
   reject: 'rejected',
-};
+} as const satisfies Record<'approve' | 'reject', Proposal['state']>;
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await context.params;
+
+  const cookie = readCookie(request, VISITOR_COOKIE);
+  if (!isVisitorId(cookie)) {
+    return errorResponse(403, 'forbidden', 'a sandbox session is required');
+  }
+  const visitorId: string = cookie;
 
   let rawBody: unknown;
   try {
@@ -127,16 +98,7 @@ export async function POST(
     return errorResponse(400, 'bad_request', formatZodIssues(parsed.error));
   }
 
-  const action = parsed.data.action as DecisionAction;
-  const editedInputRaw = parsed.data.editedPayload;
-  const editedInput: EditedPayloadInput | null =
-    editedInputRaw && typeof editedInputRaw === 'object'
-      ? stripUndefined(editedInputRaw as Record<string, unknown>) as EditedPayloadInput
-      : null;
-
-  if (action === 'edit' && (!editedInput || Object.keys(editedInput).length === 0)) {
-    return errorResponse(400, 'bad_request', 'editedPayload is required for edit');
-  }
+  const action = parsed.data.action;
 
   let note: string | null = null;
   if (typeof parsed.data.note === 'string') {
@@ -150,6 +112,31 @@ export async function POST(
   try {
     const proposal = await withTransaction(async (client) => {
       const newState = ACTION_STATE[action];
+      // Only owned sandbox intent proposals are decidable; everything else looks absent.
+      const locked = await client.query<ProposalRow>(
+        `SELECT p.id, p.turn_id, p.account_id, p.type, p.target, p.reason, p.evidence, p.state,
+                p.validator_notes, p.idempotency_key, p.created_at, p.updated_at
+         FROM proposals p
+         JOIN turns t ON t.id = p.turn_id
+         JOIN intent_accounts ia ON ia.account_id = p.account_id
+         WHERE p.id = $1
+           AND p.intent_query_id IS NOT NULL
+           AND p.type = 'add_negative_keyword'
+           AND t.visitor_id = $2
+           AND ia.visitor_id = $2
+         FOR UPDATE OF p`,
+        [id, visitorId],
+      );
+      if ((locked.rowCount ?? 0) === 0) {
+        throw new ApiError(404, 'not_found', `proposal ${id} not found`);
+      }
+      if (locked.rows[0]!.state !== 'awaiting_approval') {
+        throw new ApiError(
+          409,
+          'conflict',
+          `proposal is ${locked.rows[0]!.state}, not awaiting_approval`,
+        );
+      }
       const updated = await client.query<ProposalRow>(
         `UPDATE proposals
          SET state = $2, updated_at = now()
@@ -158,48 +145,12 @@ export async function POST(
                    validator_notes, idempotency_key, created_at, updated_at`,
         [id, newState],
       );
-
-      if ((updated.rowCount ?? 0) === 0) {
-        const existing = await client.query<{ state: string }>(
-          `SELECT state FROM proposals WHERE id = $1`,
-          [id],
-        );
-        if ((existing.rowCount ?? 0) === 0) {
-          throw new ApiError(404, 'not_found', `proposal ${id} not found`);
-        }
-        throw new ApiError(
-          409,
-          'conflict',
-          `proposal is ${existing.rows[0]!.state}, not awaiting_approval`,
-        );
-      }
-
       const row = updated.rows[0]!;
-      let editedPayload: ProposalTarget | null = null;
-
-      if (action === 'edit') {
-        const original = row.target as Record<string, unknown>;
-        const merged = { ...original, ...(editedInput as Record<string, unknown>) };
-        if (targetsEqual(original, merged)) {
-          throw new ApiError(
-            400,
-            'bad_request',
-            'editedPayload must change at least one field',
-          );
-        }
-        editedPayload = merged as ProposalTarget;
-      }
 
       await client.query(
         `INSERT INTO decisions (id, proposal_id, action, note, edited_payload)
          VALUES ($1, $2, $3, $4, $5::jsonb)`,
-        [
-          newDecisionId(),
-          id,
-          action,
-          note,
-          editedPayload === null ? null : JSON.stringify(editedPayload),
-        ],
+        [newDecisionId(), id, action, note, null],
       );
 
       await appendEvent(
