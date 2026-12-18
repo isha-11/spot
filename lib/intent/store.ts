@@ -120,7 +120,7 @@ export async function finishAudit(
     if (blockedIds.has(q.id)) throw new Error(`exclude ${q.id} was blocked by guard`);
     if (q.qualifiedLeads > 0) throw new Error(`exclude ${q.id} has qualified leads`);
     const sim = simulateNegatives(
-      [{ id: q.id, text: q.text, adGroupId: q.adGroupId, campaignId: '', costCents: q.costCents, qualifiedLeads: q.qualifiedLeads }],
+      [{ id: q.id, text: q.text, adGroupId: q.adGroupId, campaignId: audit.input.business.id, costCents: q.costCents, qualifiedLeads: q.qualifiedLeads }],
       [],
       audit.existing,
     );
