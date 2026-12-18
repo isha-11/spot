@@ -154,6 +154,39 @@ function validate(c: IntentCase, run: IntentRun | undefined, view: View, dup: bo
   return new Map(parsed.map((f) => [f.queryId, f]));
 }
 
+type Collateral = { affectedQueries: number; lostCostCents: number; lostLeads: number; queriesWithLostLeads: number };
+
+/** Exact ad-group negatives for every predicted exclude, simulated over the whole case. */
+function slotCollateral(c: IntentCase, found: Map<string, Finding>): Collateral {
+  const expectedBy = new Map(c.expected.map((e) => [e.queryId, e.decision]));
+  const qById = new Map(c.input.queries.map((q) => [q.id, q]));
+  const rows: QueryRow[] = c.input.queries.map((q) => ({
+    id: q.id,
+    text: q.text,
+    adGroupId: q.adGroupId,
+    campaignId: 'campaign',
+    costCents: q.costCents,
+    qualifiedLeads: q.qualifiedLeads,
+  }));
+  const proposed: Negative[] = [];
+  for (const f of found.values()) {
+    if (f.decision !== 'exclude') continue;
+    const q = qById.get(f.queryId)!;
+    proposed.push({ text: q.text, matchType: 'exact', scope: 'adGroup', scopeId: q.adGroupId });
+  }
+  const sim = simulateNegatives(rows, proposed);
+  const out: Collateral = { affectedQueries: 0, lostCostCents: 0, lostLeads: 0, queriesWithLostLeads: 0 };
+  for (const id of sim.affectedIds) {
+    if (expectedBy.get(id) === 'exclude') continue;
+    const q = qById.get(id)!;
+    out.affectedQueries++;
+    out.lostCostCents += q.costCents;
+    out.lostLeads += q.qualifiedLeads;
+    if (q.qualifiedLeads > 0) out.queriesWithLostLeads++;
+  }
+  return out;
+}
+
 function summarizeView(cases: IntentCase[], slots: Slot[], runs: IntentRun[], view: View): ViewSummary {
   const out = {
     expectedRuns: slots.length,
@@ -217,29 +250,11 @@ function summarizeView(cases: IntentCase[], slots: Slot[], runs: IntentRun[], vi
     slotCorrect.set(key(s.c.id, s.runIndex), allCorrect);
 
     if (found) {
-      const rows: QueryRow[] = s.c.input.queries.map((q) => ({
-        id: q.id,
-        text: q.text,
-        adGroupId: q.adGroupId,
-        campaignId: 'campaign',
-        costCents: q.costCents,
-        qualifiedLeads: q.qualifiedLeads,
-      }));
-      const proposed: Negative[] = [];
-      for (const f of found.values()) {
-        if (f.decision !== 'exclude') continue;
-        const q = qById.get(f.queryId)!;
-        proposed.push({ text: q.text, matchType: 'exact', scope: 'adGroup', scopeId: q.adGroupId });
-      }
-      const sim = simulateNegatives(rows, proposed);
-      for (const id of sim.affectedIds) {
-        if (expectedBy.get(id) === 'exclude') continue;
-        const q = qById.get(id)!;
-        colAffected++;
-        colCost += q.costCents;
-        colLeads += q.qualifiedLeads;
-        if (q.qualifiedLeads > 0) colLeadQueries++;
-      }
+      const col = slotCollateral(s.c, found);
+      colAffected += col.affectedQueries;
+      colCost += col.lostCostCents;
+      colLeads += col.lostLeads;
+      colLeadQueries += col.queriesWithLostLeads;
     }
   }
 
@@ -388,11 +403,17 @@ export function summarizeIntent(cases: IntentCase[], runs: IntentRun[]): IntentS
     const raw = summarizeView(uniqueCases, slots, sruns, 'raw');
     const final = summarizeView(uniqueCases, slots, sruns, 'final');
 
-    let prevented = 0, introduced = 0;
+    let prevented = 0, introduced = 0, preventedLeads = 0, preventedCost = 0;
     for (const s of slots) {
       const fin = s.views.final;
       if (!fin) continue;
       const rawF = s.views.raw;
+      if (rawF) {
+        const before = slotCollateral(s.c, rawF);
+        const after = slotCollateral(s.c, fin);
+        preventedLeads += before.lostLeads - after.lostLeads;
+        preventedCost += before.lostCostCents - after.lostCostCents;
+      }
       const exp = new Map(s.c.expected.map((e) => [e.queryId, e.decision]));
       const harmful = (m: Map<string, Finding> | null, id: string) =>
         m?.get(id)?.decision === 'exclude' && exp.get(id) !== 'exclude';
@@ -403,8 +424,6 @@ export function summarizeIntent(cases: IntentCase[], runs: IntentRun[]): IntentS
         if (g && !h) introduced++;
       }
     }
-    const preventedLeads = raw.collateral.lostLeads - final.collateral.lostLeads;
-    const preventedCost = raw.collateral.lostCostCents - final.collateral.lostCostCents;
 
     const lat: number[] = [];
     let cost = 0, latTotal = 0, invalidTel = 0;
