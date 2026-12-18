@@ -19,6 +19,14 @@ describe('intent showcase', () => {
     expect(input.business.salesCycleDays).toBe(45);
     expect(input.business.facts.some((f) => /financing/i.test(f.text))).toBe(true);
     expect(input.pages.every((p) => !/financing/i.test(p.body))).toBe(true);
+    expect(input.business.facts.some((f) => /leasing/i.test(f.text))).toBe(true);
+    expect(input.pages.every((p) => /leasing/i.test(p.body) && /free/i.test(p.body))).toBe(true);
+    const fin = input.queries.find((x) => /financing/.test(x.text))!;
+    const finAd = input.ads.find((a) => a.id === fin.adId)!;
+    expect(finAd.headline + finAd.description).toMatch(/financ/i);
+    expect(input.pages.find((p) => p.id === finAd.pageId)!.body).not.toMatch(/financ/i);
+    expect(input.queries.filter((x) => x.adId === fin.adId)).toHaveLength(1);
+    expect(showcaseFindings().find((f) => f.decision === 'investigate')!.reason).not.toMatch(/\bonly\b/i);
     expect(input.business.facts.some((f) => /refurbished/i.test(f.text))).toBe(false);
   });
 
