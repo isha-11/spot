@@ -1,142 +1,136 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Decision, LedgerEntry, Proposal, Turn, TurnEvent } from '../lib/types';
+import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
-import { Badge } from './Badge';
-import { EventStream } from './EventStream';
-import { ProposalCard } from './ProposalCard';
-import { RELEVANT_REFETCH_EVENTS, formatCount, formatDateTime, formatUsd } from './format';
+import { IntentRow } from './IntentRow';
+import { buildRows, groupRows, usd, type IntentAudit } from './intent-view';
+import { useTurnRefresh } from './useTurnRefresh';
+import s from './intent.module.css';
 
 export type TurnPayload = {
   turn: Turn;
   proposals: Proposal[];
   decisions: Decision[];
   ledger: LedgerEntry[];
+  audit?: IntentAudit | null;
+  readOnly?: boolean;
 };
 
-export function TurnView({ turnId, initial, initialError }: { turnId: string; initial: TurnPayload | null; initialError: string | null }) {
+export function TurnView({ turnId }: { turnId: string }) {
   const router = useRouter();
-  const [data, setData] = useState<TurnPayload | null>(initial);
-  const [error, setError] = useState<string | null>(initialError);
-  const [auditError, setAuditError] = useState<string | null>(null);
+  const [data, setData] = useState<TurnPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const refetch = useCallback(async () => {
     const res = await clientGet<TurnPayload>(`/api/turns/${encodeURIComponent(turnId)}`);
+    setLoading(false);
     if (res.ok && res.data?.turn) {
       setData({
-        turn: res.data.turn,
+        ...res.data,
         proposals: res.data.proposals ?? [],
         decisions: res.data.decisions ?? [],
         ledger: res.data.ledger ?? [],
       });
       setError(null);
-    } else if (!res.ok) {
-      setError(res.error);
-    }
+    } else if (!res.ok) setError(res.error);
   }, [turnId]);
 
   useEffect(() => {
-    if (!initial) void refetch();
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [initial, refetch]);
+    setData(null);
+    setLoading(true);
+    void refetch();
+  }, [refetch]);
+  useTurnRefresh(turnId, () => void refetch());
 
-  const onEvent = useCallback(
-    (e: TurnEvent) => {
-      if (!RELEVANT_REFETCH_EVENTS.has(e.type)) return;
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void refetch(), 250);
-    },
-    [refetch],
+  const readOnly = data?.readOnly ?? false;
+  const audit = data?.audit ?? null;
+  const groups = useMemo(
+    () => (data && audit ? groupRows(buildRows(audit, data.proposals, data.decisions, data.ledger)) : []),
+    [data, audit],
   );
+  const totals = useMemo(() => {
+    const q = audit?.input.queries ?? [];
+    return {
+      count: q.length,
+      cost: q.reduce((a, x) => a + x.costCents, 0),
+      leads: q.reduce((a, x) => a + x.qualifiedLeads, 0),
+    };
+  }, [audit]);
 
-  async function newAudit() {
+  async function reAudit() {
     if (!data) return;
     setStarting(true);
-    setAuditError(null);
-    const res = await clientPost<{ turnId: string }>('/api/audits', {
-      accountId: data.turn.accountId,
-      agentVersion: data.turn.agentVersion,
-    });
+    setActionError(null);
+    const res = await clientPost<{ turnId: string }>('/api/audits', { accountId: data.turn.accountId });
     setStarting(false);
-    if (!res.ok) {
-      setAuditError(res.error);
-      return;
-    }
+    if (!res.ok) return setActionError(res.error);
     if (res.data?.turnId) router.push(`/t/${res.data.turnId}`);
-    else setAuditError('Audit created but no turn id was returned.');
+    else setActionError('No new review was returned.');
   }
 
   const turn = data?.turn;
-  const ledgerByProposal = new Map((data?.ledger ?? []).map((l) => [l.proposalId, l]));
-  const decisionByProposal = new Map<string, Decision>();
-  for (const d of data?.decisions ?? []) decisionByProposal.set(d.proposalId, d);
+  const working = turn && (turn.status === 'queued' || turn.status === 'running');
 
   return (
-    <div className="split">
-      <div className="pane">
-        <h1>Audit</h1>
-        {error && !data ? (
-          <p className="error-text" role="alert">
-            Could not load this turn: {error}
-          </p>
-        ) : null}
+    <div className={s.paper}>
+      <header className={s.hero}>
+        <p className={s.eyebrow}>Search review</p>
+        <h1 className={s.title}>What Spot found in your searches</h1>
         {turn ? (
-          <section className="card" aria-label="Turn summary">
-            <header className="card-head">
-              <h2>Turn summary</h2>
-              <Badge tone={turn.status === 'completed' ? 'ok' : turn.status === 'failed' ? 'bad' : 'info'}>{turn.status}</Badge>
-            </header>
-            <dl className="summary-grid">
-              <div><dt>Account</dt><dd><code>{turn.accountId}</code></dd></div>
-              <div><dt>Agent version</dt><dd>{turn.agentVersion}</dd></div>
-              <div><dt>Model</dt><dd>{turn.model ?? 'not yet assigned'}</dd></div>
-              <div><dt>Cost</dt><dd>{formatUsd(turn.costUsd)}</dd></div>
-              <div><dt>Tokens in</dt><dd>{formatCount(turn.tokensIn)}</dd></div>
-              <div><dt>Tokens out</dt><dd>{formatCount(turn.tokensOut)}</dd></div>
-              <div><dt>Created</dt><dd>{formatDateTime(turn.createdAt)}</dd></div>
-              <div><dt>Completed</dt><dd>{turn.completedAt ? formatDateTime(turn.completedAt) : 'not yet'}</dd></div>
-            </dl>
-            <div className="row">
-              <button type="button" onClick={newAudit} disabled={starting}>
-                {starting ? 'Starting audit' : 'Start a new audit for this account'}
-              </button>
-            </div>
-            {auditError ? (
-              <p className="error-text" role="alert">
-                {auditError}
-              </p>
-            ) : null}
-            {error && data ? <p className="muted small">Last refresh failed: {error}</p> : null}
-          </section>
-        ) : null}
-
-        <h2>Proposals</h2>
-        {data && data.proposals.length === 0 ? (
-          <p className="muted">
-            {turn?.status === 'completed' || turn?.status === 'failed'
-              ? 'Spot found nothing he was willing to propose.'
-              : 'No proposals yet. Spot is still looking.'}
+          <p className={s.lede}>
+            {audit?.input.business.name ?? turn.accountId}: {totals.count} searches, {usd(totals.cost)} spent so far, {totals.leads} qualified leads so far.
           </p>
         ) : null}
-        {data?.proposals.map((p) => (
-          <ProposalCard
-            key={p.id}
-            proposal={p}
-            ledger={ledgerByProposal.get(p.id) ?? null}
-            decision={decisionByProposal.get(p.id) ?? null}
-            onDecided={() => void refetch()}
-          />
-        ))}
-      </div>
-      <div className="pane">
-        <EventStream turnId={turnId} onEvent={onEvent} />
-      </div>
+        {readOnly ? <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p> : null}
+      </header>
+
+      {loading ? <p className={s.fine} role="status">Loading review…</p> : null}
+      {error && !data ? <p className={s.error} role="alert">Could not load this review: {error}</p> : null}
+      {error && data ? <p className={s.fine}>Last refresh failed: {error}</p> : null}
+
+      {working ? <p className={s.working} role="status">Spot is still reading your searches. This page updates by itself.</p> : null}
+      {turn?.status === 'failed' ? <p className={s.error} role="alert">This review failed. You can start another.</p> : null}
+      {turn && !working && turn.status !== 'failed' && !audit ? (
+        <p className={s.fine}>No search review is attached to this turn.</p>
+      ) : null}
+      {audit && !audit.findings && !working ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
+
+      {groups.map((g) => (
+        <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
+          <h2 id={`g-${g.decision}`} className={s.groupTitle}>
+            {g.title} <span className={s.count}>{g.rows.length}</span>
+          </h2>
+          <p className={s.fine}>{g.blurb}</p>
+          <ul className={s.list}>
+            {g.rows.map((r) => (
+              <IntentRow
+                key={r.queryId}
+                row={r}
+                audit={audit!}
+                turnId={turnId}
+                accountId={turn!.accountId}
+                readOnly={readOnly}
+                onChanged={() => void refetch()}
+                onNavigate={(id) => router.push(`/t/${id}`)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {turn ? (
+        <footer className={s.foot}>
+          <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting}>
+            {starting ? 'Starting' : 'Review again'}
+          </button>
+          {actionError ? <p className={s.error} role="alert">{actionError}</p> : null}
+        </footer>
+      ) : null}
     </div>
   );
 }
