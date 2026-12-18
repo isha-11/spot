@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
@@ -26,8 +26,14 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const current = useRef(turnId);
+  current.current = turnId;
+  const seq = useRef(0);
+
   const refetch = useCallback(async () => {
+    const ticket = ++seq.current;
     const res = await clientGet<TurnPayload>(`/api/turns/${encodeURIComponent(turnId)}`);
+    if (current.current !== turnId || ticket !== seq.current) return;
     setLoading(false);
     if (res.ok && res.data?.turn) {
       setData({
@@ -42,6 +48,8 @@ export function TurnView({ turnId }: { turnId: string }) {
 
   useEffect(() => {
     setData(null);
+    setError(null);
+    setActionError(null);
     setLoading(true);
     void refetch();
   }, [refetch]);

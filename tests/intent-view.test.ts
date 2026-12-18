@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LedgerEntry, Proposal } from '../lib/types';
+import type { AuditView } from '../lib/intent/web';
 import { buildRows, canDecide, groupRows, outcomeView, simulatePhrase, type IntentAudit } from '../components/intent-view';
 
 const audit: IntentAudit = {
@@ -77,5 +78,20 @@ describe('intent view', () => {
     const rows = buildRows({ ...audit, findings: null, blocked: [] }, [], [], []);
     expect(rows.every((r) => r.decision === null && r.citations.length === 0)).toBe(true);
     expect(groupRows(rows).map((g) => g.decision)).toEqual(['unreviewed']);
+  });
+
+  it('accepts the actual queued API shape (findings, blocked and existing nullable)', () => {
+    const queued: AuditView = { input: audit.input, findings: null, blocked: null, existing: [] };
+    const a: IntentAudit = queued;
+    const rows = buildRows(a, [], [], []);
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.blockedReason === null)).toBe(true);
+    expect(groupRows(rows).map((g) => g.decision)).toEqual(['unreviewed']);
+    expect(simulatePhrase({ ...a, existing: null }, 'free', 'phrase').result.affectedIds).toEqual(['q1', 'q2']);
+  });
+
+  it('keeps blocked reasons when findings exist but blocked is empty or null', () => {
+    expect(buildRows({ ...audit, blocked: null }, [], [], [])[2].blockedReason).toBeNull();
+    expect(buildRows(audit, [], [], [])[2].blockedReason).toBe('unsafe');
   });
 });
