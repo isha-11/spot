@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { closeDb, query } from '../lib/db';
 import { runMigrations } from '../db/migrate';
-import { getProvider, setFakeScript, type FakeStep } from '../lib/llm';
+import { getProvider, isKnownModel, setFakeScript, type FakeStep } from '../lib/llm';
 import { resolveModel } from '../worker/runner';
 import { aggregate, formatAggregate, type RunRecord } from './aggregate';
 import { loadCases } from './cases';
@@ -24,11 +24,12 @@ export type CliArgs = {
   noDb: boolean;
   fakeScript?: string;
   allowHeldoutRerun: boolean;
+  allowUnpriced: boolean;
   only?: string[];
 };
 
 export function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { suite: 'dev', version: 'v1', runs: 1, noDb: false, allowHeldoutRerun: false };
+  const args: CliArgs = { suite: 'dev', version: 'v1', runs: 1, noDb: false, allowHeldoutRerun: false, allowUnpriced: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i]!;
     const next = () => {
@@ -55,12 +56,25 @@ export function parseArgs(argv: string[]): CliArgs {
     else if (flag === '--fake-script') args.fakeScript = next();
     else if (flag === '--no-db') args.noDb = true;
     else if (flag === '--allow-heldout-rerun') args.allowHeldoutRerun = true;
+    else if (flag === '--allow-unpriced') args.allowUnpriced = true;
     else throw new Error(`unknown flag ${flag}`);
   }
   if (args.suite === 'heldout' && args.runs > 1) {
     throw new Error('held-out runs once per version: --runs must be 1 for --suite heldout');
   }
   return args;
+}
+
+/** Models that would be costed at 0 under a spend cap: unpriced and not ':free'. */
+export function unpricedModels(
+  agentModel: string,
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  if (!(env.SPEND_CAP_USD ?? '').trim()) return [];
+  const models = [agentModel];
+  const judge = (env.JUDGE_MODEL ?? '').trim();
+  if (judge) models.push(judge);
+  return [...new Set(models)].filter((m) => !isKnownModel(m));
 }
 
 function envNumber(name: string, fallback: number): number {
@@ -79,6 +93,14 @@ export async function main(argv: string[]): Promise<number> {
   const runCap = envNumber('RUN_CAP_USD', 2);
   const provider = getProvider();
   const model = resolveModel(args.model);
+
+  const unpriced = unpricedModels(model);
+  if (unpriced.length > 0 && !args.allowUnpriced) {
+    console.error(
+      `SPEND_CAP_USD is set but no price is known for: ${unpriced.join(', ')}. Spend would be counted as $0, so the cap cannot protect you. Add the model to lib/llm/pricing.ts, use a ':free' model, or pass --allow-unpriced.`,
+    );
+    return 2;
+  }
 
   let cases: EvalCase[] = loadCases(args.suite);
   if (args.only) cases = cases.filter((c) => args.only!.includes(c.id));
