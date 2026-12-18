@@ -33,6 +33,8 @@ describe.runIf(dbAvailable)('migrations', () => {
         'decisions',
         'eval_runs',
         'events',
+        'intent_accounts',
+        'intent_audits',
         'ledger',
         'proposals',
         'turns',
