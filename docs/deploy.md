@@ -24,7 +24,7 @@ Create the project, then add services in this order. Config files are per servic
 | `worker` | this repo | `railway.worker.json` | `worker` | none (no port); restart policy `ALWAYS` |
 | `reset` (optional) | this repo | `railway.reset.json` | `reset` | none; cron `0 */6 * * *` |
 
-Give `web` a public domain. Keep `mock` on the private network only; the web and worker services reach it through Railway private networking, for example `http://mock.railway.internal:4100`. Because the mock keeps state in memory, run exactly one `mock` replica and expect its state to vanish on restart (the next demo reset restores the showcase, and sandbox accounts are re-registered on demand).
+Give `web` a public domain. Keep `mock` on the private network only (give it no public domain; its only protection is the shared `MOCK_ADS_TOKEN`, and the mock falls back to the public default `dev-mock-token` if the variable is unset, so always set it); the web and worker services reach it through Railway private networking, for example `http://mock.railway.internal:4100`. Because the mock keeps state in memory, run exactly one `mock` replica and expect its state to vanish on restart (the next demo reset restores the showcase, and sandbox accounts are re-registered on demand).
 
 ## Environment variables
 
@@ -49,18 +49,23 @@ Set these as service variables. `${{...}}` is Railway reference syntax.
 | `DEMO_AUDITS_PER_HOUR` | yes | no | no | no | per-visitor audits per hour, for example `3` |
 | `RESET_SECRET` | yes | no | no | no | long random string for `POST /api/demo/reset` |
 
-The default `LLM_PROVIDER=fake` keeps the site fully working with no model spend. Switch to a real provider only after setting the spend caps.
+`LLM_PROVIDER=fake` keeps the showcase, sandbox replay and approvals working with no model spend, but a live audit **fails** under it (the fake model returns no JSON findings). For real audits:
+
+- Set `LLM_PROVIDER`, `AGENT_MODEL` and the matching API key (and `OPENROUTER_BASE_URL` if used) identically on `web` and `worker`. The web app records the model on the turn; the worker calls it. Only `openrouter` and `anthropic` are accepted; any other value falls back to `fake`.
+- Use a model that has a price in `lib/llm/pricing.ts`. An unpriced model is recorded at cost 0, so `RUN_CAP_USD` and `DEMO_DAILY_CAP_USD` cannot stop it.
+- `RUN_CAP_USD` is enforced by the worker per turn. `DEMO_DAILY_CAP_USD` and `DEMO_AUDITS_PER_HOUR` are enforced by `web` when an audit is requested, using recorded turn cost, so audits started together can overshoot the daily cap. `SPEND_CAP_USD` is only read by the legacy eval CLI.
+- Set the caps before switching away from `fake`.
 
 ## First deploy
 
 1. Add Postgres. Add `mock` and wait for `GET /health`.
-2. Add `web`. On start it runs `db/migrate.ts`, then `scripts/seed-showcase.ts`, then `next start`. The seed fetches real numbers from the mock API, validates both showcase proposals with the same validator the agent uses, and refuses to write if either fails.
+2. Add `web`. On start it runs `db/migrate.ts`, then `scripts/seed-showcase.ts`, then `next start`. The seed writes a scripted replay turn (model `showcase-replay`) through the same store and guard as live audits. It makes no model call.
 3. Add `worker`. It needs the schema, so deploy it after `web` has started once.
-4. Check `https://<domain>/api/health` (expect `ok: true`), `https://<domain>/api/showcase` (expect a completed turn with two proposals) and `https://<domain>/api/demo/status`.
+4. Check `https://<domain>/api/health` (expect `ok: true`), `https://<domain>/api/showcase` (expect a completed turn with its replayed findings and proposals) and `https://<domain>/api/demo/status`.
 
 ## Scheduled reset
 
-`POST /api/demo/reset` with header `x-reset-secret: $RESET_SECRET` resets the mock accounts (`/v1/_reset`), deletes every visitor sandbox turn (proposals, decisions and ledger cascade), keeps `eval_runs`, and reseeds the showcase. Without `RESET_SECRET` set, the endpoint always answers 401.
+`POST /api/demo/reset` with header `x-reset-secret: $RESET_SECRET` resets the mock accounts (`/v1/_reset`), deletes every visitor sandbox turn (proposals, decisions and ledger cascade; sandbox accounts are re-created on the next "Try it"), keeps `eval_runs`, and reseeds the showcase. Without `RESET_SECRET` set, the endpoint always answers 401.
 
 Two ways to run it on a schedule:
 
@@ -86,3 +91,6 @@ curl localhost:4100/health
 - The mock Ads API is in-memory and single replica. A restart drops sandbox accounts until a visitor presses "Try it" again.
 - The worker has no health endpoint. Railway restarts it on exit; a hung worker is caught by turn leases (another worker, or the same one after restart, resumes the turn).
 - Migrations run only from `web`. Do not scale `web` above one replica without moving migrations to a pre-deploy step.
+- Sandbox isolation is by HttpOnly visitor cookie only: the account, turn, audit and decision are checked against the cookie's visitor, and other visitors' ids answer 404. There is no login.
+- Demo caps are blunt: global UTC-day counter, checked at request time, per-cookie hourly limit.
+- `scripts/demo-kill-worker.sh` targets the legacy flow and is not part of deployment checks.

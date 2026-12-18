@@ -1,6 +1,19 @@
 # Intent auditor: contracts and migration map
 
-Not a PRD. `PRD.md` and `CONTRACTS.md` are legacy. v0/v1 behaviour is the regression baseline (git tag `spot-v1-baseline`); do not rewrite it, add alongside it.
+Not a PRD. `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol.md` are legacy (v0/v1). v0/v1 behaviour is the regression baseline (git tag `spot-v1-baseline`); do not rewrite it, add alongside it. The benchmark was frozen at tag `spot-intent-benchmark-v1`. Setup and limits: `README.md`.
+
+## Where things are
+| Topic | File |
+|---|---|
+| Benchmark cases, labels, split | `eval/intent/README.md` |
+| Benchmark CLI, scoring, sealed lock | `docs/intent-scoring.md` (`npx tsx eval/intent/cli.ts`) |
+| Offline baselines | `docs/intent-baselines.md` |
+| Negative-match simulation | `docs/negative-matching.md` |
+| Guard (post-model checks) | `lib/intent/guard.ts` |
+| Revalidation before write | `lib/intent/revalidate.ts` |
+
+## Structural vs semantic checks
+Code checks structure: schema, id existence, one finding per query, citation ids, safe negative syntax, simulated collateral, and no numbers or savings claims in reasons. It does not check that a reason is true or that a cited item supports it. Citation validity in scores is structural only; semantic quality is judged by labels on synthetic cases, which are one author's judgment.
 
 ## Question the product answers
 Is a paid-search click wrong traffic, or right traffic sent to the wrong destination? Per query the decision is one of `exclude | keep | mismatch | investigate | wait`.
@@ -25,17 +38,12 @@ Is a paid-search click wrong traffic, or right traffic sent to the wrong destina
 Validation: ids unique per collection (facts, queries, ads, pages); `query.adId` -> ad, `ad.pageId` -> page; `asOf` real `YYYY-MM-DD`; `expected` covers every query exactly once with no unknown ids; counts are non-negative integers; `salesCycleDays` positive. No numeric thresholds (e.g. minimum clicks, leads <= clicks) are encoded here.
 
 ## Keep (durable scaffolding)
-Worker (`worker/`), event/trace pipeline (`lib/events.ts`, `components/EventStream.tsx` as secondary), API routes, mock ads service (`services/mock-ads`), applier/validator, db migrations, LLM roles/pricing (`lib/llm`), eval harness (`eval/`).
+Worker (`worker/`), event/trace pipeline (`lib/events.ts`), API routes, mock ads service (`services/mock-ads`), applier, db migrations, LLM roles/pricing (`lib/llm`), eval harness (`eval/`).
 
-## Cleanup targets (flagged, not done in this block)
-| Target | Where seen |
-|---|---|
-| Active pause actions | `lib/types.ts`, `lib/validator.ts`, `lib/playbook.ts`, `lib/applier.ts`: restrict executable changes to exact ad-group negatives |
-| Free edit of proposals | `app/api/proposals/[id]/decision/route.ts` (`action: 'edit'`, `editedPayload`), `components/ProposalCard.tsx` (`editing`, `buildEditedPayload`) |
-| Raw event log as primary UI | `components/EventStream.tsx` used by `components/TurnView.tsx`; demote behind grouped review |
-| Standalone ledger | `app/ledger/`, `app/api/ledger/`, `components/LedgerDetail.tsx`, `tests/ledger.test.ts`; fold into case/review view |
-| Version selector | `agentVersion` grouping in `components/aggregate.ts`, `components/TurnView.tsx`, `app/evals/page.tsx` |
-| Sandbox ownership | `lib/demo.ts` (`sandboxAccountId` hashes a client visitor id; `ensureSandbox`) and `app/api/demo/sandbox/route.ts`: ensure every approve/apply path checks the account belongs to the visitor |
+## Current state
+- Decisions are approve or reject only (`app/api/proposals/[id]/decision/route.ts`); only owned sandbox intent exclusions are decidable.
+- Executable change: exact, ad-group-scoped negative keyword, revalidated against current account state before writing.
+- Sandbox ownership: accounts, turns, audits and decisions are checked against the visitor cookie.
 
-## Migration order (suggested)
-1. Contracts (this block). 2. Eval cases as `IntentCase` JSON validated by the schema. 3. LLM classifier producing `Finding[]`, checked by `checkFindings`. 4. Code metrics/safety/collateral and grouped review. 5. Narrow executable actions, then remove cleanup targets above.
+## Legacy code still present
+Kept as the v0/v1 baseline and not removed: pause handling and playbook in `lib/types.ts`, `lib/validator.ts`, `lib/playbook.ts`, `lib/applier.ts`, the legacy runner and eval harness, `scripts/demo-kill-worker.sh`, and the `agentVersion` / ledger UI pieces. Removing them is separate work.

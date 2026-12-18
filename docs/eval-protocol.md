@@ -1,5 +1,7 @@
 # Eval protocol
 
+> **Historical (legacy v0/v1 eval).** This protocol covers the legacy `npm run eval` harness only. The current benchmark is `eval/intent/` (`npx tsx eval/intent/cli.ts`); see `docs/intent-scoring.md` and `eval/intent/README.md`. Results here are not published claims.
+
 What the evals measure, how to run them, and what the numbers may be used to claim.
 
 ## Claim limits

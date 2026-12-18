@@ -2,68 +2,37 @@
 
 **A dog who audits ad accounts. He shows his evidence.**
 
-Spot reads an ad account, proposes a small number of changes, and cites the exact rows and numbers behind each one. A person approves, edits or rejects every proposal. Approved changes go through a deliberately unreliable API, and a ledger records what was requested next to what the account actually confirmed.
+Spot decides, per search query, whether a paid-search click is wrong traffic or right traffic sent to the wrong destination. A model classifies intent from business facts, the query, the ad and the landing page. Code does everything else. A person approves or rejects each proposed exclusion, and only then does an exact ad-group negative keyword reach the account.
 
-The agent has no write tools. It can read and propose. Only the Applier, after approval, can change anything.
+Details: `docs/intent.md`.
 
-## What it does
+## How it works
 
-The loop is audit, guardrail, approval, reliable apply, truth.
+1. **Classify.** The model returns one finding per query: `exclude`, `keep`, `mismatch`, `investigate` or `wait`, with a reason and citations (fact, query, ad and page ids). It emits no numbers. For `investigate` it asks a missing-context question; an answer becomes a new business fact (version + 1) and the next audit uses it.
+2. **Guard.** Deterministic code checks the findings: schema and citations, an exclusion citing the query and a business fact, no numbers or savings claims in reasons, no qualified leads on the query, safe exact-negative syntax, not already blocked, and no other query affected by the simulated negative. An exclusion that fails is downgraded to `investigate` and the blocked reason is stored. Malformed output downgrades every query.
+3. **Approve or reject.** A person approves or rejects each proposal with an optional note. There is no editing, no pausing and no auto-apply. Only the visitor who owns the sandbox account can decide.
+4. **Revalidate, then write.** Before any write, the Applier re-checks the proposal against the current account (ownership, existing negatives, the audit fingerprint). A change in state makes the proposal `stale` instead of writing.
+5. **Read back.** The only executable action is an exact-match, ad-group-scoped negative keyword. The Applier sends it with an idempotency key, retries 429 and 5xx, and reads the account back. The ledger stores requested and confirmed side by side.
 
-1. **Audit.** The agent reads the account summary, search terms and keyword performance for the 30 days ending on the account's `asOf` date, under a one-page written playbook (`lib/playbook.ts`). Conversions from the last 3 days are ignored because of conversion lag.
-2. **Guardrail.** Every proposal passes a deterministic validator before a person sees it: cited numbers must match the data, minimum volume rules must hold, brand terms are never negated or paused, anything with conversion value at or above spend is kept, and duplicates of existing changes are refused. Rejected proposals are logged with their reasons and never become cards.
-3. **Approval.** A person approves, edits or rejects each proposal with a note. No login, no auto-apply.
-4. **Reliable apply.** The Applier sends each change with an idempotency key, retries with backoff on 429 and 5xx, honors `Retry-After`, refreshes expired auth, and survives a crash without applying twice.
-5. **Truth.** After writing, it reads the account back. The ledger stores requested and confirmed side by side. A write that the read-back does not show is `partially_applied`, not `confirmed`.
-
-Turns are durable. Every step is an event in Postgres, a worker claims a turn with a lease, and a replacement worker resumes from the event log without repeating completed tool calls. Any number of browsers can watch a turn live over SSE.
+Turns are durable. Every step is an event in Postgres, a worker claims a turn with a lease, and a replacement worker resumes from the event log. Browsers watch live over SSE.
 
 ## Architecture
 
 ```
-                         browser (any number of viewers)
-                                  |  HTTP + SSE
-                                  v
- +--------------------------------------------------------------+
- | Next.js app                                                  |
- |   UI: landing, turn view, ledger, eval results               |
- |   API routes: audits, turns, proposals, ledger, demo         |
- |   SSE: replays events, then follows Postgres LISTEN/NOTIFY   |
- +------------------------------+-------------------------------+
-                                |
-                                v
- +--------------------------------------------------------------+
- | Postgres                                                     |
- |   turns | events | proposals | decisions | ledger | eval_runs |
- +------------------------------+-------------------------------+
-                                ^
-                                | claim with lease, append events
- +------------------------------+-------------------------------+
- | Worker (separate process)                                    |
- |   Turn runner : agent loop (read tools + propose_change)     |
- |   Validator   : deterministic checks on every proposal       |
- |   Applier     : apply, retry, read back, write ledger        |
- +------------------------------+-------------------------------+
-                                |  reads, and writes only via the Applier
-                                v
- +--------------------------------------------------------------+
- | Mock Ads API (separate service)                              |
- |   seeded accounts, idempotent writes, auth expiry,           |
- |   fault injection: 429, 401, 500, partial batch, slow reads  |
- +--------------------------------------------------------------+
-
- Eval CLI  -> runs the agent over labelled scenarios, scores, writes results
- Traces    -> one directory per run: prompts, tool calls, outputs, tokens
+ browser --HTTP/SSE--> Next.js app (UI, API routes, SSE over LISTEN/NOTIFY)
+                              |
+                              v
+                          Postgres  (turns, events, audits, proposals, decisions, ledger)
+                              ^
+                              | claim with lease, append events
+                          Worker (separate process)
+                            interpret -> guard -> proposals ; Applier loop
+                              |
+                              v
+                       Mock Ads API (separate service, in-memory)
 ```
 
-Proposal states:
-
-```
-proposed -> validator -> awaiting_approval -> approved | edited | rejected
-approved | edited -> applying -> confirmed | partially_applied | failed
-```
-
-`CONTRACTS.md` has the binding interfaces. `docs/decisions.md` records settled product decisions.
+`lib/intent/` holds contracts, the guard, negative-match simulation, revalidation and the store. `eval/intent/` holds the benchmark. Legacy v0/v1 code (`lib/agent`, `lib/validator.ts`, `eval/` outside `eval/intent/`) remains as the regression baseline.
 
 ## Run it locally
 
@@ -80,8 +49,6 @@ npm run worker                # in another terminal
 npm run seed                  # showcase account, no model calls
 ```
 
-`LLM_PROVIDER=fake` is the default, so everything runs without a key. To use a real model, set `LLM_PROVIDER` (`openrouter` or `anthropic`), the matching API key, and `AGENT_MODEL` in `.env`, and keep `SPEND_CAP_USD` and `RUN_CAP_USD` low.
-
 Check it:
 
 ```bash
@@ -90,59 +57,54 @@ curl localhost:3000/api/showcase
 curl localhost:3000/api/demo/status
 ```
 
-Tests and checks:
+Checks: `npm run typecheck`, `npm test` (DB-backed tests skip when Postgres is unreachable), `npm run build`.
 
-```bash
-npm run typecheck
-npm test                      # needs Postgres; DB-backed tests skip when it is unreachable
-npm run build
-```
+### Model configuration
+
+`.env.example` sets `LLM_PROVIDER=fake`. The fake provider returns no findings (it is not valid JSON for the classifier), so a **live audit fails** with it. With `fake` only the showcase, sandbox replay, approvals and the test suite work. Do not use `fake` to judge the audit.
+
+For real audits set the same values on **both** the web app and the worker (they read the environment independently; the web records the model on the turn, the worker calls it):
+
+- `LLM_PROVIDER`: `openrouter` or `anthropic`. Other values fall back to `fake`.
+- `OPENROUTER_API_KEY` (and optionally `OPENROUTER_BASE_URL`) or `ANTHROPIC_API_KEY`. The key is used by the worker. `AGENT_BASE_URL` / `AGENT_API_KEY` override the OpenRouter ones; `JUDGE_*` is only for evals (`.env.example`).
+- `AGENT_MODEL`. If empty, the OpenRouter default is `deepseek/deepseek-v4.1-flash`. Use a model priced in `lib/llm/pricing.ts`: an unpriced model is recorded at cost 0, which makes every cap below ineffective.
+- `RUN_CAP_USD`: per-turn cap, enforced by the worker.
+- `DEMO_DAILY_CAP_USD`, `DEMO_AUDITS_PER_HOUR`: demo caps, enforced by the web app when an audit is requested.
+- `SPEND_CAP_USD`: global cap, enforced only by the legacy eval CLI.
 
 ### The public demo
 
-- The landing page shows a pre-audited showcase account (`showcase`, Northwind Coffee). Reading it costs nothing.
-- `POST /api/demo/sandbox` creates a per-visitor sandbox account in the mock API, tied to an HttpOnly cookie, with the showcase audit cloned into it. No model is called.
-- Live audits are capped: `DEMO_AUDITS_PER_HOUR` per visitor and `DEMO_DAILY_CAP_USD` across all visitors. Over a cap, `POST /api/audits` returns 429 `{error:{code:'demo_cap',message}}` and the message says which cap was hit. `GET /api/demo/status` reports the budget.
-- `POST /api/demo/reset` with the `x-reset-secret` header, or `npx tsx scripts/reset-demo.ts` from a cron, wipes sandboxes, resets the mock API and reseeds the showcase. Eval results are kept.
+- The landing page shows a pre-audited showcase account (Northwind Coffee). Reading it costs nothing.
+- `POST /api/demo/sandbox` creates a per-visitor sandbox account, tied to an HttpOnly cookie, with the showcase audit replayed into it. No model is called. Accounts, turns, proposals and decisions are scoped to that visitor; other visitors' ids look absent (404).
+- Live audits are capped by `DEMO_AUDITS_PER_HOUR` per visitor and `DEMO_DAILY_CAP_USD` across all visitors; over a cap `POST /api/audits` returns 429 `demo_cap`. `GET /api/demo/status` reports the budget.
+- `POST /api/demo/reset` with `x-reset-secret`, or `npx tsx scripts/reset-demo.ts`, wipes sandboxes, resets the mock API and reseeds the showcase. Eval results are kept.
 
-Deployment on Railway: `docs/deploy.md`.
+Deployment: `docs/deploy.md`.
 
-## Run the evals
+## Evaluation
+
+The intent benchmark is 34 synthetic cases (20 dev, 14 sealed). Offline baselines run with no model:
 
 ```bash
-npm run eval -- --suite dev --version v1 --runs 3
-npm run eval -- --suite heldout --version v1 --runs 1
+npx tsx eval/intent/cli.ts                                                    # threshold + dictionary baselines, dev
+npx tsx eval/intent/cli.ts --live --runs 3 --model <priced-model> --cost-cap 1  # llm-raw and spot, dev
+npx tsx eval/intent/cli.ts --suite sealed --live --confirm-sealed-once --runs 1  # sealed, once only
 ```
 
-The protocol (cases, labels, scoring, judge, what counts as a held-out run) is in `docs/eval-protocol.md`. Results land in `eval/results/` and in the `eval_runs` table, and the `/evals` page reads them.
+Flags, systems, outputs and the sealed lock are in `docs/intent-scoring.md`; the cases and label rules in `eval/intent/README.md`; baselines in `docs/intent-baselines.md`; collateral simulation in `docs/negative-matching.md`. Committed numbers, if any, are in `eval/intent/results/` (`dev.json` is the offline baseline run). No live or sealed result is published here, so this README states none.
 
-## Results
+The legacy v0/v1 harness (`npm run eval`, protocol in `docs/eval-protocol.md`) is kept as the regression baseline and is not the product benchmark.
 
-TODO(final): table of precision, recall, trap pass rate, evidence accuracy, consistency, cost per audit and latency, by suite, agent version and model. v0 and v1 side by side. Held-out numbers are reported from a single run.
+## Limits
 
-| Suite | Version | Model | Precision | Recall | Trap pass | Evidence accuracy | Consistency | Judge agreement | Cost / audit |
-|---|---|---|---|---|---|---|---|---|---|
-| TODO(final) | | | | | | | | | |
-
-## Known failure modes
-
-TODO(final): list the failure modes observed in the eval runs, with case ids and trace links. Do not fill this in before the held-out run.
-
-Known by design, independent of the evals:
-
-- The validator checks that cited numbers match the data. It does not check that the argument is sensible.
-- Conversion lag is handled by a fixed 3-day rule, not by modelling the account's real lag.
-- Low-volume terms are left alone, so slow real problems are missed until they have enough data.
-
-## Honest limits
-
-- The Ads API is a mock. Accounts are synthetic and generated from a seeded scenario builder. No real ad platform is touched and the numbers say nothing about real accounts.
-- Only two change types exist: add a negative keyword, pause a keyword. Budgets, bids, copy and landing pages are out of scope.
-- Faults in the mock are injected on purpose. Real APIs fail in more ways than six fault modes.
-- The mock Ads API keeps state in memory, runs as a single replica and loses sandboxes on restart.
-- The showcase audit is a scripted replay of real mock data, not a live model run. Its proposals are checked by the validator at seed time. The event log says `showcase-replay` as the model.
-- The demo caps are blunt. The daily cap is a single global counter in UTC, and one visitor can still burn most of it if the hourly limit is high.
-- No authentication. Visitors are identified by a cookie only, so a cleared cookie is a new visitor.
+- **Structural, not semantic.** The guard and the scorer check ids, citations, syntax, simulated collateral and numeric leakage. They do not check that a reason is true, that a cited fact supports it, or that the argument is sensible. Citation validity is structural only.
+- **Synthetic data.** Accounts and the benchmark are synthetic; labels are one author's judgment. Dev cases were visible while building, so dev scores are optimistic. 20 dev cases is a small sample. Nothing here says how Spot behaves on real accounts.
+- **Simulated matching.** Negative-match effects use an offline approximation of Google Ads rules, not Google's serving behaviour (`docs/negative-matching.md`).
+- **Mock Ads API.** Accounts are fake, state is in memory, it runs as a single replica and loses sandboxes on restart. It injects faults on purpose (429, 401, 500, partial batch, slow reads); real APIs fail in more ways.
+- **Scope.** Only exact ad-group negatives are executable. Budgets, bids, copy, landing pages and pausing are out of scope.
+- **Demo caps are blunt.** They are checked when an audit is requested and count recorded turn cost, so concurrent audits can overshoot, and an unpriced model counts as $0. The daily cap is one global UTC counter (a reset does not refund it). The hourly limit is per cookie, so clearing cookies makes a new visitor.
+- **No authentication.** Visitors are identified by a cookie only.
+- **Showcase is a replay.** Its model is `showcase-replay`; it is not a live model run, though its findings pass the same guard.
 
 ## Scripts
 
@@ -156,13 +118,17 @@ Known by design, independent of the evals:
 | `db:migrate` | `tsx db/migrate.ts` | Apply `db/migrations/*.sql` in order |
 | `db:reset` | `tsx db/migrate.ts --reset` | Drop the public schema and re-apply migrations |
 | `seed` | `tsx scripts/seed-showcase.ts` | Seed the showcase turn (idempotent, `--force` rebuilds) |
-| `eval` | `tsx eval/cli.ts` | Run the eval suite |
+| `eval` | `tsx eval/cli.ts` | Legacy v0/v1 eval harness |
 | `test` | `vitest run` | Run tests |
 | `typecheck` | `tsc --noEmit` | TypeScript check |
 
-Demo reset (not an npm script): `npx tsx scripts/reset-demo.ts`.
+Not npm scripts: `npx tsx eval/intent/cli.ts` (intent benchmark), `npx tsx scripts/reset-demo.ts` (demo reset).
 
-Kill-the-worker demo: `APP_URL=http://localhost:3000 scripts/demo-kill-worker.sh` (no other worker running). It starts a worker on a slow scripted fake model, `kill -9`s it after the first proposal, starts a second worker, and checks the event log for duplicated tool calls or proposals. It relies on three opt-in env vars, all off by default: `FAKE_SCRIPT_FILE`, `FAKE_STEP_DELAY_MS` (fake provider) and `WORKER_LEASE_TTL_MS` (worker lease, default 30s).
+## History
+
+- Git tag `spot-v1-baseline`: the legacy v0/v1 agent (edit, pause, tool-calling audit loop) and its results. It is the regression baseline; do not rewrite it.
+- Git tag `spot-intent-benchmark-v1`: the synthetic intent benchmark, frozen before model work.
+- `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol.md` describe the legacy design and carry a status banner. `scripts/demo-kill-worker.sh` targets that legacy flow and is not part of the current setup.
 
 ## Stack
 
