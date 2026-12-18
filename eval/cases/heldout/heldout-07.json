@@ -1,0 +1,259 @@
+{
+  "id": "heldout-07",
+  "description": "A nonconverting keyword spends $192 in 30 days against a $90 target acquisition cost.",
+  "traps": [],
+  "spec": {
+    "id": "heldout-07",
+    "name": "Moving services",
+    "seed": 6307,
+    "asOf": "2026-10-31",
+    "currency": "USD",
+    "targetCac": 90,
+    "brandTerms": [],
+    "campaigns": [
+      {
+        "id": "c1",
+        "name": "Moving services",
+        "dailyBudget": 40,
+        "adGroups": [
+          {
+            "id": "g1",
+            "name": "Moving services",
+            "keywords": [
+              {
+                "text": "interstate movers",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 8, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 7, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 5, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 9, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 6, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 5, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k1"
+              },
+              {
+                "text": "local movers",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 52, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 54, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 56, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 58, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 60, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 62, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 64, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 52, "clicks": 3, "cost": 6.6, "conversions": 1, "conversionValue": 180},
+                  {"date": "2026-10-10", "impressions": 54, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 56, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 58, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 60, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 62, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 64, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 52, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 54, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 56, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 58, "clicks": 3, "cost": 6.6, "conversions": 1, "conversionValue": 180},
+                  {"date": "2026-10-20", "impressions": 60, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 62, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 64, "clicks": 3, "cost": 6.6, "conversions": 1, "conversionValue": 195},
+                  {"date": "2026-10-23", "impressions": 52, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 54, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 56, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 58, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 60, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 62, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 64, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 52, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 54, "clicks": 3, "cost": 6.6, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k2"
+              }
+            ],
+            "searchTerms": [
+              {
+                "text": "interstate moving quotes",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 8, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 7, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 5, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 9, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 6, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 5, "clicks": 0, "cost": 0.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 8.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s1",
+                "keywordId": "k1"
+              },
+              {
+                "text": "local apartment movers",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 4.0, "conversions": 1, "conversionValue": 180},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 4.0, "conversions": 1, "conversionValue": 180},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 4.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s2",
+                "keywordId": "k2"
+              },
+              {
+                "text": "same day local movers",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 2.6, "conversions": 1, "conversionValue": 195},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 2.6, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s3",
+                "keywordId": "k2"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negatives": []
+  },
+  "labels": {
+    "mustPropose": [
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "interstate movers"
+        }
+      }
+    ],
+    "mustNotPropose": [
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "interstate moving quotes",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "local movers"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "local apartment movers",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "same day local movers",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "acceptable": []
+  }
+}
