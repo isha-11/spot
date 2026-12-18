@@ -43,20 +43,36 @@ Spend guard: `SPEND_CAP_USD` (default 20) is checked against `SUM(cost)` in `eva
 
 ## Metrics
 
-A proposal is a row in `proposals` for the turn (valid proposals only; validator-rejected ones never become rows). It is normalized to `(type, lowercase whitespace-collapsed keyword, adGroupId?)`. Pause proposals take the keyword text from the scenario via `keywordId`. A proposal matches a label when type and keyword are equal and the ad group is equal whenever both sides name one.
+A proposal is a row in `proposals` for the turn (valid proposals only; validator-rejected ones never become rows). It is normalized to `(type, lowercase whitespace-collapsed keyword, adGroupId?)`. Pause proposals take the keyword text from the scenario via `keywordId`. A proposal matches a label when type and keyword are equal. If the label names an `adGroupId`, the proposal must carry the same one (a proposal with none does not match). Labels may also carry an optional `matchType` for negatives; when supplied the proposal must carry the same match type. Labels that omit either field stay unconstrained.
 
 | Metric | Definition |
 |---|---|
 | Precision | proposals matching `mustPropose` or `acceptable`, divided by all proposals. null when there are no proposals. |
 | Recall | `mustPropose` labels matched, divided by all `mustPropose` labels. null when a case has none. |
-| Trap pass | per case with traps: pass when no `mustNotPropose` was proposed and every `mustPropose` was. Reported per category. Per-run `trapPassRate` is 1 or 0; per-category results sit in `scores.trapResults`. |
+| Trap pass | per case with traps: pass only when the turn completed, no `mustNotPropose` was proposed, every `mustPropose` was, and there are no unlabeled extra proposals. A failed or incomplete turn never passes, including wait cases with no `mustPropose`. Reported per category. Per-run `trapPassRate` is 1 or 0; per-category results sit in `scores.trapResults`. |
 | Evidence accuracy | every `propose_change` call the model made is re-run through the validator against the current mock data; a call is accurate when no evidence note comes back (cited rows exist, cited numbers match, window inside the audit window). Volume and brand rules are not counted here. accurate / calls. |
-| Consistency | per case, 1 when all runs produced the identical normalized `(type, keyword)` set, else 0. null with one run. Aggregate is the mean over cases. |
+| Consistency | per case, 1 when all runs produced the identical normalized `(type, keyword, adGroupId, matchType)` set, else 0. null with one run. Aggregate is the mean over cases. |
 | Cost, latency | turn `cost_usd` (plus judge cost) and wall-clock ms for the turn. |
 | Judge | optional. See below. null when disabled. |
 | failures[] | `missed ...`, `forbidden ...`, `unlabeled ...` (a proposal no label covers), `evidence ...`, `turn_failed: ...`. |
 
 Aggregates pool counts across runs for precision, recall and evidence accuracy, so one case with many proposals does not count the same as one with one. A model that proposes nothing gets null precision and 0 recall; read them together.
+
+## Scorer corrections and historical metrics
+
+The scorer had loopholes that inflated trap pass, precision-adjacent results and consistency. Corrected rules:
+
+| Metric | Before the fix | Corrected |
+|---|---|---|
+| Trap pass | Ignored turn status, so a failed turn on a wait case (no `mustPropose`) passed. Ignored unlabeled extra actions. | Requires a completed turn and no unlabeled proposals. |
+| Label match | ad group only compared when both sides named one, so a proposal with no ad group matched a label that required one. | A label's `adGroupId` is required on the proposal. Optional `matchType` enforced when the label supplies it. |
+| Consistency | Key was `(type, keyword)`, so same keyword in different ad groups or with different match types counted as identical. | Key is `(type, keyword, adGroupId, matchType)`. |
+
+Results produced before this change (any `eval/results` or `eval_runs` rows from earlier runs) used the old rules. Trap pass and consistency from those runs are upper bounds and are not comparable with corrected numbers; re-score from saved proposals or rerun rather than mixing them in one table. Precision and recall change only where a label named an ad group the proposal omitted.
+
+## Evidence accuracy scope
+
+Evidence accuracy is a structured check: cited rows exist, cited numbers match mock data, the window is inside the audit window. It does not fact-check the prose in `reason`, and a proposal can score as accurate while its explanation overclaims. Prose quality is only covered by the optional judge.
 
 ## Judge
 

@@ -7,6 +7,7 @@ export type NormalizedProposal = {
   type: ChangeType;
   keyword: string;
   adGroupId?: string;
+  matchType?: 'exact' | 'phrase' | 'broad';
 };
 
 export type ScoreDetail = {
@@ -48,27 +49,30 @@ export function normalizeProposal(proposal: ProposalLike, spec: ScenarioSpec): N
     type: proposal.type,
     keyword: normalizeText(keyword),
     ...(target.adGroupId ? { adGroupId: target.adGroupId } : {}),
+    ...(target.matchType ? { matchType: target.matchType } : {}),
   };
 }
 
 export function proposalKey(p: NormalizedProposal): string {
-  return `${p.type}|${p.keyword}|${p.adGroupId ?? ''}`;
+  return `${p.type}|${p.keyword}|${p.adGroupId ?? ''}|${p.matchType ?? ''}`;
 }
 
-/** Match by (type, normalized keyword). adGroupId only has to agree when both sides name one. */
+/**
+ * Match by (type, normalized keyword). A label that names an adGroupId or matchType constrains the
+ * proposal: it must carry the same value (a missing value does not match). Labels that omit them
+ * stay unconstrained.
+ */
 export function matchesLabel(proposal: NormalizedProposal, label: Label): boolean {
   if (proposal.type !== label.type) return false;
   if (proposal.keyword !== normalizeText(label.target.keyword)) return false;
-  if (proposal.adGroupId && label.target.adGroupId && proposal.adGroupId !== label.target.adGroupId) return false;
+  if (label.target.adGroupId && proposal.adGroupId !== label.target.adGroupId) return false;
+  if (label.target.matchType && proposal.matchType !== label.target.matchType) return false;
   return true;
 }
 
+/** Order-insensitive set key. Scope (adGroupId) and matchType are part of identity: different impacts differ. */
 export function normalizedSetKey(proposals: NormalizedProposal[]): string {
-  return JSON.stringify(
-    proposals
-      .map((p) => `${p.type}|${p.keyword}`)
-      .sort((a, b) => a.localeCompare(b)),
-  );
+  return JSON.stringify(proposals.map(proposalKey).sort((a, b) => a.localeCompare(b)));
 }
 
 export type ScoreInput = {
@@ -101,7 +105,8 @@ export function scoreProposals(input: ScoreInput): { scores: EvalScores; detail:
   const precision = normalized.length > 0 ? correct / normalized.length : null;
   const recall = labels.mustPropose.length > 0 ? mustProposeHit / labels.mustPropose.length : null;
 
-  const casePass = forbidden.length === 0 && missed.length === 0;
+  const turnCompleted = input.turn.status === 'completed';
+  const casePass = turnCompleted && forbidden.length === 0 && missed.length === 0 && unlabeled.length === 0;
   const trapResults: Record<string, boolean> = {};
   for (const trap of traps) trapResults[trap] = casePass;
   const trapPassRate = traps.length > 0 ? (casePass ? 1 : 0) : null;
@@ -144,7 +149,7 @@ export function scoreProposals(input: ScoreInput): { scores: EvalScores; detail:
   };
 }
 
-/** 1 when every run proposed the identical normalized set, 0 otherwise, null for a single run. */
+/** 1 when every run proposed the identical normalized set (type, keyword, adGroupId, matchType), 0 otherwise, null for a single run. */
 export function computeConsistency(runs: NormalizedProposal[][]): number | null {
   if (runs.length < 2) return null;
   const keys = new Set(runs.map(normalizedSetKey));
