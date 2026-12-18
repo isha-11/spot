@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: spot
+      POSTGRES_USER: spot
+      POSTGRES_PASSWORD: spot
+    ports:
+      - "5432:5432"
+    volumes:
+      - spot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spot -d spot"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  spot_pgdata:
