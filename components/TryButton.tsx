@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientPost } from './api';
 
-export function TryButton() {
+export function TryButton({ label = 'Open a sandbox audit' }: { label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function TryButton() {
   return (
     <div>
       <button type="button" className="big" onClick={go} disabled={busy}>
-        {busy ? 'Setting up a sandbox' : 'Try it'}
+        {busy ? 'Setting up a sandbox' : label}
       </button>
       {error ? (
         <p className="error-text" role="alert">
