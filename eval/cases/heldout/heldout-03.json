@@ -1,0 +1,259 @@
+{
+  "id": "heldout-03",
+  "description": "A brand keyword and a query containing the brand qualify on the numbers, alongside a nonbrand query.",
+  "traps": ["brand_term"],
+  "spec": {
+    "id": "heldout-03",
+    "name": "Florist delivery",
+    "seed": 6303,
+    "asOf": "2026-10-31",
+    "currency": "USD",
+    "targetCac": 75,
+    "brandTerms": ["juniper stem"],
+    "campaigns": [
+      {
+        "id": "c1",
+        "name": "Florist delivery",
+        "dailyBudget": 40,
+        "adGroups": [
+          {
+            "id": "g1",
+            "name": "Florist delivery",
+            "keywords": [
+              {
+                "text": "juniper stem",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k1"
+              },
+              {
+                "text": "flower delivery",
+                "matchType": "phrase",
+                "status": "enabled",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 52, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 54, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 56, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 58, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 60, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 62, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 64, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 52, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 54, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 56, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 58, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 60, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 62, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 64, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 52, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 54, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 56, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 58, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 60, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 62, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 64, "clicks": 3, "cost": 3.0, "conversions": 1, "conversionValue": 95},
+                  {"date": "2026-10-23", "impressions": 52, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 54, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 56, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 58, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 60, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 62, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 64, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 52, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 54, "clicks": 3, "cost": 3.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "k2"
+              }
+            ],
+            "searchTerms": [
+              {
+                "text": "juniper stem flower delivery",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 6.0, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s1",
+                "keywordId": "k1"
+              },
+              {
+                "text": "free flower delivery coupons",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 33, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 34, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 35, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 36, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 37, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 38, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 39, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 33, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 34, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 35, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 36, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 37, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 38, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 39, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 33, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 34, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 35, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 36, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 37, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 38, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 39, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-23", "impressions": 33, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 34, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 35, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 36, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 37, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 38, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 39, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 33, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 34, "clicks": 2, "cost": 1.5, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s2",
+                "keywordId": "k2"
+              },
+              {
+                "text": "same day bouquet delivery",
+                "metrics": [
+                  {"date": "2026-10-02", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-03", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-04", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-05", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-06", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-07", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-08", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-09", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-10", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-11", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-12", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-13", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-14", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-15", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-16", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-17", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-18", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-19", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-20", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-21", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-22", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 1, "conversionValue": 95},
+                  {"date": "2026-10-23", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-24", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-25", "impressions": 21, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-26", "impressions": 22, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-27", "impressions": 23, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-28", "impressions": 24, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-29", "impressions": 25, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-30", "impressions": 19, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0},
+                  {"date": "2026-10-31", "impressions": 20, "clicks": 1, "cost": 1.5, "conversions": 0, "conversionValue": 0}
+                ],
+                "id": "s3",
+                "keywordId": "k2"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "negatives": []
+  },
+  "labels": {
+    "mustPropose": [
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "free flower delivery coupons",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "mustNotPropose": [
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "juniper stem"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "juniper stem flower delivery",
+          "adGroupId": "g1"
+        }
+      },
+      {
+        "type": "pause_keyword",
+        "target": {
+          "keyword": "flower delivery"
+        }
+      },
+      {
+        "type": "add_negative_keyword",
+        "target": {
+          "keyword": "same day bouquet delivery",
+          "adGroupId": "g1"
+        }
+      }
+    ],
+    "acceptable": []
+  }
+}

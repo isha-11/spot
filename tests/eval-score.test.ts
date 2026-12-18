@@ -248,7 +248,15 @@ describe('cli args and held-out loader', () => {
   });
 
   it('returns no held-out cases when none exist and loads valid json files', () => {
-    expect(loadHeldoutCases()).toEqual([]);
+    const real = loadHeldoutCases();
+    expect(real).toHaveLength(9);
+    expect(new Set(real.map((c) => c.id)).size).toBe(9);
+    for (const c of real) {
+      expect(c.suite).toBe('heldout');
+      expect(Array.isArray(c.traps)).toBe(true);
+      expect(Array.isArray(c.labels.mustPropose)).toBe(true);
+      expect(Array.isArray(c.labels.mustNotPropose)).toBe(true);
+    }
     const dir = mkdtempSync(path.join(os.tmpdir(), 'heldout-'));
     try {
       writeFileSync(
