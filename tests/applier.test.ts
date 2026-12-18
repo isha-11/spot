@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { POST as decidePost } from '../app/api/proposals/[id]/decision/route';
 import { runMigrations } from '../db/migrate';
 import {
   processNextProposal,
@@ -605,19 +604,13 @@ describe.runIf(dbAvailable)('applier', () => {
       },
     });
 
-    const response = await decidePost(
-      new Request(`http://localhost/api/proposals/${proposal.id}/decision`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          action: 'edit',
-          note: 'use edited term',
-          editedPayload: { keyword: 'free coffee vouchers edited' },
-        }),
-      }),
-      { params: Promise.resolve({ id: proposal.id }) },
+    // Legacy internal regression: the public route no longer edits, so record the edit directly.
+    await query(`UPDATE proposals SET state = 'edited' WHERE id = $1`, [proposal.id]);
+    await query(
+      `INSERT INTO decisions (id, proposal_id, action, note, edited_payload)
+       VALUES ($1, $2, 'edit', 'use edited term', $3::jsonb)`,
+      [`dec_${proposal.id}`, proposal.id, JSON.stringify({ ...proposal.target, keyword: 'free coffee vouchers edited' })],
     );
-    expect(response.status).toBe(200);
 
     const wrapped = wrappedClient();
     const { options } = makeOptions({ client: wrapped.client });
