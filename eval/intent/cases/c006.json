@@ -1,0 +1,61 @@
+{
+  "id": "c006",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c006",
+      "version": 1,
+      "name": "Bean Harbor",
+      "salesCycleDays": 10,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Sells espresso grinders and brewers online."
+        },
+        {
+          "id": "f2",
+          "text": "Ships to all 50 US states and Canada."
+        },
+        {
+          "id": "f3",
+          "text": "International shipping is not available outside the contiguous US."
+        }
+      ]
+    },
+    "asOf": "2026-12-10",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "buy espresso grinder ship to toronto",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 12,
+        "costCents": 1500,
+        "qualifiedLeads": 0,
+        "daysObserved": 30
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Espresso Grinders",
+        "description": "Free shipping over $100.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Espresso Grinders",
+        "body": "Home and prosumer espresso grinders. Free shipping over $100."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts conflict on Canada shipping, so the query cannot be called relevant or irrelevant."
+    }
+  ]
+}

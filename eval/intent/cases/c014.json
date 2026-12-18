@@ -1,0 +1,57 @@
+{
+  "id": "c014",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "biz-c014",
+      "version": 1,
+      "name": "Relaybase",
+      "salesCycleDays": 60,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "CRM for sales teams at B2B software companies."
+        },
+        {
+          "id": "f2",
+          "text": "Pricing is per seat with annual contracts."
+        }
+      ]
+    },
+    "asOf": "2026-11-05",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "salesforce alternative for nonprofits",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 15,
+        "costCents": 2700,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "CRM for B2B Sales",
+        "description": "Close more deals.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Relaybase CRM",
+        "body": "Pipeline, forecasting and email sync for B2B sales teams."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Nonprofit fundraising use is neither supported nor ruled out by the facts."
+    }
+  ]
+}

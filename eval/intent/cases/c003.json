@@ -1,0 +1,106 @@
+{
+  "id": "c003",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c003",
+      "version": 1,
+      "name": "Arctic Parts",
+      "salesCycleDays": 14,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Supplies parts and repair for commercial refrigeration equipment."
+        },
+        {
+          "id": "f2",
+          "text": "Repairs commercial freezers only; no household appliances."
+        },
+        {
+          "id": "f3",
+          "text": "Door gaskets are stocked on the Parts section of the site."
+        }
+      ]
+    },
+    "asOf": "2026-11-26",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "commercial freezer repair",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 50,
+        "costCents": 10000,
+        "qualifiedLeads": 4,
+        "daysObserved": 40
+      },
+      {
+        "id": "q2",
+        "text": "household freezer repair",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 23,
+        "costCents": 2760,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      },
+      {
+        "id": "q3",
+        "text": "freezer burn how to remove",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 11,
+        "costCents": 660,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      },
+      {
+        "id": "q4",
+        "text": "walk in freezer door gasket replacement",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 27,
+        "costCents": 3510,
+        "qualifiedLeads": 0,
+        "daysObserved": 40
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Commercial Freezer Repair",
+        "description": "Same-day service.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Arctic Parts",
+        "body": "Commercial freezers and coolers: repair, installation and new equipment sales."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Core service."
+    },
+    {
+      "queryId": "q2",
+      "decision": "exclude",
+      "why": "Facts exclude household appliances; exact negative, since freezer repair is valuable."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Food-quality question with no purchase intent."
+    },
+    {
+      "queryId": "q4",
+      "decision": "mismatch",
+      "why": "Gaskets are stocked, but the ad lands on a repair and equipment sales page that never mentions parts."
+    }
+  ]
+}
