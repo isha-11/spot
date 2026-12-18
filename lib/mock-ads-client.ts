@@ -110,12 +110,19 @@ export type MockAdsClientOptions = {
   timeoutMs?: number;
 };
 
+export type RequestControl = {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
+
 type RequestOptions = {
   body?: unknown;
   query?: Record<string, string | number | undefined>;
   idempotencyKey?: string;
   auth?: boolean;
   allowRefresh?: boolean;
+  timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 function parseRetryAfter(value: string | null): number | null {
@@ -164,23 +171,33 @@ export class MockAdsClient {
     if (options.auth !== false) headers.authorization = `Bearer ${this.token}`;
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, timeoutSignal])
+      : timeoutSignal;
+
     let response: Response;
+    let text: string;
     try {
       response = await this.fetchImpl(url, {
         method,
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal,
       });
+      text = await response.text();
     } catch (error) {
+      const externalAborted = options.signal?.aborted ?? false;
+      const timedOut = timeoutSignal.aborted && !externalAborted;
+      const code = timedOut ? 'timeout' : externalAborted ? 'aborted' : 'network_error';
       throw new MockAdsError(
         0,
-        'network_error',
+        code,
         error instanceof Error ? error.message : 'request failed',
       );
     }
 
-    const text = await response.text();
     let data: unknown = null;
     if (text) {
       try {
@@ -269,19 +286,28 @@ export class MockAdsClient {
   async getKeywords(
     accountId: string,
     range: DateRange = {},
+    control: RequestControl = {},
   ): Promise<{ rows: KeywordRow[] }> {
     const { data } = await this.request<{ rows: KeywordRow[] }>(
       'GET',
       `/v1/accounts/${encodeURIComponent(accountId)}/keywords`,
-      { query: { from: range.from, to: range.to } },
+      {
+        query: { from: range.from, to: range.to },
+        timeoutMs: control.timeoutMs,
+        signal: control.signal,
+      },
     );
     return data;
   }
 
-  async getNegatives(accountId: string): Promise<{ rows: NegativeRow[] }> {
+  async getNegatives(
+    accountId: string,
+    control: RequestControl = {},
+  ): Promise<{ rows: NegativeRow[] }> {
     const { data } = await this.request<{ rows: NegativeRow[] }>(
       'GET',
       `/v1/accounts/${encodeURIComponent(accountId)}/negatives`,
+      { timeoutMs: control.timeoutMs, signal: control.signal },
     );
     return data;
   }
