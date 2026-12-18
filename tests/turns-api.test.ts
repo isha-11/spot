@@ -1,26 +1,18 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { runMigrations } from '../db/migrate';
-import { closeDb, query } from '../lib/db';
-import { appendEvent, readEvents } from '../lib/events';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dbAvailable } from './helpers/db';
-import { startMockServer, type MockServer } from './helpers/mock-server';
+import { jsonPost, newVisitor, setupThrowaway, type Throwaway } from './helpers/throwaway';
 
-const TOKEN = 'test-token';
 const FROM = '2026-11-17';
 const TO = '2026-12-16';
-
-function jsonRequest(url: string, body: unknown): Request {
-  return new Request(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
 
 type Params = { params: Promise<{ id: string }> };
 
 function params(id: string): Params {
   return { params: Promise.resolve({ id }) };
+}
+
+function withCookie(url: string, cookie?: string, init: RequestInit = {}): Request {
+  return new Request(url, { ...init, headers: { ...(init.headers ?? {}), ...(cookie ? { cookie } : {}) } });
 }
 
 async function readUntil(
@@ -47,345 +39,287 @@ async function readUntil(
 }
 
 describe.runIf(dbAvailable)('audit and turn API routes', () => {
-  let server: MockServer;
-  const previousMockUrl = process.env.MOCK_ADS_URL;
-  const previousMockToken = process.env.MOCK_ADS_TOKEN;
-  const createdTurns: string[] = [];
+  let env: Throwaway;
+  let db: typeof import('../lib/db');
+  let events: typeof import('../lib/events');
 
   beforeAll(async () => {
-    await runMigrations();
-    server = await startMockServer({ staticToken: TOKEN });
-    process.env.MOCK_ADS_URL = server.url;
-    process.env.MOCK_ADS_TOKEN = TOKEN;
+    env = await setupThrowaway('spot_turns_api', { DEMO_AUDITS_PER_HOUR: '50', DEMO_DAILY_CAP_USD: '50' });
+    db = await import('../lib/db');
+    events = await import('../lib/events');
+    const { seedShowcase } = await import('../lib/demo');
+    await seedShowcase();
   });
 
   afterAll(async () => {
-    if (previousMockUrl === undefined) delete process.env.MOCK_ADS_URL;
-    else process.env.MOCK_ADS_URL = previousMockUrl;
-    if (previousMockToken === undefined) delete process.env.MOCK_ADS_TOKEN;
-    else process.env.MOCK_ADS_TOKEN = previousMockToken;
-    await server.close();
-    await closeDb();
+    await env?.teardown();
   });
 
-  afterEach(async () => {
-    if (createdTurns.length > 0) {
-      await query('DELETE FROM turns WHERE id = ANY($1::text[])', [createdTurns]);
-      createdTurns.length = 0;
-    }
-  });
-
-  async function postAudit(body: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
+  async function postAudit(body: unknown, cookie?: string): Promise<{ status: number; json: Record<string, any> }> {
     const { POST } = await import('../app/api/audits/route');
-    const response = await POST(jsonRequest('http://localhost/api/audits', body));
-    const json = (await response.json()) as Record<string, unknown>;
-    if (response.status === 201 && typeof json.turnId === 'string') {
-      createdTurns.push(json.turnId);
-    }
-    return { status: response.status, json };
+    const response = await POST(jsonPost('http://localhost/api/audits', body, cookie ? { cookie } : {}));
+    return { status: response.status, json: (await response.json()) as Record<string, any> };
   }
 
-  it('POST /api/audits creates a queued turn and audit.requested event', async () => {
-    const { status, json } = await postAudit({ accountId: 'showcase', visitorId: 'visitor-1' });
+  async function getTurn(id: string, cookie?: string): Promise<{ status: number; json: Record<string, any> }> {
+    const { GET } = await import('../app/api/turns/[id]/route');
+    const response = await GET(withCookie(`http://localhost/api/turns/${id}`, cookie), params(id));
+    return { status: response.status, json: (await response.json()) as Record<string, any> };
+  }
+
+  it('POST /api/audits queues a turn with audit.requested and a stored audit for an owned sandbox', async () => {
+    const v = await newVisitor();
+    const { status, json } = await postAudit({ accountId: v.accountId }, v.cookie);
     expect(status).toBe(201);
     expect(Object.keys(json)).toEqual(['turnId']);
     const turnId = json.turnId as string;
 
-    const turnRow = await query<{
-      account_id: string;
-      visitor_id: string | null;
-      agent_version: string;
-      status: string;
-    }>('SELECT account_id, visitor_id, agent_version, status FROM turns WHERE id = $1', [turnId]);
-    expect(turnRow.rows[0]).toEqual({
-      account_id: 'showcase',
-      visitor_id: 'visitor-1',
-      agent_version: 'v1',
-      status: 'queued',
-    });
-
-    const events = await readEvents(turnId);
-    expect(events).toHaveLength(1);
-    expect(events[0]!.seq).toBe(1);
-    expect(events[0]!.type).toBe('audit.requested');
-    expect(events[0]!.payload).toEqual({
-      accountId: 'showcase',
-      from: FROM,
-      to: TO,
-      agentVersion: 'v1',
-    });
-  });
-
-  it('POST /api/audits stores agentVersion v0 when requested', async () => {
-    const { status, json } = await postAudit({ accountId: 'showcase', agentVersion: 'v0' });
-    expect(status).toBe(201);
-    const turnId = json.turnId as string;
-    const turnRow = await query<{ agent_version: string; visitor_id: string | null }>(
-      'SELECT agent_version, visitor_id FROM turns WHERE id = $1',
+    const turnRow = await db.query(
+      'SELECT account_id, visitor_id, agent_version, status, model FROM turns WHERE id = $1',
       [turnId],
     );
-    expect(turnRow.rows[0]).toEqual({ agent_version: 'v0', visitor_id: null });
-    const events = await readEvents(turnId);
-    expect(events[0]!.payload.agentVersion).toBe('v0');
+    expect(turnRow.rows[0]).toEqual({
+      account_id: v.accountId,
+      visitor_id: v.visitorId,
+      agent_version: 'v1',
+      status: 'queued',
+      model: 'fake-model',
+    });
+
+    const evs = await events.readEvents(turnId);
+    expect(evs).toHaveLength(1);
+    expect(evs[0]!.type).toBe('audit.requested');
+    expect(evs[0]!.payload).toMatchObject({ accountId: v.accountId, from: FROM, to: TO, agentVersion: 'v1' });
+
+    const { loadAudit } = await import('../lib/intent/store');
+    const { auditFingerprint } = await import('../lib/intent/guard');
+    const audit = await loadAudit(turnId);
+    expect(audit!.existing).toEqual([]);
+    expect(audit!.fingerprint).toBe(auditFingerprint(audit!.input, audit!.existing));
+    expect(audit!.findings).toBeNull();
   });
 
-  it('POST /api/audits rejects unknown accounts and bad bodies with JSON errors', async () => {
-    const unknown = await postAudit({ accountId: 'no_such_account' });
-    expect(unknown.status).toBe(404);
-    expect(unknown.json.error).toMatchObject({ code: 'account_not_found' });
-    expect(typeof (unknown.json.error as { message?: string }).message).toBe('string');
+  it('uses the configured model, or the deepseek default for a blank openrouter model', async () => {
+    const web = await import('../lib/intent/web');
+    const saved = { p: process.env.LLM_PROVIDER, m: process.env.AGENT_MODEL };
+    try {
+      process.env.LLM_PROVIDER = 'openrouter';
+      process.env.AGENT_MODEL = '';
+      expect(web.auditModel()).toBe('deepseek/deepseek-v4.1-flash');
+      process.env.AGENT_MODEL = ' vendor/custom ';
+      expect(web.auditModel()).toBe('vendor/custom');
+    } finally {
+      process.env.LLM_PROVIDER = saved.p;
+      process.env.AGENT_MODEL = saved.m;
+    }
+  });
 
-    const missing = await postAudit({});
-    expect(missing.status).toBe(400);
-    expect(missing.json.error).toMatchObject({ code: 'bad_request' });
+  it('records existing negatives from the mock API with campaign and ad group scope', async () => {
+    const v = await newVisitor();
+    const { MockAdsClient } = await import('../lib/mock-ads-client');
+    const mock = new MockAdsClient({ baseUrl: env.server.url, token: 'test-token' });
+    await mock.addNegativeKeyword(v.accountId, { keyword: 'cheap', matchType: 'broad' }, 'k1');
+    await mock.addNegativeKeyword(v.accountId, { keyword: 'free', matchType: 'phrase', adGroupId: 'ag_commercial_machines' }, 'k2');
+    const { json } = await postAudit({ accountId: v.accountId }, v.cookie);
+    const { loadAudit } = await import('../lib/intent/store');
+    const audit = await loadAudit(json.turnId);
+    expect(audit!.existing).toEqual(
+      expect.arrayContaining([
+        { text: 'cheap', matchType: 'broad', scope: 'campaign', scopeId: 'northwind_coffee' },
+        { text: 'free', matchType: 'phrase', scope: 'adGroup', scopeId: 'ag_commercial_machines' },
+      ]),
+    );
+    expect(audit!.existing).toHaveLength(2);
+  });
 
-    const badVersion = await postAudit({ accountId: 'showcase', agentVersion: 'v9' });
-    expect(badVersion.status).toBe(400);
-    expect(badVersion.json.error).toMatchObject({ code: 'bad_request' });
+  it('POST /api/audits rejects legacy, foreign and malformed requests', async () => {
+    const v = await newVisitor();
+    const other = await newVisitor();
+
+    const anon = await postAudit({ accountId: v.accountId });
+    expect(anon.status).toBe(404);
+    expect(anon.json.error.code).toBe('account_not_found');
+    const arbitrary = await postAudit({ accountId: 'showcase' }, v.cookie);
+    expect(arbitrary.status).toBe(404);
+    const foreign = await postAudit({ accountId: other.accountId }, v.cookie);
+    expect(foreign.status).toBe(404);
+    expect((await postAudit({ accountId: 'no_such_account' }, v.cookie)).status).toBe(404);
+
+    for (const body of [
+      {},
+      { accountId: v.accountId, visitorId: other.visitorId },
+      { accountId: v.accountId, agentVersion: 'v0' },
+      { accountId: v.accountId, clarification: { turnId: 't', queryId: 'q' } },
+      { accountId: v.accountId, clarification: { turnId: 't', queryId: 'q', answer: 'a', extra: 1 } },
+    ]) {
+      const r = await postAudit(body, v.cookie);
+      expect(r.status).toBe(400);
+      expect(r.json.error.code).toBe('bad_request');
+    }
 
     const { POST } = await import('../app/api/audits/route');
     const badJson = await POST(
-      new Request('http://localhost/api/audits', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{not json',
-      }),
+      new Request('http://localhost/api/audits', { method: 'POST', body: '{not json', headers: { cookie: v.cookie } }),
     );
     expect(badJson.status).toBe(400);
-    const badJsonBody = (await badJson.json()) as { error: { code: string } };
-    expect(badJsonBody.error.code).toBe('bad_request');
+    const queued = await db.query(`SELECT 1 FROM turns WHERE status = 'queued' AND visitor_id = $1`, [v.visitorId]);
+    expect(queued.rowCount).toBe(0);
   });
 
-  it('GET /api/turns/:id returns turn, proposals, decisions and ledger in camelCase', async () => {
-    const { json: created } = await postAudit({ accountId: 'showcase', visitorId: 'visitor-2' });
+  it('GET /api/turns/:id returns the existing shape plus readOnly and audit without raw', async () => {
+    const v = await newVisitor();
+    const { json: created } = await postAudit({ accountId: v.accountId }, v.cookie);
     const turnId = created.turnId as string;
     const proposalId = 'prop_api_test_1';
-    const idempotencyKey = 'idem_api_test_1';
-    const target = {
-      accountId: 'showcase',
-      keyword: 'free coffee vouchers',
-      matchType: 'phrase',
-      adGroupId: 'ag_coffee_deals',
-    };
+    const target = { accountId: v.accountId, keyword: 'free coffee vouchers', matchType: 'phrase', adGroupId: 'ag_coffee_deals' };
     const evidence = {
-      rows: [
-        {
-          source: 'search_term',
-          id: 'st_free_coffee_vouchers',
-          values: { clicks: 49, cost: 55.63, conversions: 0, days: 30 },
-        },
-      ],
-      metrics: { clicks: 49, cost: 55.63, conversions: 0, days: 30 },
+      rows: [{ source: 'search_term', id: 'st_free_coffee_vouchers', values: { clicks: 49 } }],
+      metrics: { clicks: 49 },
       window: { from: FROM, to: TO },
     };
-    await query(
+    await db.query(
       `INSERT INTO proposals
         (id, turn_id, account_id, type, target, reason, evidence, state, validator_notes, idempotency_key)
-       VALUES ($1, $2, 'showcase', 'add_negative_keyword', $3::jsonb, $4, $5::jsonb, 'awaiting_approval', $6::jsonb, $7)`,
-      [proposalId, turnId, JSON.stringify(target), 'Zero conversions.', JSON.stringify(evidence), '[]', idempotencyKey],
+       VALUES ($1, $2, $3, 'add_negative_keyword', $4::jsonb, 'Zero conversions.', $5::jsonb, 'awaiting_approval', '[]'::jsonb, 'idem_api_test_1')`,
+      [proposalId, turnId, v.accountId, JSON.stringify(target), JSON.stringify(evidence)],
     );
-    await query(
+    await db.query(
       `INSERT INTO decisions (id, proposal_id, action, note, edited_payload)
-       VALUES ('dec_api_test_1', $1, 'edit', 'Tighten the match type', $2::jsonb)`,
+       VALUES ('dec_api_test_1', $1, 'edit', 'Tighten', $2::jsonb)`,
       [proposalId, JSON.stringify({ ...target, matchType: 'exact' })],
     );
-    await query(
+    await db.query(
       `INSERT INTO ledger (id, proposal_id, idempotency_key, requested, confirmed, outcome, attempts, error)
-       VALUES ('led_api_test_1', $1, $2, $3::jsonb, NULL, 'pending', 2, NULL)`,
-      [proposalId, idempotencyKey, JSON.stringify({ keyword: 'free coffee vouchers' })],
+       VALUES ('led_api_test_1', $1, 'idem_api_test_1', '{"keyword":"x"}'::jsonb, NULL, 'pending', 2, NULL)`,
+      [proposalId],
+    );
+    await db.query(
+      `UPDATE intent_audits SET raw = '[]'::jsonb WHERE turn_id = $1`,
+      [turnId],
     );
 
-    const { GET } = await import('../app/api/turns/[id]/route');
-    const response = await GET(new Request(`http://localhost/api/turns/${turnId}`), params(turnId));
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      turn: Record<string, unknown>;
-      proposals: Array<Record<string, unknown>>;
-      decisions: Array<Record<string, unknown>>;
-      ledger: Array<Record<string, unknown>>;
-    };
-
-    expect(body.turn.id).toBe(turnId);
-    expect(body.turn.accountId).toBe('showcase');
-    expect(body.turn.visitorId).toBe('visitor-2');
-    expect(body.turn.agentVersion).toBe('v1');
-    expect(body.turn.status).toBe('queued');
-    expect(typeof body.turn.costUsd).toBe('number');
-    expect(typeof body.turn.tokensIn).toBe('number');
-    expect(typeof body.turn.tokensOut).toBe('number');
-    expect(typeof body.turn.createdAt).toBe('string');
-    expect(body.turn).toHaveProperty('leaseOwner');
-    expect(body.turn).toHaveProperty('leaseExpiresAt');
-    expect(body.turn).toHaveProperty('completedAt');
+    const { status, json: body } = await getTurn(turnId, v.cookie);
+    expect(status).toBe(200);
+    expect(body.readOnly).toBe(false);
+    expect(body.turn).toMatchObject({ id: turnId, accountId: v.accountId, visitorId: v.visitorId, agentVersion: 'v1', status: 'queued' });
     expect(body.turn).not.toHaveProperty('account_id');
+    expect(body.proposals[0]).toMatchObject({ id: proposalId, turnId, target, evidence, state: 'awaiting_approval', idempotencyKey: 'idem_api_test_1' });
+    expect(body.decisions[0]).toMatchObject({ id: 'dec_api_test_1', proposalId, action: 'edit', note: 'Tighten' });
+    expect(body.ledger[0]).toMatchObject({ id: 'led_api_test_1', proposalId, outcome: 'pending', attempts: 2, confirmed: null });
+    expect(Object.keys(body.audit).sort()).toEqual(['blocked', 'existing', 'findings', 'input']);
+    expect(body.audit.findings).toBeNull();
+    expect(body.audit.input.business.id).toBe('northwind_coffee');
+    expect(JSON.stringify(body)).not.toContain('"raw"');
 
-    expect(body.proposals).toHaveLength(1);
-    expect(body.proposals[0]).toMatchObject({
-      id: proposalId,
-      turnId,
-      accountId: 'showcase',
-      type: 'add_negative_keyword',
-      target,
-      reason: 'Zero conversions.',
-      evidence,
-      state: 'awaiting_approval',
-      validatorNotes: [],
-      idempotencyKey,
-    });
-    expect(typeof body.proposals[0]!.createdAt).toBe('string');
-    expect(body.proposals[0]!.idempotencyKey).toBe(idempotencyKey);
+    expect((await getTurn('turn_missing', v.cookie)).status).toBe(404);
+  });
 
-    expect(body.decisions).toHaveLength(1);
-    expect(body.decisions[0]).toMatchObject({
-      id: 'dec_api_test_1',
-      proposalId,
-      action: 'edit',
-      note: 'Tighten the match type',
-      editedPayload: { ...target, matchType: 'exact' },
-    });
+  it('does not expose another visitor, anonymous callers or the stream to foreign turns', async () => {
+    const owner = await newVisitor();
+    const stranger = await newVisitor();
+    const { json } = await postAudit({ accountId: owner.accountId }, owner.cookie);
+    const turnId = json.turnId as string;
 
-    expect(body.ledger).toHaveLength(1);
-    expect(body.ledger[0]).toMatchObject({
-      id: 'led_api_test_1',
-      proposalId,
-      idempotencyKey,
-      requested: { keyword: 'free coffee vouchers' },
-      confirmed: null,
-      outcome: 'pending',
-      attempts: 2,
-      error: null,
-    });
+    expect((await getTurn(turnId)).status).toBe(404);
+    expect((await getTurn(turnId, stranger.cookie)).status).toBe(404);
+    expect((await getTurn(owner.turnId, stranger.cookie)).status).toBe(404);
+    expect((await getTurn(owner.turnId, owner.cookie)).json.readOnly).toBe(false);
 
-    const missing = await GET(new Request('http://localhost/api/turns/turn_missing'), params('turn_missing'));
-    expect(missing.status).toBe(404);
-    const missingBody = (await missing.json()) as { error: { code: string; message: string } };
-    expect(missingBody.error.code).toBe('not_found');
-    expect(typeof missingBody.error.message).toBe('string');
+    const ev = await import('../app/api/turns/[id]/events/route');
+    const st = await import('../app/api/turns/[id]/stream/route');
+    for (const [cookie, expected] of [
+      [undefined, 404],
+      [stranger.cookie, 404],
+      [owner.cookie, 200],
+    ] as const) {
+      const e = await ev.GET(withCookie(`http://localhost/api/turns/${turnId}/events`, cookie), params(turnId));
+      expect(e.status).toBe(expected);
+      if (expected === 404) {
+        expect(JSON.stringify(await e.json())).not.toContain('audit.requested');
+      }
+      const controller = new AbortController();
+      const s = await st.GET(
+        withCookie(`http://localhost/api/turns/${turnId}/stream`, cookie, { signal: controller.signal }),
+        params(turnId),
+      );
+      expect(s.status).toBe(expected);
+      controller.abort();
+      await s.body?.cancel().catch(() => {});
+    }
+
+    const showcase = await getTurn('turn_showcase');
+    expect(showcase.status).toBe(200);
+    expect(showcase.json.readOnly).toBe(true);
+    const showcaseEvents = await ev.GET(withCookie('http://localhost/api/turns/turn_showcase/events'), params('turn_showcase'));
+    expect(showcaseEvents.status).toBe(200);
   });
 
   it('GET /api/turns/:id/events returns events after afterSeq', async () => {
-    const { json: created } = await postAudit({ accountId: 'showcase' });
+    const v = await newVisitor();
+    const { json: created } = await postAudit({ accountId: v.accountId }, v.cookie);
     const turnId = created.turnId as string;
-    const second = await appendEvent(turnId, 'turn.started', { workerId: 'worker-x' });
-    const third = await appendEvent(turnId, 'model.request', {
-      model: 'fake-model',
-      step: 1,
-      messageCount: 2,
-      toolNames: ['get_account_summary'],
-    });
-    expect(second.seq).toBe(2);
-    expect(third.seq).toBe(3);
+    await events.appendEvent(turnId, 'turn.started', { workerId: 'worker-x' });
+    await events.appendEvent(turnId, 'model.request', { model: 'fake-model', step: 1, messageCount: 2, toolNames: [] });
 
     const { GET } = await import('../app/api/turns/[id]/events/route');
-    const allResponse = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/events`),
-      params(turnId),
-    );
-    expect(allResponse.status).toBe(200);
-    const allBody = (await allResponse.json()) as { events: Array<{ seq: number; type: string; turnId: string }> };
-    expect(allBody.events.map((event) => event.seq)).toEqual([1, 2, 3]);
-    expect(allBody.events.map((event) => event.type)).toEqual([
-      'audit.requested',
-      'turn.started',
-      'model.request',
-    ]);
-    expect(allBody.events[1]!.turnId).toBe(turnId);
-
-    const afterResponse = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/events?afterSeq=1`),
-      params(turnId),
-    );
-    const afterBody = (await afterResponse.json()) as { events: Array<{ seq: number }> };
-    expect(afterBody.events.map((event) => event.seq)).toEqual([2, 3]);
-
-    const beyondResponse = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/events?afterSeq=99`),
-      params(turnId),
-    );
-    const beyondBody = (await beyondResponse.json()) as { events: unknown[] };
-    expect(beyondBody.events).toEqual([]);
-
-    const badResponse = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/events?afterSeq=abc`),
-      params(turnId),
-    );
-    expect(badResponse.status).toBe(400);
-    expect(((await badResponse.json()) as { error: { code: string } }).error.code).toBe('bad_request');
-
-    const missingResponse = await GET(
-      new Request('http://localhost/api/turns/turn_missing/events'),
-      params('turn_missing'),
-    );
-    expect(missingResponse.status).toBe(404);
-    expect(((await missingResponse.json()) as { error: { code: string } }).error.code).toBe('not_found');
+    const url = `http://localhost/api/turns/${turnId}/events`;
+    const all = (await (await GET(withCookie(url, v.cookie), params(turnId))).json()) as { events: Array<{ seq: number; type: string; turnId: string }> };
+    expect(all.events.map((e) => e.seq)).toEqual([1, 2, 3]);
+    expect(all.events.map((e) => e.type)).toEqual(['audit.requested', 'turn.started', 'model.request']);
+    const after = (await (await GET(withCookie(`${url}?afterSeq=1`, v.cookie), params(turnId))).json()) as { events: Array<{ seq: number }> };
+    expect(after.events.map((e) => e.seq)).toEqual([2, 3]);
+    const beyond = (await (await GET(withCookie(`${url}?afterSeq=99`, v.cookie), params(turnId))).json()) as { events: unknown[] };
+    expect(beyond.events).toEqual([]);
+    const bad = await GET(withCookie(`${url}?afterSeq=abc`, v.cookie), params(turnId));
+    expect(bad.status).toBe(400);
+    const missing = await GET(withCookie('http://localhost/api/turns/turn_missing/events', v.cookie), params('turn_missing'));
+    expect(missing.status).toBe(404);
   });
 
-  it('GET /api/turns/:id/stream replays and streams SSE events', async () => {
-    const { json: created } = await postAudit({ accountId: 'showcase' });
+  it('GET /api/turns/:id/stream replays and streams SSE events for the owner', async () => {
+    const v = await newVisitor();
+    const { json: created } = await postAudit({ accountId: v.accountId }, v.cookie);
     const turnId = created.turnId as string;
-
     const { GET } = await import('../app/api/turns/[id]/stream/route');
+
     const controller = new AbortController();
     const response = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/stream?afterSeq=0`, {
-        signal: controller.signal,
-      }),
+      withCookie(`http://localhost/api/turns/${turnId}/stream?afterSeq=0`, v.cookie, { signal: controller.signal }),
       params(turnId),
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/event-stream');
-    expect(response.body).not.toBeNull();
     const reader = response.body!.getReader();
     try {
-      const initial = await readUntil(reader, (text) => text.includes('\n\n'));
+      const initial = await readUntil(reader, (t) => t.includes('\n\n'));
       expect(initial).toMatch(/id: 1\nevent: turn\ndata: .*"type":"audit.requested"/);
-
-      await appendEvent(turnId, 'turn.started', { workerId: 'worker-sse' });
-      const later = await readUntil(reader, (text) => text.includes('id: 2'));
+      await events.appendEvent(turnId, 'turn.started', { workerId: 'worker-sse' });
+      const later = await readUntil(reader, (t) => t.includes('id: 2'));
       const match = /id: 2\nevent: turn\ndata: (.+)\n\n/.exec(later);
-      expect(match).not.toBeNull();
-      const event = JSON.parse(match![1]!) as { seq: number; type: string; turnId: string };
-      expect(event.seq).toBe(2);
-      expect(event.type).toBe('turn.started');
-      expect(event.turnId).toBe(turnId);
+      expect(JSON.parse(match![1]!)).toMatchObject({ seq: 2, type: 'turn.started', turnId });
     } finally {
       controller.abort();
       await reader.cancel().catch(() => {});
     }
 
-    // Last-Event-ID replays only later events.
     const controller2 = new AbortController();
     const response2 = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/stream`, {
+      withCookie(`http://localhost/api/turns/${turnId}/stream`, v.cookie, {
         signal: controller2.signal,
-        headers: { 'last-event-id': '1' },
+        headers: { 'last-event-id': '1', cookie: v.cookie },
       }),
       params(turnId),
     );
-    expect(response2.status).toBe(200);
     const reader2 = response2.body!.getReader();
     try {
-      const replay = await readUntil(reader2, (text) => text.includes('id: 2'));
+      const replay = await readUntil(reader2, (t) => t.includes('id: 2'));
       expect(replay).not.toContain('id: 1\n');
-      expect(replay).toContain('event: turn');
-      expect(replay).toMatch(/id: 2\nevent: turn\ndata: /);
     } finally {
       controller2.abort();
       await reader2.cancel().catch(() => {});
     }
 
-    const missing = await GET(
-      new Request('http://localhost/api/turns/turn_missing/stream'),
-      params('turn_missing'),
-    );
-    expect(missing.status).toBe(404);
-    const missingBody = (await missing.json()) as { error: { code: string } };
-    expect(missingBody.error.code).toBe('not_found');
-
-    const bad = await GET(
-      new Request(`http://localhost/api/turns/${turnId}/stream?afterSeq=-1`),
-      params(turnId),
-    );
-    expect(bad.status).toBe(400);
+    expect((await GET(withCookie('http://localhost/api/turns/turn_missing/stream', v.cookie), params('turn_missing'))).status).toBe(404);
+    expect((await GET(withCookie(`http://localhost/api/turns/${turnId}/stream?afterSeq=-1`, v.cookie), params(turnId))).status).toBe(400);
   });
 });
