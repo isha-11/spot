@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { FindingSchema, IntentInputSchema, checkFindings, type Finding, type IntentInput } from './contracts';
+import { FindingSchema, IntentInputSchema, checkFindings, citableIds, type Finding, type IntentInput } from './contracts';
 import { isValidNegative, simulateNegatives, type Negative, type QueryRow } from './matching';
 
 export interface GuardResult {
@@ -64,9 +64,7 @@ function failAll(input: unknown, reason: string): GuardResult {
 function existingOk(existing: unknown): existing is Negative[] {
   return (
     Array.isArray(existing) &&
-    existing.every(
-      (n) => n && typeof n === 'object' && typeof n.text === 'string' && typeof n.scopeId === 'string',
-    )
+    existing.every((n) => !!n && typeof n === 'object' && isValidNegative(n) && n.scopeId.trim().length > 0)
   );
 }
 
@@ -83,6 +81,9 @@ function downgrade(f: Finding): Finding {
 export function guardFindings(input: IntentInput, raw: Finding[], existing: Negative[] = []): GuardResult {
   const parsedInput = IntentInputSchema.safeParse(input);
   if (!parsedInput.success) return failAll(input, 'Invalid input; nothing can be excluded.');
+  const idCount =
+    input.business.facts.length + input.queries.length + input.ads.length + input.pages.length;
+  if (citableIds(input).size !== idCount) return failAll(input, 'Ids collide across facts, queries, ads or pages.');
   if (!existingOk(existing)) return failAll(input, 'Existing negative keywords could not be read.');
   if (!Array.isArray(raw)) return failAll(input, 'Model output was not a list of findings.');
 
@@ -158,11 +159,7 @@ export function guardFindings(input: IntentInput, raw: Finding[], existing: Nega
     }
 
     if (unsafeText) {
-      out.push({
-        ...f,
-        reason: SAFE_REASON,
-        ...(f.question !== undefined ? { question: SAFE_QUESTION } : {}),
-      });
+      out.push(downgrade(f));
       continue;
     }
     out.push({ ...f });
