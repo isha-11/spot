@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { complete, type CompleteRequest, type CompleteResponse } from '../lib/llm';
+import { createCompleteFn, resolveRoleConfig, type CompleteRequest, type CompleteResponse } from '../lib/llm';
 import { playbookV1Text } from '../lib/playbook';
 
 export type JudgeItem = {
@@ -38,17 +38,21 @@ export const JUDGE_RUBRIC = `Score the proposal reasoning from 1 to 5.
 1: invented numbers, ignores the playbook, or claims an outcome the data does not show.
 Reply with JSON only: {"score": <1-5 integer>, "rationale": "<one sentence>"}`;
 
-/** Judge is on only when JUDGE_MODEL is set and the selected provider is a real one with a key. */
-export function resolveJudgeConfig(env: Record<string, string | undefined> = process.env, completeFn: JudgeCompleteFn = complete): JudgeConfig | null {
+/**
+ * Judge is on only when JUDGE_MODEL is set and the judge role resolves to a real provider with a
+ * key. The judge host and key may differ from the agent's (JUDGE_BASE_URL / JUDGE_API_KEY).
+ */
+export function resolveJudgeConfig(
+  env: Record<string, string | undefined> = process.env,
+  completeFn?: JudgeCompleteFn,
+): JudgeConfig | null {
   const model = (env.JUDGE_MODEL ?? '').trim();
   if (!model) return null;
-  const provider = (env.LLM_PROVIDER ?? 'fake').trim().toLowerCase();
-  if (provider === 'fake' && completeFn === complete) return null;
-  if (completeFn === complete) {
-    const key = provider === 'anthropic' ? env.ANTHROPIC_API_KEY : env.OPENROUTER_API_KEY;
-    if (!key || !key.trim()) return null;
-  }
-  return { model, complete: completeFn };
+  if (completeFn) return { model, complete: completeFn };
+  const role = resolveRoleConfig('judge', env);
+  if (role.kind === 'fake') return null;
+  if (!role.apiKey) return null;
+  return { model, complete: createCompleteFn('judge', { env }) };
 }
 
 export function parseJudgeScore(content: string): { score: number; rationale: string } | null {

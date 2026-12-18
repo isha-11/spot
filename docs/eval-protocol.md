@@ -60,7 +60,7 @@ Aggregates pool counts across runs for precision, recall and evidence accuracy, 
 
 ## Judge
 
-Set `JUDGE_MODEL` plus the provider key (and a non-fake `LLM_PROVIDER`). Each valid proposal gets a 1 to 5 rubric score (grounding, rule applied, limits stated, no overclaiming); the turn score is the mean. Without those settings `judge` is null.
+Set `JUDGE_MODEL` plus a key for the judge host. The judge can use a different OpenAI-compatible host from the agent: set `JUDGE_BASE_URL` and `JUDGE_API_KEY` (for example Groq: `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`). `JUDGE_PROVIDER` is `openai-compatible`, `anthropic` or `fake`. Anything unset falls back to the agent settings (`AGENT_BASE_URL`/`AGENT_API_KEY`, then `OPENROUTER_*`), except that the agent's key is never sent to a different judge host. HTTP 429 is retried up to 4 times honoring `Retry-After` and `x-ratelimit-reset-*`; other 4xx are not retried. Free tiers are small (Groq: 100 requests/day, 8000 tokens/min), so a judged run of many proposals can exhaust them; the run then fails with a clear rate-limit error. With `SPEND_CAP_USD` set the CLI refuses to start if the agent or judge model has no known price (and is not `:free`), unless `--allow-unpriced` is passed. Each valid proposal gets a 1 to 5 rubric score (grounding, rule applied, limits stated, no overclaiming); the turn score is the mean. Without those settings `judge` is null.
 
 Agreement: put about 15 hand-scored proposals in `eval/judge-labels.json`:
 

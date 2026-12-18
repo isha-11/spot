@@ -38,7 +38,52 @@ export type OpenRouterOptions = {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Retries on HTTP 429 only. Default 4. */
+  maxRetries?: number;
+  sleep?: (ms: number) => Promise<void>;
+  /** Used for the Retry-After fallback clock in tests. */
+  now?: () => number;
 };
+
+const MAX_RETRY_WAIT_MS = 90_000;
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Parse a duration like "1.5s", "7m12s", "250ms" or a bare number of seconds. */
+function parseDurationMs(raw: string): number | null {
+  const text = raw.trim();
+  if (!text) return null;
+  if (/^\d+(\.\d+)?$/.test(text)) return Number(text) * 1000;
+  const re = /(\d+(?:\.\d+)?)(ms|h|m|s)/g;
+  let total = 0;
+  let matched = false;
+  for (const m of text.matchAll(re)) {
+    matched = true;
+    const n = Number(m[1]);
+    total += m[2] === 'ms' ? n : m[2] === 's' ? n * 1000 : m[2] === 'm' ? n * 60_000 : n * 3_600_000;
+  }
+  return matched ? total : null;
+}
+
+export function retryDelayMs(headers: Headers, attempt: number, now: number = Date.now()): number {
+  const retryAfter = headers.get('retry-after');
+  let wait: number | null = null;
+  if (retryAfter) {
+    wait = parseDurationMs(retryAfter);
+    if (wait === null) {
+      const at = Date.parse(retryAfter);
+      if (Number.isFinite(at)) wait = Math.max(0, at - now);
+    }
+  }
+  if (wait === null) {
+    const resets = [...headers.entries()]
+      .filter(([name]) => name.startsWith('x-ratelimit-reset'))
+      .map(([, value]) => parseDurationMs(value))
+      .filter((value): value is number => value !== null);
+    if (resets.length > 0) wait = Math.max(...resets);
+  }
+  if (wait === null) wait = Math.min(2000 * 2 ** attempt, 30_000);
+  return Math.min(Math.ceil(wait) + 250, MAX_RETRY_WAIT_MS);
+}
 
 export function getOpenRouterBaseUrl(): string {
   return (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
@@ -86,7 +131,7 @@ export async function openRouterComplete(
 ): Promise<CompleteResponse> {
   const apiKey = options.apiKey ?? process.env.OPENROUTER_API_KEY ?? '';
   if (!apiKey) {
-    throw new Error('OPENROUTER_API_KEY is not set');
+    throw new Error('API key is not set (OPENROUTER_API_KEY, or AGENT_API_KEY / JUDGE_API_KEY for the role)');
   }
   const baseUrl = (options.baseUrl ?? getOpenRouterBaseUrl()).replace(/\/+$/, '');
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -103,18 +148,30 @@ export async function openRouterComplete(
     body.tool_choice = 'auto';
   }
 
-  const response = await fetchImpl(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${apiKey}`,
-      'x-title': 'Spot',
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(options.timeoutMs ?? 60000),
-  });
-
-  const text = await response.text();
+  const maxRetries = options.maxRetries ?? 4;
+  const sleep = options.sleep ?? defaultSleep;
+  let response: Response;
+  let text = '';
+  for (let attempt = 0; ; attempt++) {
+    response = await fetchImpl(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${apiKey}`,
+        'x-title': 'Spot',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 60000),
+    });
+    text = await response.text();
+    if (response.status !== 429) break;
+    if (attempt >= maxRetries) {
+      throw new Error(
+        `rate limited (429) by ${baseUrl} for model ${model}; gave up after ${maxRetries} retries: ${text.slice(0, 200)}`,
+      );
+    }
+    await sleep(retryDelayMs(response.headers, attempt, options.now?.()));
+  }
   let data: OpenRouterResponse = {};
   try {
     data = text ? (JSON.parse(text) as OpenRouterResponse) : {};
