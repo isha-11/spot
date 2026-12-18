@@ -265,6 +265,8 @@ export type MetricTotals = {
   ctr: number;
   cpa: number | null;
   roas: number | null;
+  days: number;
+  leadQuality: number | null;
 };
 ```
 
@@ -337,6 +339,8 @@ Determinism: account state is built once from `spec`; mutations persist in memor
 
 ## Agent and turn runner
 
+Window rule: the audit window is the 30 days ending on the account's `asOf`. Conversion judgements ignore the most recent 3 days, so the judged window for conversions is `from` through `asOf - 3 days`. Volume and spend thresholds use the full 30-day audit window. Tools accept explicit `from`/`to`, so the agent and validator can query both windows. `MetricTotals.days` is the count of distinct dates with data in the queried window; `leadQuality` is the click-weighted average lead quality (0..1) or null when none.
+
 `POST /api/audits` body `{accountId, visitorId?}`:
 - Check demo caps (see below). Create turn `queued` + `audit.requested` event. Return 201 `{turnId}`.
 - Worker claims queued turns or expired leases: transaction with `SELECT ... FOR UPDATE SKIP LOCKED`, set `status='running'`, `lease_owner`, `lease_expires_at=now()+30s`, append `turn.started`, commit.
@@ -362,7 +366,7 @@ LLM adapter (`lib/llm`): `complete({model, messages, tools, temperature})` → `
 - required fields and allowed change type;
 - target exists in the account (re-read mock API);
 - cited evidence rows exist and cited numbers match current data within rounding;
-- minimum volume from playbook (negative: ≥14 days and ≥30 clicks; pause: ≥30 days and ≥2× target CAC spend and 0 conversions);
+- minimum volume from playbook, using the full 30-day audit window for days/clicks/spend and the judged window (ends `asOf - 3 days`) for conversions (negative: ≥14 days and ≥30 clicks; pause: ≥30 days and ≥2× target CAC spend and 0 conversions);
 - brand terms never negated or paused;
 - conversion value ≥ spend is never cut;
 - no duplicate existing negative/paused state.
