@@ -1,21 +1,23 @@
-# Bait: PRD
+# Spot: PRD
 
 Status: draft for confirmation. Nothing is built yet.
+
+> Superseded in places by `docs/decisions.md`. The product name is Spot; the Bait name and tagline are retired.
 Date: 2026-12-17
-Name: Bait (repo `bait`, package `bait`)
-Tagline: Nice ad. Shame nothing happens after the click.
+Name: Spot (repo `spot`, package `spot`)
+Tagline: A dog who audits ad accounts. He shows his evidence.
 
 Tagline placement: GitHub repo description, first bold line of the README, opening three seconds of the demo video, the app's empty state before an account is connected, and outreach messages. The tagline never becomes part of the name; it stays out of the formal Flint application answers.
 
 ## 1. What this is
 
-Bait is an agent that audits a paid search account, proposes changes with evidence, waits for a person to approve them, applies them to an unreliable external API, and reports truthfully what actually changed.
+Spot is an agent that audits a paid search account, proposes changes with evidence, waits for a person to approve them, applies them to an unreliable external API, and reports truthfully what actually changed.
 
-The name is short on purpose; the tagline carries the argument: a good ad earns the click, and Bait makes sure the page after it does its job.
+The name is short on purpose; the tagline carries the argument: Spot finds what the ad account is wasting, and shows its evidence.
 
 Ads are the worked example. The core (durable agent turns, guarded actions, evals) is domain-neutral, so the repo shows agent engineering skill to any company building agents, while the demo speaks directly to Flint's open problems:
 
-| Flint problem (from the job post) | Where Bait answers it |
+| Flint problem (from the job post) | Where Spot answers it |
 |---|---|
 | Agents that keep running | Durable turns (3.2) |
 | Letting an agent touch a live ad account | Guarded actions (3.3) |
