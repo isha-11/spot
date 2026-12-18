@@ -1,38 +1,36 @@
 type Props = { size?: number; title?: string };
 
+const INK = '#192a26';
+const FUR = '#ead9b8';
+const PATCH = '#145542';
+
 export function SpotMascot({ size = 220, title = 'Spot, a flat deadpan dog holding a receipt in his mouth' }: Props) {
   return (
-    <svg
-      role="img"
-      aria-label={title}
-      width={size}
-      height={size}
-      viewBox="0 0 240 240"
-      xmlns="http://www.w3.org/2000/svg"
-    >
+    <svg role="img" aria-label={title} width={size} height={size} viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
       <title>{title}</title>
-      <ellipse cx="120" cy="222" rx="78" ry="8" fill="#e6e1d5" />
-      <path d="M62 120 C34 118 24 158 44 176 C56 160 60 140 62 120 Z" fill="#6b4a2f" />
-      <path d="M178 120 C206 118 216 158 196 176 C184 160 180 140 178 120 Z" fill="#6b4a2f" />
-      <rect x="62" y="48" width="116" height="120" rx="52" fill="#f2e6cf" stroke="#1c1b18" strokeWidth="4" />
-      <ellipse cx="92" cy="86" rx="20" ry="22" fill="#6b4a2f" />
-      <circle cx="92" cy="96" r="8" fill="#1c1b18" />
-      <circle cx="148" cy="96" r="8" fill="#1c1b18" />
-      <rect x="82" y="84" width="20" height="4" fill="#f2e6cf" />
-      <rect x="138" y="84" width="20" height="4" fill="#f2e6cf" />
-      <ellipse cx="120" cy="124" rx="14" ry="10" fill="#1c1b18" />
-      <path d="M96 146 H144" stroke="#1c1b18" strokeWidth="4" strokeLinecap="round" />
-      <g transform="rotate(-4 120 176)">
+      <ellipse cx="120" cy="228" rx="82" ry="6" fill="#ddd8c8" />
+      <path d="M60 70 C30 62 22 112 42 140 C58 124 62 100 60 70 Z" fill={PATCH} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M180 70 C210 62 218 112 198 140 C182 124 178 100 180 70 Z" fill={PATCH} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <rect x="60" y="44" width="120" height="116" rx="54" fill={FUR} stroke={INK} strokeWidth="4" />
+      <ellipse cx="150" cy="82" rx="18" ry="20" fill="#d85c32" opacity="0.9" />
+      <rect x="78" y="86" width="26" height="5" rx="2" fill={INK} />
+      <rect x="136" y="86" width="26" height="5" rx="2" fill={INK} />
+      <circle cx="91" cy="100" r="6" fill={INK} />
+      <circle cx="149" cy="100" r="6" fill={INK} />
+      <path d="M108 116 Q120 108 132 116 Q128 128 120 128 Q112 128 108 116 Z" fill={INK} />
+      <path d="M100 142 H140" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <g transform="rotate(-3 120 190)">
         <path
-          d="M92 150 H148 V222 L140 216 L132 222 L124 216 L116 222 L108 216 L100 222 L92 216 Z"
-          fill="#ffffff"
-          stroke="#1c1b18"
+          d="M88 146 H152 V226 L144 220 L136 226 L128 220 L120 226 L112 220 L104 226 L96 220 L88 226 Z"
+          fill="#fffdf8"
+          stroke={INK}
           strokeWidth="3"
           strokeLinejoin="round"
         />
-        <path d="M100 164 H140 M100 175 H132 M100 186 H140 M100 197 H124" stroke="#8a867b" strokeWidth="3" strokeLinecap="round" />
+        <path d="M97 162 H143 M97 173 H131 M97 184 H143 M97 195 H125" stroke="#8c958f" strokeWidth="3" strokeLinecap="round" />
+        <path d="M97 207 H143" stroke="#d85c32" strokeWidth="3.5" strokeLinecap="round" />
       </g>
-      <rect x="86" y="144" width="68" height="8" rx="4" fill="#f2e6cf" stroke="#1c1b18" strokeWidth="3" />
+      <rect x="82" y="140" width="76" height="9" rx="4.5" fill={FUR} stroke={INK} strokeWidth="3" />
     </svg>
   );
 }
