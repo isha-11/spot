@@ -112,19 +112,6 @@ export function errorMessage(body: unknown, status: number): string {
   return `Request failed (HTTP ${status})`;
 }
 
-export function buildEditedPayload(
-  original: ProposalTarget,
-  fields: { keyword: string; matchType: string },
-): ProposalTarget {
-  const out: ProposalTarget = { ...original };
-  const keyword = fields.keyword.trim();
-  if (keyword) out.keyword = keyword;
-  if (fields.matchType === 'exact' || fields.matchType === 'phrase' || fields.matchType === 'broad') {
-    out.matchType = fields.matchType;
-  }
-  return out;
-}
-
 export type DiffRow = { key: string; requested: unknown; confirmed: unknown; differs: boolean };
 
 export function diffRequestedConfirmed(

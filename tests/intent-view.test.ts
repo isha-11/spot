@@ -72,4 +72,10 @@ describe('intent view', () => {
     expect(exact.collateral).toEqual([]);
     expect(simulatePhrase(audit, '  ', 'phrase').result.affectedIds).toEqual([]);
   });
+
+  it('handles queued audits with null findings', () => {
+    const rows = buildRows({ ...audit, findings: null, blocked: [] }, [], [], []);
+    expect(rows.every((r) => r.decision === null && r.citations.length === 0)).toBe(true);
+    expect(groupRows(rows).map((g) => g.decision)).toEqual(['unreviewed']);
+  });
 });
