@@ -293,9 +293,9 @@ Event types and payloads (minimum):
 - `turn.started` `{workerId}`
 - `audit.requested` `{accountId, from, to}`
 - `model.request` `{model, step, messageCount, toolNames}`
-- `model.response` `{step, content, toolCalls, usage:{inputTokens,outputTokens,costUsd}}`
-- `tool.call` `{step, name, args}`
-- `tool.result` `{step, name, ok, result, error?}`
+- `model.response` `{step, content, toolCalls:[{id,name,args}], usage:{inputTokens,outputTokens,costUsd}}`
+- `tool.call` `{step, toolCallId, name, args}`
+- `tool.result` `{step, toolCallId, name, ok, result, error?}`
 - `proposal.created` `{proposalId, type, target, reason}`
 - `validator.rejected` `{type, target, notes}`
 - `turn.completed` `{proposals}`
@@ -357,7 +357,7 @@ Window rule: the audit window is the 30 days ending on the account's `asOf`. Con
 - `GET /api/turns/:id` → `{turn, proposals, decisions, ledger}`.
 - `GET /api/turns/:id/events?afterSeq=0` → `{events}`.
 - `GET /api/ledger` (proposals block) → `{entries: Array<LedgerEntry & {turnId, accountId, type, target}>}` newest first.
-- `GET /api/turns/:id/stream` → SSE; replay events after `Last-Event-ID`/`afterSeq`, then `LISTEN turn_events` filtered by turn. Send `event: turn` `data: <TurnEvent JSON>`; heartbeat comment every 15s.
+- `GET /api/turns/:id/stream` → SSE; replay events after `Last-Event-ID`/`afterSeq`, then `LISTEN turn_events` filtered by turn. Send `id: <seq>`, `event: turn`, `data: <TurnEvent JSON>`; heartbeat comment every 15s.
 - `lib/llm` supports providers `fake`, `openrouter` (OpenAI-compatible) and `anthropic` (Messages API). `LLM_PROVIDER` selects the agent provider; provider-specific key env (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`) and `AGENT_MODEL`/`JUDGE_MODEL` configure it. The default is `fake` so the app works without a key. The fake provider replays a scripted sequence for tests and otherwise returns a final message with no proposals.
 
 LLM adapter (`lib/llm`): `complete({model, messages, tools, temperature})` → `{content, toolCalls:[{id,name,args}], usage:{inputTokens,outputTokens,costUsd}}`. `LLM_PROVIDER=fake` returns scripted tool calls from `lib/llm/fake.ts` so the app works without a key. `openrouter` uses OpenAI-compatible `/chat/completions`. Cost from a small price table; unknown model cost 0 and a warning event.
