@@ -1,4 +1,5 @@
 export type TurnStatus = 'queued' | 'running' | 'completed' | 'failed';
+export type AgentVersion = 'v0' | 'v1';
 export type ProposalState =
   | 'proposed'
   | 'awaiting_approval'
@@ -52,6 +53,7 @@ export type Turn = {
   id: string;
   accountId: string;
   visitorId: string | null;
+  agentVersion: AgentVersion;
   status: TurnStatus;
   model: string | null;
   leaseOwner: string | null;
