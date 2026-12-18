@@ -5,6 +5,7 @@ import { appendEvent } from '../../../lib/events';
 import { newTurnId } from '../../../lib/ids';
 import { MockAdsClient, MockAdsError } from '../../../lib/mock-ads-client';
 import { computeAuditWindows } from '../../../lib/agent/windows';
+import { checkDemoCaps, visitorIdFromRequest } from '../../../lib/demo';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -40,7 +41,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!parsed.success) {
     return errorResponse(400, 'bad_request', formatZodIssues(parsed.error));
   }
-  const { accountId, visitorId, agentVersion = 'v1' } = parsed.data;
+  const { accountId, visitorId: bodyVisitorId, agentVersion = 'v1' } = parsed.data;
 
   const mockAds = new MockAdsClient();
   let meta;
@@ -67,8 +68,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   const from = windows.from;
   const to = windows.to;
 
-  // Demo block: visitor rate limits (DEMO_AUDITS_PER_HOUR) and daily spend caps
-  // (DEMO_DAILY_CAP_USD) will be enforced here before creating a turn.
+  // Demo caps: per-visitor audits/hour and global daily spend (lib/demo.ts).
+  const visitorId = visitorIdFromRequest(request) ?? bodyVisitorId;
+  try {
+    const violation = await checkDemoCaps({ accountId, visitorId });
+    if (violation) return errorResponse(429, 'demo_cap', violation.message);
+  } catch (error) {
+    return errorResponse(
+      500,
+      'internal_error',
+      error instanceof Error ? error.message : 'failed to check demo caps',
+    );
+  }
 
   const turnId = newTurnId();
   try {
