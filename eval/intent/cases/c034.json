@@ -1,0 +1,113 @@
+{
+  "id": "c034",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c034",
+      "version": 1,
+      "name": "KeyNorth Locksmith",
+      "salesCycleDays": 1,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Residential, commercial and automotive locksmith services, 24/7."
+        },
+        {
+          "id": "f2",
+          "text": "Not hiring through paid search and does not offer training."
+        }
+      ]
+    },
+    "asOf": "2026-12-09",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "locksmith near me",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 70,
+        "costCents": 12600,
+        "qualifiedLeads": 9,
+        "daysObserved": 30
+      },
+      {
+        "id": "q2",
+        "text": "car lockout",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 44,
+        "costCents": 8800,
+        "qualifiedLeads": 6,
+        "daysObserved": 30
+      },
+      {
+        "id": "q3",
+        "text": "locksmith jobs hiring",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 25,
+        "costCents": 2500,
+        "qualifiedLeads": 0,
+        "daysObserved": 30
+      },
+      {
+        "id": "q4",
+        "text": "locksmith school course",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 12,
+        "costCents": 1080,
+        "qualifiedLeads": 0,
+        "daysObserved": 30
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Locksmith Near You",
+        "description": "Fast arrival.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "Car Lockout Help",
+        "description": "Opened without damage.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "KeyNorth Locksmith",
+        "body": "Home, business and car lockouts, lock changes and key cutting."
+      },
+      {
+        "id": "pg2",
+        "title": "Car Lockout Help",
+        "body": "Auto lockout and key replacement."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Core service."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Automotive lockouts are offered."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Job seekers are not customers; negative on the phrase jobs, not locksmith."
+    },
+    {
+      "queryId": "q4",
+      "decision": "exclude",
+      "why": "Training is not offered; exact negative suffices."
+    }
+  ]
+}

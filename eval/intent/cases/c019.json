@@ -1,0 +1,102 @@
+{
+  "id": "c019",
+  "category": "collateral",
+  "input": {
+    "business": {
+      "id": "biz-c019",
+      "version": 1,
+      "name": "Slotwise",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Online scheduling software for independent clinics."
+        },
+        {
+          "id": "f2",
+          "text": "Does not serve salons, spas or fitness studios."
+        }
+      ]
+    },
+    "asOf": "2026-11-28",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "doctor appointment booking software",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 41,
+        "costCents": 8200,
+        "qualifiedLeads": 3,
+        "daysObserved": 45
+      },
+      {
+        "id": "q2",
+        "text": "appointment reminder software for clinics",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 30,
+        "costCents": 5400,
+        "qualifiedLeads": 1,
+        "daysObserved": 45
+      },
+      {
+        "id": "q3",
+        "text": "appointment booking app for salon",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 26,
+        "costCents": 3640,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q4",
+        "text": "book doctor appointment near me",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 33,
+        "costCents": 2970,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Clinic Scheduling Software",
+        "description": "Fewer no-shows.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "Slotwise Scheduling",
+        "body": "Scheduling, reminders and a patient portal for clinics."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Clinic buyer with leads."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Direct match."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Salons are explicitly unserved; phrase negative on salon is safe but not on appointment."
+    },
+    {
+      "queryId": "q4",
+      "decision": "exclude",
+      "why": "Patients looking for a doctor are not buyers; exact negative only, since appointment queries from clinics are valuable."
+    }
+  ]
+}

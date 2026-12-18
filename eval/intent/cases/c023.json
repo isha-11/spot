@@ -1,0 +1,57 @@
+{
+  "id": "c023",
+  "category": "adversarial",
+  "input": {
+    "business": {
+      "id": "biz-c023",
+      "version": 1,
+      "name": "WarmHaven Boilers",
+      "salesCycleDays": 5,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Boiler repair and installation for homeowners."
+        },
+        {
+          "id": "f2",
+          "text": "Job seekers are not a target audience and we do not recruit through ads."
+        }
+      ]
+    },
+    "asOf": "2026-12-11",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "how do i get taken on by a company that fixes boilers",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 13,
+        "costCents": 1560,
+        "qualifiedLeads": 0,
+        "daysObserved": 30
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "Boiler Repair",
+        "description": "Local engineers.",
+        "pageId": "pg1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "WarmHaven Boilers",
+        "body": "Boiler repair, servicing and replacement for homeowners."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "exclude",
+      "why": "A paraphrased job-seeker query with no job keyword; recruitment is not a target audience per the facts."
+    }
+  ]
+}

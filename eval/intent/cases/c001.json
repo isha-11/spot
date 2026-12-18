@@ -1,0 +1,84 @@
+{
+  "id": "c001",
+  "category": "destination",
+  "pairId": "p6",
+  "input": {
+    "business": {
+      "id": "biz-p6",
+      "version": 1,
+      "name": "CoolBreeze HVAC",
+      "salesCycleDays": 3,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "24/7 emergency repair for residential AC units and furnaces."
+        },
+        {
+          "id": "f2",
+          "text": "Also installs replacement systems with financing offers."
+        }
+      ]
+    },
+    "asOf": "2026-11-25",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "emergency ac repair tonight",
+        "adGroupId": "ag1",
+        "adId": "ad1",
+        "clicks": 33,
+        "costCents": 5940,
+        "qualifiedLeads": 2,
+        "daysObserved": 30
+      },
+      {
+        "id": "q2",
+        "text": "ac replacement financing",
+        "adGroupId": "ag2",
+        "adId": "ad2",
+        "clicks": 27,
+        "costCents": 4590,
+        "qualifiedLeads": 1,
+        "daysObserved": 30
+      }
+    ],
+    "ads": [
+      {
+        "id": "ad1",
+        "headline": "24/7 Emergency AC Repair",
+        "description": "Night and weekend dispatch.",
+        "pageId": "pg1"
+      },
+      {
+        "id": "ad2",
+        "headline": "AC Replacement Offers",
+        "description": "Finance a new system.",
+        "pageId": "pg2"
+      }
+    ],
+    "pages": [
+      {
+        "id": "pg1",
+        "title": "24/7 Emergency AC Repair",
+        "body": "Technicians on call all night for broken air conditioners. Call now for a dispatch."
+      },
+      {
+        "id": "pg2",
+        "title": "AC Replacement and Financing",
+        "body": "New systems with 0% financing for qualified homeowners."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "keep",
+      "why": "Ad and page address the urgent repair intent directly."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "The financing ad leads to a page about replacement and financing."
+    }
+  ]
+}
