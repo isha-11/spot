@@ -354,15 +354,25 @@ Window rule: the audit window is the 30 days ending on the account's `asOf`. Con
 - `propose_change` validates with `lib/validator.ts`; valid → insert proposal `awaiting_approval` + `proposal.created`; invalid → `validator.rejected`, no proposal.
 - Record `model.request`, `model.response`, `tool.call`, `tool.result` per step with usage. Update turn cost/tokens.
 - End: `turn.completed` with proposal ids, status completed. On error: `turn.failed`, status failed.
-- `GET /api/turns/:id` → `{turn, proposals, ledger}`.
+- `GET /api/turns/:id` → `{turn, proposals, decisions, ledger}`.
 - `GET /api/turns/:id/events?afterSeq=0` → `{events}`.
+- `GET /api/ledger` (proposals block) → `{entries: Array<LedgerEntry & {turnId, accountId, type, target}>}` newest first.
 - `GET /api/turns/:id/stream` → SSE; replay events after `Last-Event-ID`/`afterSeq`, then `LISTEN turn_events` filtered by turn. Send `event: turn` `data: <TurnEvent JSON>`; heartbeat comment every 15s.
+- `lib/llm` supports providers `fake`, `openrouter` (OpenAI-compatible) and `anthropic` (Messages API). `LLM_PROVIDER` selects the agent provider; provider-specific key env (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`) and `AGENT_MODEL`/`JUDGE_MODEL` configure it. The default is `fake` so the app works without a key. The fake provider replays a scripted sequence for tests and otherwise returns a final message with no proposals.
 
 LLM adapter (`lib/llm`): `complete({model, messages, tools, temperature})` → `{content, toolCalls:[{id,name,args}], usage:{inputTokens,outputTokens,costUsd}}`. `LLM_PROVIDER=fake` returns scripted tool calls from `lib/llm/fake.ts` so the app works without a key. `openrouter` uses OpenAI-compatible `/chat/completions`. Cost from a small price table; unknown model cost 0 and a warning event.
 
 ## Validator and Applier
 
-`lib/validator.ts`: `validateProposal(input, context)` returns `{ok, notes}`. Deterministic checks:
+`lib/validator.ts` (owned by the agent block):
+
+```ts
+export type ProposalInput = { type: ChangeType; target: ProposalTarget; reason: string; evidence: ProposalEvidence };
+export type ValidationContext = { accountId: string; turnId: string; mockAds: MockAdsClient };
+export async function validateProposal(input: ProposalInput, ctx: ValidationContext): Promise<{ ok: boolean; notes: string[] }>;
+```
+
+It fetches account metadata (`asOf`, target CAC) itself through `mockAds`. Deterministic checks:
 - required fields and allowed change type;
 - target exists in the account (re-read mock API);
 - cited evidence rows exist and cited numbers match current data within rounding;
@@ -379,7 +389,7 @@ Proposal states: `awaiting_approval` → `approved|edited|rejected` via decision
 - `reject`: state `rejected`, insert decision.
 - 409 if not `awaiting_approval`. Append `proposal.decision`.
 
-Applier loop in worker: poll proposals `state IN ('approved','edited')` with no ledger, claim with `FOR UPDATE SKIP LOCKED`, set `applying`. Build requested payload. Idempotency key = proposal idempotency key. Retry max 5 with exponential backoff + jitter; honor `Retry-After`; on 401 fetch a new token and retry; on 5xx/429 retry; other 4xx fail. Record `apply.attempt` per attempt and update `ledger.attempts`. After success, read back negatives/keywords and compare. Upsert ledger `confirmed|partially_applied|failed` with requested/confirmed/attempts/error. Update proposal state to match outcome. Append `apply.confirmed|apply.failed` and `ledger.updated`.
+Applier loop in worker: poll proposals `state IN ('approved','edited')` with no ledger, plus stale `applying` proposals (updated_at older than 60s) whose ledger is not terminal; claim with `FOR UPDATE SKIP LOCKED`, set `applying`, and create/keep one ledger row (outcome `pending`) carrying `requested`. Build requested payload (edited payload when state is `edited`). Idempotency key = proposal idempotency key for the whole apply. Retry max 5 with exponential backoff + jitter; honor `Retry-After`; on 401 fetch a new token and retry; on 5xx/429 retry; other 4xx fail. Record `apply.attempt` per attempt and update `ledger.attempts`. After a successful write, read back negatives/keywords and compare; re-read up to 3 times with short backoff (eventual consistency). If the write succeeded but read-back still does not show the change, outcome is `partially_applied`, never `confirmed` and never `failed`. Upsert ledger `confirmed|partially_applied|failed` with requested/confirmed/attempts/error. Update proposal state to match outcome. Append `apply.confirmed|apply.failed` and `ledger.updated`. Retrying after a crash must reuse the same idempotency key so nothing applies twice.
 
 ## Eval harness
 
@@ -426,8 +436,8 @@ Judge: optional, `JUDGE_MODEL`; rubric scored 1–5 per proposal/turn, compared 
 ## Block boundaries
 
 - Foundation owns `lib/types.ts`, `lib/db.ts`, `lib/events.ts`, `lib/scenarios.ts`, migrations, mock API, scaffold, tests for those.
-- Agent block owns `lib/llm/**`, `lib/agent/**`, `worker/runner.ts`, `app/api/audits/**`, `app/api/turns/**`.
-- Proposals block owns `lib/validator.ts`, `lib/applier.ts`, `worker/applier-loop.ts`, `app/api/proposals/**`.
+- Agent block owns `lib/llm/**`, `lib/agent/**`, `lib/validator.ts`, `worker/runner.ts`, `app/api/audits/**`, `app/api/turns/**`.
+- Proposals block owns `lib/applier.ts`, `worker/applier-loop.ts`, `app/api/proposals/**`, `app/api/ledger/**`.
 - UI block owns `app/page.tsx`, `app/t/[turnId]/**`, `app/evals/**`, `app/ledger/**`, `components/**`, `app/globals.css`.
 - Eval block owns `eval/**`, `lib/playbook.ts`, `tests/eval*`.
 - Demo block owns `lib/demo.ts`, `app/api/demo/**`, `app/api/showcase/**`, `scripts/**`, deploy config, README.
