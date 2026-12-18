@@ -5,8 +5,8 @@ import { simulateNegatives, type Negative, type QueryRow, type SimulationResult 
 export type IntentAudit = {
   input: IntentInput;
   findings: Finding[] | null;
-  blocked: { queryId: string; reason: string }[];
-  existing: Negative[];
+  blocked: { queryId: string; reason: string }[] | null;
+  existing: Negative[] | null;
 };
 
 export const GROUP_ORDER: Decision[] = ['exclude', 'investigate', 'mismatch', 'wait', 'keep'];
@@ -72,7 +72,7 @@ export function buildRows(
 ): RowView[] {
   const { input } = audit;
   const findings = new Map((audit.findings ?? []).map((f) => [f.queryId, f]));
-  const blocked = new Map(audit.blocked.map((b) => [b.queryId, b.reason]));
+  const blocked = new Map((audit.blocked ?? []).map((b) => [b.queryId, b.reason]));
   return input.queries.map((q) => {
     const f = findings.get(q.id) ?? null;
     const ad = input.ads.find((a) => a.id === q.adId) ?? null;
@@ -181,7 +181,7 @@ export function simulatePhrase(
   }));
   const negative: Negative = { text: phrase, matchType, scope: 'campaign', scopeId: input.business.id };
   const valid = phrase.trim().length > 0;
-  const result = simulateNegatives(rows, valid ? [negative] : [], audit.existing);
+  const result = simulateNegatives(rows, valid ? [negative] : [], audit.existing ?? []);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const collateral = result.affectedIds
     .map((id) => byId.get(id)!)
