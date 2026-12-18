@@ -722,12 +722,13 @@ describe.runIf(dbAvailable)('turn runner', () => {
     expect(user.content).toContain(ACCOUNT);
     expect(user.content).toContain(FROM);
     expect(user.content).toContain('2026-12-13');
-    // Tools are sent for both versions.
+    // v1 adds the precomputed get_waste_candidates tool; v0 keeps raw tools only.
     expect(captured[0]!.tools?.map((tool) => tool.name)).toEqual([
       'get_account_summary',
       'get_search_terms',
       'get_keyword_performance',
       'propose_change',
+      'get_waste_candidates',
     ]);
   });
 
