@@ -154,7 +154,7 @@ export function ReceiptDemo() {
 
         {canAnimate ? (
           <button type="button" className={s.replay} onClick={replay}>
-            Replay
+            <span aria-hidden="true">↻</span> Replay
           </button>
         ) : null}
       </div>
