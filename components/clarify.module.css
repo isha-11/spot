@@ -1,0 +1,11 @@
+.scope { margin-top:.6rem; padding:.7rem .85rem; border:2px solid var(--orange); border-left-width:6px; border-radius:8px; background:#fff3ea; }
+.scopeTitle { font-weight:700; margin:0 0 .35rem; }
+.scope p { margin:.3rem 0; font-size:.92rem; }
+.quote { font-style:italic; overflow-wrap:anywhere; }
+.choices { display:flex; flex-direction:column; align-items:stretch; gap:.5rem; margin-top:.6rem; }
+.choices button { text-align:left; margin-top:0; white-space:normal; }
+.saving { margin-top:.6rem; padding:.7rem .85rem; border:2px solid var(--forest); border-radius:8px; background:#e8f3ec; font-weight:600; }
+.saving p { margin:.25rem 0 0; font-weight:400; overflow-wrap:anywhere; }
+.spinner { display:inline-block; width:.9rem; height:.9rem; margin-right:.5rem; vertical-align:-.1rem; border:2px solid var(--forest); border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .spinner { animation:none; } }

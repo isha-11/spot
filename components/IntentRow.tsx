@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { clientPost } from './api';
+import { ClarifyAsk, type SubmitResult } from './ClarifyAsk';
 import { IntentSimulator } from './IntentSimulator';
 import { canDecide, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
 import s from './intent.module.css';
@@ -21,7 +22,6 @@ type Props = {
 export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, onNavigate }: Props) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
-  const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const idp = `r-${row.queryId}`;
@@ -39,21 +39,19 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
     onChanged();
   }
 
-  async function clarify() {
-    setBusy(true);
-    setError(null);
+  async function clarify(answer: string): Promise<SubmitResult> {
     const res = await clientPost<{ turnId: string }>('/api/audits', {
       accountId,
       clarification: { queryId: row.queryId, answer: answer.trim(), turnId },
     });
-    setBusy(false);
-    if (!res.ok) return setError(res.error);
-    if (res.data?.turnId) onNavigate(res.data.turnId);
-    else setError('No new review was returned.');
+    if (!res.ok) return { ok: false, error: res.error };
+    if (!res.data?.turnId) return { ok: false, error: 'No new review was returned.' };
+    onNavigate(res.data.turnId);
+    return { ok: true };
   }
 
   return (
-    <li className={s.row}>
+    <li className={s.row} id={idp}>
       <div className={s.rowHead}>
         <h4 className={s.query} id={`${idp}-t`}>“{row.text}”</h4>
         <p className={s.stats}>
@@ -78,16 +76,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
       ) : null}
 
       {row.decision === 'investigate' && row.question ? (
-        <div className={s.ask}>
-          <label htmlFor={`${idp}-a`} className={s.label}>{row.question}</label>
-          <p className={s.fine} id={`${idp}-ah`}>
-            Sending your answer starts a new review of these searches with your answer included. It does not change your ad account.
-          </p>
-          <textarea id={`${idp}-a`} aria-describedby={`${idp}-ah`} className={s.input} rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={readOnly || busy} />
-          <button type="button" className={s.btn} onClick={clarify} disabled={readOnly || busy || !answer.trim()}>
-            {busy ? 'Sending' : 'Answer and re-review'}
-          </button>
-        </div>
+        <ClarifyAsk idp={idp} question={row.question} facts={audit.input.business.facts} readOnly={readOnly} submit={clarify} />
       ) : null}
 
       {canDecide(row, readOnly) ? (
