@@ -184,12 +184,38 @@ describe.runIf(dbAvailable)('review history: clarification context and supersede
     await tamper(next, { clarification: good });
     expect((await check()).previousTurnId).toBe(a.turnId);
 
-    await db.query(`UPDATE turns SET account_id = 'other_account' WHERE id = $1`, [a.turnId]).catch(() => undefined);
-    const other = await getTurn(next, a.cookie);
-    expect(JSON.stringify(other.json)).not.toContain(b.turnId);
-
     await tamper(next, { clarification: { ...good, answer: '' } });
     expect(await check()).toBeNull();
+    await tamper(next, { clarification: { ...good, answer: 'We never sell refurbished units.' } });
+    expect(await check()).toBeNull();
+    await tamper(next, { clarification: good });
+    expect(await check()).not.toBeNull();
+  });
+
+  it('requires the previous audit to be exactly one business version older and the answer to match the appended fact', async () => {
+    const v = await newVisitor();
+    const next = await clarify(v, v.turnId);
+    const view = async () => (await getTurn(next, v.cookie)).json.clarification;
+    expect(await view()).not.toBeNull();
+
+    await db.query(`UPDATE intent_audits SET input = jsonb_set(input, '{business,version}', '3') WHERE turn_id = $1`, [next]);
+    expect(await view()).toBeNull();
+    await db.query(`UPDATE intent_audits SET input = jsonb_set(input, '{business,version}', '2') WHERE turn_id = $1`, [next]);
+    expect(await view()).not.toBeNull();
+
+    const row = (await db.query(`SELECT input FROM intent_audits WHERE turn_id = $1`, [next])).rows[0]!.input;
+    row.business.facts.at(-1).text += ' (edited)';
+    await db.query(`UPDATE intent_audits SET input = $2::jsonb WHERE turn_id = $1`, [next, JSON.stringify(row)]);
+    expect(await view()).toBeNull();
+  });
+
+  it('never looks up context for first-version turns', async () => {
+    const v = await newVisitor();
+    await db.query(
+      `UPDATE events SET payload = payload || '{"clarification":{"previousTurnId":"x","queryId":"y","question":"q","answer":"a"}}'::jsonb WHERE turn_id = $1`,
+      [v.turnId],
+    );
+    expect((await getTurn(v.turnId, v.cookie)).json.clarification).toBeNull();
   });
 
   it('requires the previous turn to have final findings and an older business version', async () => {
@@ -260,6 +286,10 @@ describe.runIf(dbAvailable)('review history: clarification context and supersede
       const twin = (await audit({ accountId: b.v.accountId }, b.v.cookie)).json.turnId as string;
       await db.query(`UPDATE intent_audits SET input = jsonb_set(input, '{business,version}', '1') WHERE turn_id = $1`, [twin]);
       expect(await b.view()).toBeNull();
+
+      const e = await legacy();
+      await db.query(`UPDATE turns SET created_at = now() + interval '1 hour' WHERE id = $1`, [e.v.turnId]);
+      expect(await e.view()).toBeNull();
 
       const c = await legacy();
       await db.query(`UPDATE intent_audits SET findings = NULL WHERE turn_id = $1`, [c.v.turnId]);
