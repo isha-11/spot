@@ -124,32 +124,35 @@ function canonicalQuestion(raw: string | undefined): string {
  * valid final investigate finding for that query with the same question.
  * Anything that does not check out yields null.
  */
-async function clarificationView(turn: Turn): Promise<ClarificationView | null> {
-  if (!turn.visitorId) return null;
+async function clarificationView(turn: Turn, current: IntentInput): Promise<ClarificationView | null> {
+  if (!turn.visitorId || current.business.version < 2) return null;
   const event = await query<{ clarification: unknown; absent: boolean }>(
     `SELECT payload->'clarification' AS clarification, NOT (payload ? 'clarification') AS absent FROM events
      WHERE turn_id = $1 AND type = 'audit.requested' ORDER BY seq LIMIT 1`,
     [turn.id],
   );
   if (!event.rows[0]) return null;
-  if (event.rows[0].absent) return legacyClarificationView(turn);
+  if (event.rows[0].absent) return current.business.version === 2 ? legacyClarificationView(turn, current) : null;
   const raw = event.rows[0].clarification;
   const parsed = StoredClarificationSchema.safeParse(raw);
   if (!parsed.success) return null;
   const stored: StoredClarification = parsed.data;
   if (stored.previousTurnId === turn.id) return null;
 
-  const previous = await query<{ findings: unknown; version: number | string | null; current: number | string | null }>(
-    `SELECT a.findings,
-            a.input->'business'->>'version' AS version,
-            (SELECT c.input->'business'->>'version' FROM intent_audits c WHERE c.turn_id = $4) AS current
+  const appended = current.business.facts.at(-1);
+  if (!appended || appended.text !== `${LEGACY_FACT_PREFIX}${stored.question}${LEGACY_FACT_INFIX}${stored.answer}`) {
+    return null;
+  }
+
+  const previous = await query<{ findings: unknown; version: string | null }>(
+    `SELECT a.findings, a.input->'business'->>'version' AS version
      FROM turns t JOIN intent_audits a ON a.turn_id = t.id
      WHERE t.id = $1 AND t.visitor_id = $2 AND t.account_id = $3`,
-    [stored.previousTurnId, turn.visitorId, turn.accountId, turn.id],
+    [stored.previousTurnId, turn.visitorId, turn.accountId],
   );
   const row = previous.rows[0];
   if (!row || row.findings === null) return null;
-  if (!(Number(row.version) < Number(row.current))) return null;
+  if (Number(row.version) !== current.business.version - 1) return null;
   const findings = z.array(FindingSchema).safeParse(row.findings);
   if (!findings.success) return null;
   const match = findings.data.find((f) => f.queryId === stored.queryId && f.decision === 'investigate');
@@ -165,42 +168,33 @@ const LEGACY_FACT_INFIX = '" with: ';
  * created before the structured record existed. Deliberately narrow: it only
  * answers when every link can be proven from stored data, and never guesses.
  */
-async function legacyClarificationView(turn: Turn): Promise<ClarificationView | null> {
+async function legacyClarificationView(turn: Turn, after: IntentInput): Promise<ClarificationView | null> {
   if (!turn.visitorId) return null;
   const owner = [turn.visitorId, turn.accountId];
-  const [versions, ownedOnes] = await Promise.all([
-    query<{ id: string; version: string | null; input: IntentInput | null }>(
-      `SELECT t.id, a.input->'business'->>'version' AS version,
-              CASE WHEN t.id = $3 THEN a.input ELSE NULL END AS input
-       FROM turns t JOIN intent_audits a ON a.turn_id = t.id
-       WHERE t.visitor_id = $1 AND t.account_id = $2
-         AND a.input->'business'->>'version' IN ('1', '2')`,
-      [...owner, turn.id],
-    ),
-    query<{ id: string; model: string | null; input: IntentInput; findings: unknown }>(
-      `SELECT t.id, t.model, a.input, a.findings
-       FROM turns t JOIN intent_audits a ON a.turn_id = t.id
-       WHERE t.visitor_id = $1 AND t.account_id = $2 AND a.input->'business'->>'version' = '1'`,
-      owner,
-    ),
-  ]);
-  const current = versions.rows.find((r) => r.id === turn.id);
-  if (!current || current.version !== '2' || !current.input) return null;
+  const candidates = await query<{ id: string; model: string | null; input: IntentInput; findings: unknown; before: boolean }>(
+    `SELECT t.id, t.model, a.input, a.findings,
+            (t.created_at, t.id) < (SELECT t2.created_at, t2.id FROM turns t2 WHERE t2.id = $3) AS before
+     FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+     WHERE t.visitor_id = $1 AND t.account_id = $2 AND a.input->'business'->>'version' = '1'
+     LIMIT 2`,
+    [...owner, turn.id],
+  );
+  if (candidates.rows.length !== 1) return null;
+  const prev = candidates.rows[0]!;
+  if (!prev.before || prev.model !== SHOWCASE_MODEL || prev.findings === null) return null;
   const earlier = await query<{ id: string }>(
     `SELECT t.id FROM turns t JOIN intent_audits a ON a.turn_id = t.id
      WHERE t.visitor_id = $1 AND t.account_id = $2 AND a.input->'business'->>'version' = '2'
        AND t.id <> $3
-       AND (t.created_at, t.id) < (SELECT t2.created_at, t2.id FROM turns t2 WHERE t2.id = $3)`,
+       AND (t.created_at, t.id) < (SELECT t2.created_at, t2.id FROM turns t2 WHERE t2.id = $3)
+     LIMIT 1`,
     [...owner, turn.id],
   );
-  if (earlier.rows.length > 0 || ownedOnes.rows.length !== 1) return null;
-  const prev = ownedOnes.rows[0]!;
-  if (prev.model !== SHOWCASE_MODEL || prev.findings === null) return null;
+  if (earlier.rows.length > 0) return null;
   const findings = z.array(FindingSchema).safeParse(prev.findings);
   if (!findings.success) return null;
 
   const before = prev.input;
-  const after = current.input;
   const added = after.business.facts.slice(before.business.facts.length);
   if (added.length !== 1 || after.business.facts.length !== before.business.facts.length + 1) return null;
   const sameFacts = before.business.facts.every((f, i) => JSON.stringify(f) === JSON.stringify(after.business.facts[i]));
@@ -244,7 +238,7 @@ export async function turnPayload(access: TurnAccess): Promise<TurnPayload> {
   ]);
   const payload: TurnPayload = { turn: access.turn, proposals, decisions, ledger, readOnly: access.readOnly, audit };
   if (access.readOnly) return payload;
-  payload.clarification = await clarificationView(access.turn);
+  payload.clarification = audit ? await clarificationView(access.turn, audit.input) : null;
   const latest = audit ? await supersedingTurnId(access.turn, audit.input.business.version) : null;
   payload.latestReviewId = latest;
   if (latest) payload.readOnly = true;
