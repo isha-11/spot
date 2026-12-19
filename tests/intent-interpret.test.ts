@@ -160,6 +160,15 @@ describe('interpret', () => {
       expect(spot).toMatch(/Make reason specific/);
     });
 
+    it('guides short actionable reasons and separates incompatible demand from unsupported segments', async () => {
+      const { spot } = await systems();
+      expect(spot).toMatch(/short and actionable/);
+      expect(spot).toMatch(/concrete fix/);
+      expect(spot).toMatch(/do not require the page to name the segment/);
+      expect(spot).toMatch(/lack of leads alone/);
+      expect(spot).toMatch(/fundamentally different task/);
+    });
+
     it('does not hardcode benchmark ids, names or numbers in the spot prompt', async () => {
       const { spot } = await systems();
       for (const word of ['c001', 'c002', 'Ledgerly', 'Northpeak', 'CoolBreeze', 'Relaybase', 'restaurant', 'tablet', 'laptop', 'sleeve']) {
