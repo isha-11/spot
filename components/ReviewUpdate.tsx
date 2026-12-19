@@ -76,23 +76,26 @@ export function ReviewUpdate(p: Props) {
   const { phase, clarification: c } = p;
   const pending = phase === 'loading' || phase === 'queued' || phase === 'running';
   const search = p.searchText ?? c?.queryId ?? null;
+  const done = phase === 'completed' && !!p.change;
 
   return (
-    <section ref={ref} tabIndex={-1} className={u.panel} aria-labelledby="ru-h" data-phase={phase}>
-      <p className={u.eyebrow}>{pending ? 'Updating' : phase === 'completed' ? 'What changed' : 'Review'}</p>
-      <h2 id="ru-h" className={u.title}>
-        {phase === 'failed'
-          ? 'The new review did not finish'
-          : phase === 'error'
-            ? 'Could not open the new review'
-            : pending
-              ? p.answered ? 'Re-reviewing with your answer' : 'Starting a new review'
-              : 'What changed after your answer'}
-      </h2>
+    <section ref={ref} tabIndex={-1} className={done ? `${u.panel} ${u.strip}` : u.panel} aria-labelledby="ru-h" data-phase={phase}>
+      {done ? (
+        <h2 id="ru-h" className={u.stripTitle}>What changed</h2>
+      ) : (
+        <>
+          <p className={u.eyebrow}>{pending ? 'Updating' : 'Review'}</p>
+          <h2 id="ru-h" className={u.title}>
+            {phase === 'failed'
+              ? 'The new review did not finish'
+              : phase === 'error'
+                ? 'Could not open the new review'
+                : p.answered ? 'Re-reviewing with your answer' : 'Starting a new review'}
+          </h2>
+        </>
+      )}
 
-      {c && phase === 'completed' && p.change ? (
-        search ? <p className={u.searchLine}>Search: <b>“{search}”</b></p> : null
-      ) : c ? (
+      {done ? null : c ? (
         <blockquote className={u.answer}>
           {search ? <p className={u.meta}>Search: <b>“{search}”</b></p> : null}
           <p className={u.meta}>Spot asked: {c.question}</p>
@@ -154,7 +157,7 @@ export function ReviewUpdate(p: Props) {
         </div>
       ) : null}
 
-      {phase === 'completed' && p.change ? <Outcome {...p} change={p.change} /> : null}
+      {phase === 'completed' && p.change ? <Outcome {...p} change={p.change} search={search} /> : null}
     </section>
   );
 }
@@ -168,7 +171,7 @@ function summaryLine(change: ReviewChange, search: string | null): string {
     : `The review finished. The recommendation ${what} stayed ${t.toLabel}.`;
 }
 
-function Outcome(p: Props & { change: ReviewChange }) {
+function Outcome(p: Props & { change: ReviewChange; search: string | null }) {
   const { change, clarification: c } = p;
   const t = change.target;
   const jump = (id: string, text: string) =>
@@ -176,10 +179,18 @@ function Outcome(p: Props & { change: ReviewChange }) {
       <button type="button" className={u.jump} onClick={() => p.onJump(id)}>{text}</button>
     ) : null;
 
+  const needsApproval = !!t && !t.alreadyBlocked && t.to === 'exclude' && t.proposalState === 'awaiting_approval';
+  const counts = [
+    `${change.changeCount} changed`,
+    `${change.unchanged} unchanged`,
+    ...(change.removed > 0 ? [`${change.removed} removed`] : []),
+  ].join(', ');
+
   return (
     <div className={u.outcome}>
+      {p.search ? <p className={u.searchLine}>Search: <b>“{p.search}”</b></p> : null}
       {t ? (
-        <div className={u.target}>
+        <>
           <p className={u.verdict}>
             {t.changed ? (
               <>
@@ -191,6 +202,7 @@ function Outcome(p: Props & { change: ReviewChange }) {
             ) : (
               <>Still <span className={u.to}>{t.toLabel}</span></>
             )}
+            {needsApproval ? <span className={u.approval}>Approval required</span> : null}
           </p>
           {t.alreadyBlocked ? (
             <p className={u.held}>{ALREADY_BLOCKED_NOTE}</p>
@@ -200,22 +212,21 @@ function Outcome(p: Props & { change: ReviewChange }) {
           {!t.alreadyBlocked && t.to === 'investigate' && t.question ? (
             <p className={u.reason}><span className={u.label}>New question</span> {t.question}</p>
           ) : null}
-          <p className={u.next}><b>Next:</b> {t.alreadyBlocked ? 'Nothing to do. No new block is needed.' : nextActionFor(t.to as Decision | null, p.readOnly, t.proposalState)}</p>
-          <div className={u.targetLinks}>
-            {jump(t.queryId, 'Go to this search')}
-            {c ? <Link className={u.link} href={`/t/${encodeURIComponent(c.previousTurnId)}`}>View the previous review</Link> : null}
-          </div>
-        </div>
+          {jump(t.queryId, 'Go to this search')}
+        </>
       ) : (
         <p className={u.lead}>The search you answered about is not part of this review.</p>
       )}
 
       <details className={u.rest}>
         <summary className={u.summary}>
-          Details{change.others.length > 0 ? `: ${change.others.length} other ${change.others.length === 1 ? 'recommendation differs' : 'recommendations differ'}` : ''}
+          <span>Details and history</span>
+          <span className={u.counts}>{counts}</span>
+          <span className={u.chev} aria-hidden="true" />
         </summary>
         {t ? (
           <>
+            <p className={u.next}><b>Next:</b> {t.alreadyBlocked ? 'Nothing to do. No new block is needed.' : nextActionFor(t.to as Decision | null, p.readOnly, t.proposalState)}</p>
             <p className={u.lead}>
               {t.changed ? 'The recommendation changed in this review.' : 'The recommendation stayed the same in this review.'}
             </p>
@@ -227,6 +238,9 @@ function Outcome(p: Props & { change: ReviewChange }) {
             <p className={u.meta}>Spot asked: {c.question}</p>
             <p className={u.said}>You answered: {c.answer}</p>
           </blockquote>
+        ) : null}
+        {c ? (
+          <Link className={u.link} href={`/t/${encodeURIComponent(c.previousTurnId)}`}>View the previous review</Link>
         ) : null}
         {change.others.length > 0 ? (
           <>
