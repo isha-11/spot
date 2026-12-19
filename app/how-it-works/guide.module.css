@@ -350,16 +350,13 @@
     border-bottom: 1px solid var(--ink);
   }
   .tocList {
-    display: flex;
-    gap: 1.25rem;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 0 1.25rem;
   }
   .tocList li {
-    border-bottom: none;
-    flex: 0 0 auto;
-  }
-  .tocList a {
-    white-space: nowrap;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
   }
   .pair {
     grid-template-columns: minmax(0, 1fr);
