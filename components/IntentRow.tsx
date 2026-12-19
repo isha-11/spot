@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { clientPost } from './api';
+import { clientPost, STATIC_DEMO } from './api';
 import { ClarifyAsk, type SubmitResult } from './ClarifyAsk';
 import { IntentSimulator } from './IntentSimulator';
 import { canDecide, isAlreadyBlocked, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
@@ -72,6 +72,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
         <p className={`${s.pill} ${s[`tone_${outcome.tone}`]}`} role="status">
           {outcome.label}
           {outcome.detail ? <span className={s.pillDetail}> · {outcome.detail}</span> : null}
+          {STATIC_DEMO ? <span className={s.pillDetail}> · Simulated, no account changed.</span> : null}
         </p>
       ) : null}
       {row.decisionRecord ? (
@@ -115,7 +116,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
           ) : null}
           {row.ad ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? ` — ${row.ad.description}` : ''}</p> : null}
           {row.page ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? ` — ${row.page.body}` : ''}</p> : null}
-          {canDecide(row, readOnly) ? (
+          {canDecide(row, readOnly) && !STATIC_DEMO ? (
             <>
               <label htmlFor={`${idp}-n`} className={s.label}>Note for your decision (optional)</label>
               <input id={`${idp}-n`} className={s.input} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
