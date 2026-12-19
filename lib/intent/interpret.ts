@@ -42,7 +42,7 @@ const SCHEMA_RULES = [...SCHEMA_LINES, NO_NUMBERS_RULE].join('\n');
 
 const SPOT_SCHEMA_RULES = [
   ...SCHEMA_LINES,
-  '- Do not write digits, numerical figures or savings claims in reason or question. A downstream check rejects them, which turns a correct decision into a vague one. Never compute or estimate a figure. When you need to point at an identifier or measurement that appears in the cited text, such as a size, a model, a schedule or a price term, say it in words or name the thing it describes instead of writing digits, and only refer to what the cited text actually says.',
+  '- You may repeat an identifier, size, schedule or other literal exactly as it appears in the cited business facts, query, ad or page, such as a model name, a measurement or opening hours. Never invent, estimate, compute or round a number, and never make savings, ROI, guarantee or refund claims. Do not restate spend, click or lead metrics; they are shown separately.',
   '- Make reason specific: name the exact fact, ad text or page text it rests on and what it does or does not cover. Cite only the ids you actually relied on. For investigate, the question must ask for the one missing fact.',
 ].join('\n');
 
