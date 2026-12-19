@@ -651,3 +651,68 @@
     min-width: 7rem;
   }
 }
+
+.examples {
+  margin: 0.6rem 0 1rem;
+}
+
+.exampleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0.9rem;
+}
+
+.example {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  min-width: 0;
+}
+
+.example h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+.exampleQuery {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.half {
+  border-top: 1px dotted var(--rule);
+  padding: 0.55rem 0;
+}
+
+.half:last-child {
+  padding-bottom: 0;
+}
+
+.halfChange {
+  margin: 0 0 0.3rem;
+  font-size: 0.92rem;
+}
+
+.halfLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.7rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
+
+.observedRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+}
+
+.observedItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

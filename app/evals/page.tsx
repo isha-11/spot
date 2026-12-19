@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatMs, formatPct, formatUsd } from '../../components/format';
-import type { IntentReport, ReportCase } from '../../eval/intent/cli';
+import type { IntentReport, ReportCase, ReportQuery } from '../../eval/intent/cli';
 import { SUPPORTS, summarizeReportChanges, type InterventionSummary, type Support, type SystemSummary, type ViewSummary } from '../../eval/intent/score';
 import styles from './evals.module.css';
 
@@ -258,6 +258,99 @@ function ContextPairs({ cases, rows }: { cases: ReportCase[]; rows: Row[] }) {
           </ul>
         </section>
       ))}
+    </div>
+  );
+}
+
+type Decision = ReportQuery['expected'];
+type ExampleHalf = { caseId: string; change: string; expected: string };
+type Example = { title: string; queryText: string; halves: [ExampleHalf, ExampleHalf] };
+
+const EXAMPLES: Example[] = [
+  {
+    title: 'Northpeak Bags: laptop sleeves',
+    queryText: '13 inch laptop sleeve',
+    halves: [
+      { caseId: 'c008', change: 'Northpeak sells 13 and 15 inch laptop sleeves.', expected: 'Keep the search; it matches a product they sell.' },
+      { caseId: 'c011', change: 'The laptop line was discontinued; tablet sleeves top out at 11 inches.', expected: 'Exclude the search; there is nothing to sell for it.' },
+    ],
+  },
+  {
+    title: 'CoolBreeze HVAC: urgent AC repair',
+    queryText: 'emergency ac repair tonight',
+    halves: [
+      { caseId: 'c001', change: 'The ad says “24/7 Emergency AC Repair” and sends visitors to the repair page.', expected: 'Keep the search; ad and page match the need.' },
+      { caseId: 'c016', change: 'The ad is generic and sends the same visitors to the AC replacement financing page.', expected: 'Flag a mismatch; the destination does not fit an urgent repair.' },
+    ],
+  },
+];
+
+function tally(runs: Array<Decision | null>): Array<[Decision | null, number]> {
+  const counts = new Map<Decision | null, number>();
+  for (const r of runs) counts.set(r, (counts.get(r) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function Observed({ runs, label }: { runs: Array<Decision | null>; label: string }) {
+  return (
+    <span className={styles.observedRow}>
+      <span className={styles.muted}>{label}</span>
+      {tally(runs).map(([d, n]) => (
+        <span key={String(d)} className={styles.observedItem}>
+          <Chip d={d} /> <span className={styles.muted}>×{n}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function PairedExamples({ cases, file, report }: { cases: ReportCase[]; file: string; report: IntentReport }) {
+  const system = 'spot';
+  const resolved = EXAMPLES.flatMap((ex) => {
+    const halves = ex.halves.map((h) => {
+      const q = cases.find((c) => c.id === h.caseId)?.queries.find((x) => x.text === ex.queryText);
+      return q ? { ...h, q } : null;
+    });
+    return halves[0] && halves[1] ? [{ ex, halves: [halves[0], halves[1]] }] : [];
+  });
+  if (resolved.length === 0) return null;
+  return (
+    <div className={styles.examples}>
+      <div className={styles.exampleGrid}>
+        {resolved.map(({ ex, halves }) => (
+          <section key={ex.title} className={styles.example} aria-label={ex.title}>
+            <h3>{ex.title}</h3>
+            <p className={styles.exampleQuery}>
+              Same search in both halves: <code>{ex.queryText}</code>
+            </p>
+            {halves.map((h) => {
+              const runs = h.q.predictions[system] ?? [];
+              const differs = runs.some((r) => r.raw !== r.final);
+              return (
+                <div key={h.caseId} className={styles.half}>
+                  <p className={styles.halfChange}><strong>{h.caseId}</strong> · {h.change}</p>
+                  <p className={styles.halfLine}>
+                    <span className={styles.muted}>Expected</span> <Chip d={h.q.expected} />
+                    <span className={styles.muted}>{h.expected}</span>
+                  </p>
+                  {runs.length > 0 ? (
+                    <p className={styles.halfLine}>
+                      <Observed runs={runs.map((r) => r.final)} label={`${disp(system)} observed`} />
+                      {differs ? <Observed runs={runs.map((r) => r.raw)} label="model before guard" /> : null}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+      <p className={styles.small}>
+        Expected actions are written in advance. Observed decisions are read from the saved report <code>{file}</code>
+        {report.live ? ` (${report.model}, ${plural(report.runs, 'run')} per case)` : ''}, not generated here.
+        These are saved benchmark cases, not a live demo.
+        Two demo stories adapt these pairs; the Northwind story is a standalone tutorial. <Link href="/stories">Explore demo stories</Link>.
+      </p>
     </div>
   );
 }
@@ -761,6 +854,7 @@ export default function EvalsPage() {
           A system that answers both halves the same way is ignoring the difference, so “both right” is a stricter test than single cases.
           {pairCount > 0 ? ` This report has ${plural(pairCount, 'pair')}.` : ''}
         </p>
+        <PairedExamples cases={cases} file={file} report={report} />
         <Disclosure title="Pair-by-pair results" hint={pairCount > 0 ? plural(pairCount, 'pair') : undefined}>
           <ContextPairs cases={cases} rows={rows} />
         </Disclosure>
