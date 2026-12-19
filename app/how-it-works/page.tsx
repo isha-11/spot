@@ -1,3 +1,4 @@
+import { STATIC_DEMO } from '../../components/api';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -242,8 +243,17 @@ export default function HowItWorksPage() {
                 leads, so Spot proposes the exact search, not the word. A lead count above zero means you would have blocked
                 people who became leads. Zero only means none did in this data.
               </li>
-              <li>Press “Approve block” or “Reject”. A note box sits in the evidence panel. Rejecting changes nothing.</li>
-              <li>Under Ask the owner, answer the refurbished question and press “Answer and re-review”.</li>
+              {STATIC_DEMO ? (
+                <>
+                  <li>Press “Approve block” or “Reject”. Both are simulated in this browser only. Rejecting changes nothing.</li>
+                  <li>Under Ask the owner, choose Yes or No for the refurbished question. This opens the next prepared review.</li>
+                </>
+              ) : (
+                <>
+                  <li>Press “Approve block” or “Reject”. A note box sits in the evidence panel. Rejecting changes nothing.</li>
+                  <li>Under Ask the owner, answer the refurbished question and press “Answer and re-review”.</li>
+                </>
+              )}
             </ol>
             <details className={s.more}>
               <summary>What approving does</summary>
@@ -256,11 +266,23 @@ export default function HowItWorksPage() {
                   Just before writing, Spot rechecks that this block is still safe: still no leads, not already blocked, same
                   inputs as the review. If not, it is marked stale and nothing is written. Other approvals do not affect it.
                 </li>
-                <li>Spot then reads the account back. Only “Confirmed” means the change is there.</li>
-                <li>
-                  Your answer (up to 500 characters) becomes a new business fact and starts a fresh review. That review calls a
-                  model, so the public demo may cap it.
-                </li>
+                {STATIC_DEMO ? (
+                  <>
+                    <li>In this walkthrough, the read-back and any “Confirmed” label are simulated in this browser only. No ad account exists and nothing was written.</li>
+                    <li>
+                      Your Yes or No choice opens the next prepared review. No model is called and nothing is sent anywhere.
+                      “Reset story” returns the story to its start.
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>Spot then reads the account back. Only “Confirmed” means the change is there.</li>
+                    <li>
+                      Your answer (up to 500 characters) becomes a new business fact and starts a fresh review. That review calls a
+                      model, so the public demo may cap it.
+                    </li>
+                  </>
+                )}
               </ul>
             </details>
           </Section>
@@ -324,7 +346,11 @@ export default function HowItWorksPage() {
               <ul className={s.list}>
                 <li>Checks confirm structure, such as ids, citations and grounded numbers. They cannot prove a reason is wise.</li>
                 <li>Block previews approximate Google Ads matching rules, not Google’s own behaviour.</li>
-                <li>The ad account is a mock held in memory, so sandboxes can disappear. There is no sign-in, only a cookie.</li>
+                {STATIC_DEMO ? (
+                  <li>This walkthrough is prepared data running in your browser. There is no sign-in and no server. Choices are simulated here and are not shared.</li>
+                ) : (
+                  <li>The ad account is a mock held in memory, so sandboxes can disappear. There is no sign-in, only a cookie.</li>
+                )}
               </ul>
             </details>
           </Section>

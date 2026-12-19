@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
-import { clientGet, clientPost } from './api';
+import { clientGet, clientPost, STATIC_DEMO } from './api';
 import { IntentRow } from './IntentRow';
 import { buildRows, canDecide, groupRows, isAlreadyBlocked, usd, type IntentAudit } from './intent-view';
 import { StorySwitcher } from './StorySwitcher';
@@ -106,6 +106,25 @@ export function TurnView({ turnId }: { turnId: string }) {
     else setActionError('No new review was returned.');
   }
 
+  function resetStory() {
+    if (!data || starting) return;
+    if (!window.confirm('Reset this story to its starting point? Your simulated decisions and answers in this browser will be cleared.')) return;
+    setActionError(null);
+    void (async () => {
+      setStarting(true);
+      try {
+        const { resetPagesStory } = await import('./pages-sandbox');
+        const id = resetPagesStory(data.turn.accountId);
+        if (id === turnId) window.location.reload();
+        else router.push(`/t/${encodeURIComponent(id)}`);
+      } catch (e) {
+        setActionError(e instanceof Error ? e.message : 'Could not reset the story.');
+      } finally {
+        setStarting(false);
+      }
+    })();
+  }
+
   function goTo(id: string, answered: boolean) {
     setNavTo(id);
     setNavAnswered(answered);
@@ -191,7 +210,11 @@ export function TurnView({ turnId }: { turnId: string }) {
       <header className={s.hero}>
         <h1 className={s.title}>{name && !navigating ? `Search review: ${name}` : 'Search review'}</h1>
         {hasFindings && !outdated ? <p className={s.lede}>Each search below has a recommended next move.</p> : null}
-        <p className={s.demo}>Demo: made-up business and numbers. No real spend.</p>
+        <p className={s.demo}>
+          {STATIC_DEMO
+            ? 'Prepared interactive walkthrough: made-up business and numbers. Your decisions and confirmations are simulated in this browser only. No live model calls, and nothing here reviews your own answers.'
+            : 'Demo: made-up business and numbers. No real spend.'}
+        </p>
         {outdated ? (
           <p className={s.readonly} role="status">
             This is an earlier review. The business information has changed.{' '}
@@ -320,9 +343,15 @@ export function TurnView({ turnId }: { turnId: string }) {
 
       {turn && !navigating && !outdated && !(failed && clarification) ? (
         <footer className={s.foot}>
-          <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting || !!working}>
-            {starting ? 'Starting' : 'Review again'}
-          </button>
+          {STATIC_DEMO ? (
+            <button type="button" className={s.btn} onClick={resetStory} disabled={starting}>
+              {starting ? 'Resetting' : 'Reset story'}
+            </button>
+          ) : (
+            <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting || !!working}>
+              {starting ? 'Starting' : 'Review again'}
+            </button>
+          )}
           {actionError ? <p className={s.error} role="alert">{actionError}</p> : null}
         </footer>
       ) : null}
