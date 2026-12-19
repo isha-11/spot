@@ -269,9 +269,21 @@ describe('discontinued statements are not affirmations', () => {
     'Espresso grinders will be discontinued soon.',
     'Espresso grinders were discontinued and relaunched.',
     'Shop espresso grinders today.',
+    'Espresso grinders are not discontinued.',
+    'We have never discontinued espresso grinders.',
+    'Old kettles were discontinued and espresso grinders are available.',
+    'Old kettles were discontinued, but we sell espresso grinders.',
   ])('still contradicts: %s', (body) => {
     const b = withPage(body);
     expect(exclusionIssue(b.input, b.f())).toMatch(/affirm/);
+  });
+  it('does not contradict when the discontinued clause and the non-affirming fact are about different things', () => {
+    const b = withPage('Old kettles were discontinued and replacement filters are available.');
+    expect(exclusionIssue(b.input, b.f())).toBeNull();
+  });
+  it('a discontinued sentence in a fact that also negates the query does not self-contradict', () => {
+    const b = build(['Does not sell espresso grinders since we discontinued them.'], 'espresso grinders');
+    expect(exclusionSupport(b.input, b.f()).kind).not.toBe('contradiction');
   });
   it('applies to a discontinued fact, and positive facts elsewhere still count', () => {
     const b = build(['Does not sell espresso grinders.', 'Espresso grinders were discontinued.'], 'espresso grinders');
