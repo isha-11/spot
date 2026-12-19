@@ -1,11 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
 import { IntentRow } from './IntentRow';
 import { buildRows, canDecide, groupRows, usd, type IntentAudit } from './intent-view';
+import { ReviewUpdate, type UpdatePhase } from './ReviewUpdate';
+import { compareReviews, isAlreadyBlocked, latestOwnerFact, type Clarification } from './review-change';
 import { useTurnRefresh } from './useTurnRefresh';
 import s from './intent.module.css';
 
@@ -16,6 +19,8 @@ export type TurnPayload = {
   ledger: LedgerEntry[];
   audit?: IntentAudit | null;
   readOnly?: boolean;
+  clarification?: Clarification | null;
+  latestReviewId?: string | null;
 };
 
 export function TurnView({ turnId }: { turnId: string }) {
@@ -26,6 +31,11 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
+  const [navTo, setNavTo] = useState<string | null>(null);
+  const [focusToken, setFocusToken] = useState(0);
+  const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const filtersRef = useRef<HTMLElement>(null);
 
   const current = useRef(turnId);
   current.current = turnId;
@@ -51,9 +61,15 @@ export function TurnView({ turnId }: { turnId: string }) {
     setData(null);
     setError(null);
     setActionError(null);
+    setRetryError(null);
+    setFilter('all');
+    setJump(null);
     setLoading(true);
     void refetch();
   }, [refetch]);
+  useEffect(() => {
+    setNavTo((prev) => (prev === turnId ? prev : null));
+  }, [turnId]);
   useTurnRefresh(turnId, () => void refetch());
 
   const readOnly = data ? data.readOnly !== false : true;
@@ -67,7 +83,7 @@ export function TurnView({ turnId }: { turnId: string }) {
     [data, audit],
   );
   const waiting = rows.filter((r) => canDecide(r, readOnly)).length;
-  const questions = rows.filter((r) => r.decision === 'investigate' && r.question).length;
+  const questions = rows.filter((r) => r.decision === 'investigate' && r.question && !isAlreadyBlocked(r.blockedReason)).length;
   const totals = useMemo(() => {
     const q = audit?.input.queries ?? [];
     return {
@@ -84,17 +100,69 @@ export function TurnView({ turnId }: { turnId: string }) {
     const res = await clientPost<{ turnId: string }>('/api/audits', { accountId: data.turn.accountId });
     setStarting(false);
     if (!res.ok) return setActionError(res.error);
-    if (res.data?.turnId) router.push(`/t/${res.data.turnId}`);
+    if (res.data?.turnId) goTo(res.data.turnId);
     else setActionError('No new review was returned.');
   }
 
-  const turn = data?.turn;
-  const working = turn && (turn.status === 'queued' || turn.status === 'running');
+  function goTo(id: string) {
+    setNavTo(id);
+    setFilter('all');
+    setJump(null);
+    setFocusToken((n) => n + 1);
+    router.push(`/t/${id}`);
+  }
 
-  const business = audit?.input.business;
+  async function retryReview() {
+    if (!data) return;
+    setStarting(true);
+    setRetryError(null);
+    const res = await clientPost<{ turnId: string }>('/api/audits', { accountId: data.turn.accountId });
+    setStarting(false);
+    if (!res.ok) return setRetryError(res.error);
+    if (res.data?.turnId) goTo(res.data.turnId);
+    else setRetryError('No new review was returned.');
+  }
+
+  useEffect(() => {
+    if (!jump) return;
+    const el = document.getElementById(`r-${jump.id}`);
+    if (!el) return;
+    const nav = filtersRef.current;
+    const sticky = nav && getComputedStyle(nav).position === 'sticky' ? nav.getBoundingClientRect().height : 0;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - sticky - 12), behavior: reduce ? 'auto' : 'smooth' });
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+  }, [jump]);
+
+  const turn = data && data.turn.id === turnId ? data.turn : undefined;
+  const navigating = navTo !== null && (navTo === turnId ? !turn : true);
+  const working = !navigating && turn && (turn.status === 'queued' || turn.status === 'running');
+  const clarification = !navigating ? data?.clarification ?? null : null;
+  const latestId = !navigating ? data?.latestReviewId ?? null : null;
+  const outdated = !!latestId && data?.readOnly !== false;
+  const settled = !!turn && !navigating && !working && turn.status !== 'failed';
+  const hasFindings = settled && !!audit?.findings;
+  const fromNav = navTo === turnId;
+  const showUpdate = navigating || (fromNav && !turn && !!error) || (!!clarification && !!turn);
+  const phase: UpdatePhase = navigating
+    ? !turn && error && navTo === turnId ? 'error' : 'loading'
+    : turn?.status === 'queued' ? 'queued'
+    : turn?.status === 'running' ? 'running'
+    : turn?.status === 'failed' ? 'failed'
+    : 'completed';
+  const change = useMemo(
+    () => (clarification && hasFindings ? compareReviews(clarification, rows) : null),
+    [clarification, hasFindings, rows],
+  );
+  const ownerFact = !clarification && !navigating && audit && audit.input.business.version > 1 ? latestOwnerFact(audit.input.business.facts) : null;
+
+  const business = !navigating ? audit?.input.business : undefined;
   const name = business?.name ?? turn?.accountId ?? null;
   const failed = turn?.status === 'failed';
-  const nextStep = working
+  const nextStep = outdated
+    ? 'Open the latest review to continue. Nothing here can be approved.'
+    : working
     ? 'Spot is still reviewing. This page updates by itself.'
     : failed
       ? 'This review failed. You can start another below.'
@@ -112,34 +180,73 @@ export function TurnView({ turnId }: { turnId: string }) {
     if (filter !== 'all' && !groups.some((g) => g.decision === filter)) setFilter('all');
   }, [filter, groups]);
 
+  const rowIds = useMemo(() => new Set(rows.map((r) => r.queryId)), [rows]);
+  const searchText = clarification ? rows.find((r) => r.queryId === clarification.queryId)?.text ?? null : null;
+
   return (
     <div className={s.paper}>
       <header className={s.hero}>
         <p className={s.eyebrow}>Search review</p>
-        <h1 className={s.title}>{name ? `Review ${name}’s searches` : 'Review searches'}</h1>
-        {audit?.findings && !working ? (
-          <p className={s.lede}>Each search below has a recommended next move.</p>
-        ) : null}
+        <h1 className={s.title}>{name && !navigating ? `Review ${name}’s searches` : 'Review searches'}</h1>
+        {hasFindings && !outdated ? <p className={s.lede}>Each search below has a recommended next move.</p> : null}
         <p className={s.demo}>Demo: made-up business and numbers. No real spend.</p>
-        {readOnly ? <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p> : null}
+        {outdated ? (
+          <p className={s.readonly} role="status">
+            This is an earlier review. The business information has changed.{' '}
+            <Link className={s.inlineLink} href={`/t/${encodeURIComponent(latestId!)}`}>View latest review</Link>
+          </p>
+        ) : readOnly && !navigating ? (
+          <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p>
+        ) : null}
       </header>
 
-      {loading ? <p className={s.fine} role="status">Loading review…</p> : null}
-      {error && !data ? <p className={s.error} role="alert">Could not load this review: {error}</p> : null}
-      {error && data ? <p className={s.fine}>Last refresh failed: {error}</p> : null}
+      {showUpdate ? (
+        <ReviewUpdate
+          phase={phase}
+          clarification={clarification}
+          searchText={searchText}
+          change={change}
+          readOnly={readOnly}
+          error={error}
+          focusToken={fromNav || navigating ? focusToken : 0}
+          retrying={starting}
+          retryError={retryError}
+          canJump={(id) => rowIds.has(id) && settled}
+          onJump={(id) => {
+            setFilter('all');
+            setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }));
+          }}
+          onRetry={() => void retryReview()}
+          onRecheck={() => {
+            setLoading(true);
+            void refetch();
+          }}
+        />
+      ) : null}
 
-      {working ? <p className={s.working} role="status">Spot is still reading your searches. This page updates by itself.</p> : null}
-      {turn?.status === 'failed' ? <p className={s.error} role="alert">This review failed. You can start another.</p> : null}
-      {turn && !working && turn.status !== 'failed' && !audit ? (
+      {loading && !navigating ? <p className={s.fine} role="status">Loading review…</p> : null}
+      {error && !data && !showUpdate ? <p className={s.error} role="alert">Could not load this review: {error}</p> : null}
+      {error && data && !navigating ? <p className={s.fine}>Last refresh failed: {error}</p> : null}
+
+      {working && !clarification ? <p className={s.working} role="status">Spot is still reading your searches. This page updates by itself.</p> : null}
+      {turn?.status === 'failed' && !clarification && !navigating ? <p className={s.error} role="alert">This review failed. You can start another.</p> : null}
+      {turn && settled && !audit ? (
         <p className={s.fine}>No search review is attached to this turn.</p>
       ) : null}
-      {audit && !audit.findings && !working ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
+      {audit && !audit.findings && settled ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
 
-      {audit && business ? (
+      {settled && audit && business ? (
         <section className={s.context} aria-labelledby="ctx-h">
           <div>
             <h2 className={s.ctxTitle} id="ctx-h">About {business.name}</h2>
             <p className={s.ctxLine}>{business.facts[0]?.text ?? 'No business facts were provided.'}</p>
+            {ownerFact ? (
+              <div className={s.ownerFact}>
+                <p className={s.ownerLabel}>Latest saved answer from the owner</p>
+                {ownerFact.question ? <p className={s.fine}>Question: {ownerFact.question}</p> : null}
+                <p className={s.ownerAnswer}>{ownerFact.answer}</p>
+              </div>
+            ) : null}
             <details className={s.details}>
               <summary>View business details</summary>
               {business.facts.length > 1 ? (
@@ -153,6 +260,7 @@ export function TurnView({ turnId }: { turnId: string }) {
           <div className={s.next}>
             <h2 className={s.ctxTitle}>Your next step</h2>
             <p className={s.nextText}>{nextStep}</p>
+            {outdated ? <Link className={s.inlineLink} href={`/t/${encodeURIComponent(latestId!)}`}>View latest review</Link> : null}
             <dl className={s.totals}>
               <div><dt>Searches</dt><dd>{totals.count}</dd></div>
               <div><dt>Spent so far</dt><dd>{usd(totals.cost)}</dd></div>
@@ -162,8 +270,8 @@ export function TurnView({ turnId }: { turnId: string }) {
         </section>
       ) : null}
 
-      {groups.length > 0 ? (
-        <nav className={s.filters} aria-label="Filter searches by recommendation">
+      {hasFindings && groups.length > 0 ? (
+        <nav ref={filtersRef} className={s.filters} aria-label="Filter searches by recommendation">
           <button type="button" className={s.chip} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>
             All <span className={s.chipCount}>{rows.length}</span>
           </button>
@@ -175,7 +283,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         </nav>
       ) : null}
 
-      {shown.map((g) => (
+      {(hasFindings ? shown : []).map((g) => (
         <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
           <h2 id={`g-${g.decision}`} className={s.groupTitle}>
             {g.title} <span className={s.count}>{g.rows.length}</span>
@@ -196,14 +304,14 @@ export function TurnView({ turnId }: { turnId: string }) {
                 accountId={turn!.accountId}
                 readOnly={readOnly}
                 onChanged={() => void refetch()}
-                onNavigate={(id) => router.push(`/t/${id}`)}
+                onNavigate={goTo}
               />
             ))}
           </ul>
         </section>
       ))}
 
-      {turn ? (
+      {turn && !navigating && !outdated && !(failed && clarification) ? (
         <footer className={s.foot}>
           <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting || !!working}>
             {starting ? 'Starting' : 'Review again'}
