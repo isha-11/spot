@@ -13,8 +13,8 @@ export const PROOF_PANELS: ProofPanel[] = [
   {
     id: 'dev',
     kicker: 'Synthetic development suite',
-    title: 'Correct decisions, 111 expected queries',
-    note: 'Synthetic and not held out. Zero wrong blocks.',
+    title: '37 searches, three runs each',
+    note: 'Spot made no wrong blocks on these development cases.',
     rows: [
       { label: 'Spot', right: 108, total: 111, tone: 'spot' },
       { label: 'Unguided', right: 94, total: 111, tone: 'plain' },
@@ -23,8 +23,8 @@ export const PROOF_PANELS: ProofPanel[] = [
   {
     id: 'esci',
     kicker: 'Amazon ESCI training diagnostic',
-    title: 'Correct decisions, 250 sampled rows',
-    note: 'Spot scored lower here. Titles only, single-product shop.',
+    title: '250 scored product matches',
+    note: 'Only Exact and Irrelevant labels were scored.',
     rows: [
       { label: 'Spot', right: 169, total: 250, tone: 'spot' },
       { label: 'Unguided', right: 183, total: 250, tone: 'plain' },
@@ -134,7 +134,7 @@ export function ProofSequence() {
       <section className={styles.section} aria-labelledby="proof-bars-h">
         <p className={styles.eyebrow}>Evidence</p>
         <h2 id="proof-bars-h" className={styles.h2}>I tested Spot. Then I tested my assumptions.</h2>
-        <p className={styles.lede}>Two different tasks, so compare within a panel, not across them. Bars run 0 to 100 percent.</p>
+        <p className={styles.lede}>How often did Spot and the unguided model choose the expected action?</p>
         <div ref={bars.ref} className={styles.panels} data-state={bars.state}>
           {PROOF_PANELS.map((p) => (
             <figure key={p.id} className={styles.panel}>
@@ -169,8 +169,8 @@ export function ProofSequence() {
           ))}
         </div>
         <p className={styles.caveat}>
-          ESCI is an external product-search proxy, not ads. On it Spot underperformed the unguided model, and I kept that result in.{' '}
-          <Link href="/evals" className={styles.link}>Full evals</Link>
+          Spot trailed the unguided model on Amazon product relevance. That tests a different task, not real ad performance.{' '}
+          <Link href="/evals" className={styles.link}>Development results</Link>
           {' · '}
           <a href={FAILURE_REVIEW} className={styles.link} target="_blank" rel="noopener noreferrer">ESCI failure review<span className={styles.sr}> (opens GitHub)</span></a>
         </p>
