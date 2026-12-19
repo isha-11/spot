@@ -34,3 +34,19 @@ export function SpotMascot({ size = 220, title = 'Spot, a flat deadpan dog holdi
     </svg>
   );
 }
+
+export function SpotMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="40 20 160 160" xmlns="http://www.w3.org/2000/svg">
+      <path d="M60 70 C30 62 22 112 42 140 C58 124 62 100 60 70 Z" fill={PATCH} stroke={INK} strokeWidth="7" strokeLinejoin="round" />
+      <path d="M180 70 C210 62 218 112 198 140 C182 124 178 100 180 70 Z" fill={PATCH} stroke={INK} strokeWidth="7" strokeLinejoin="round" />
+      <rect x="60" y="44" width="120" height="116" rx="54" fill={FUR} stroke={INK} strokeWidth="8" />
+      <ellipse cx="150" cy="82" rx="18" ry="20" fill="#c4501f" />
+      <rect x="78" y="86" width="26" height="7" rx="3" fill={INK} />
+      <rect x="136" y="86" width="26" height="7" rx="3" fill={INK} />
+      <circle cx="91" cy="102" r="8" fill={INK} />
+      <circle cx="149" cy="102" r="8" fill={INK} />
+      <path d="M108 118 Q120 110 132 118 Q128 130 120 130 Q112 130 108 118 Z" fill={INK} />
+    </svg>
+  );
+}
