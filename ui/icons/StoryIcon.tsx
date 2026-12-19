@@ -1,4 +1,4 @@
-import type { StoryId } from './stories';
+import type { StoryId } from '../../app/stories/stories';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 

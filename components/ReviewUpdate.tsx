@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ReviewChange, Clarification } from './review-change';
 import { ALREADY_BLOCKED_NOTE, nextActionFor } from './review-change';
 import type { Decision } from '../lib/intent/contracts';
-import u from './review-update.module.css';
+import u from '../ui/styles/review-update.module.css';
 
 export type UpdatePhase = 'loading' | 'queued' | 'running' | 'failed' | 'completed' | 'error';
 
