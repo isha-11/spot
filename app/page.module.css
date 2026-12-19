@@ -133,9 +133,29 @@
 .closing p { margin: 0; color: #d9e2dd; max-width: 34rem; }
 .closeH { font-size: 1.8rem; margin: 0 0 0.4rem; color: #fffaf0; }
 
-@media (max-width: 60rem) {
-  .hero { grid-template-columns: 1fr; gap: 2.5rem; padding-top: 1.5rem; }
-  .receiptWrap { max-width: 30rem; }
+@media (max-width: 66rem) {
+  .hero { gap: 1.75rem; padding: 1.5rem 0 3rem; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
+  .title { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 1rem; }
+  .sub { font-size: 1rem; line-height: 1.6; }
+  .ctaRow { gap: 0.75rem; margin-top: 1.3rem; }
+  .receiptWrap { padding-bottom: 4.2rem; }
+  .receipt { padding: 1rem 1rem 2.2rem; font-size: 0.88rem; }
+  .rSub { margin-bottom: 0.7rem; padding-bottom: 0.7rem; }
+  .rLine { gap: 0.6rem; padding-bottom: 0.7rem; }
+  .rTerm { font-size: 1rem; }
+  .rWhy { font-size: 0.82rem; }
+  .stamp { font-size: 0.72rem; padding: 0.15rem 0.4rem; border-width: 2px; letter-spacing: 0.1em; }
+  .dog svg { width: 110px; height: 110px; }
+}
+
+@media (max-width: 53rem) {
+  .hero { grid-template-columns: 1fr; gap: 2rem; }
+  .receiptWrap { width: 100%; max-width: 28rem; margin: 0 auto; }
+  .receipt { padding: 1.3rem 1.3rem 2.4rem; font-size: 0.95rem; }
+  .rTerm { font-size: 1.1rem; }
+  .rWhy { font-size: 0.88rem; }
+  .stamp { font-size: 0.85rem; padding: 0.2rem 0.5rem; }
+  .dog svg { width: 130px; height: 130px; }
 }
 
 @media (max-width: 52rem) {
@@ -154,12 +174,30 @@
   .receipt { padding-inline: 1rem; }
   .receiptWrap { padding-bottom: 4.5rem; }
   .rLine { flex-direction: column; gap: 0.3rem; }
+  .stamp { margin-top: 0; }
+  .ctaRow > * { flex: 0 1 auto; }
+  .title { font-size: clamp(1.9rem, 9vw, 2.4rem); }
   .stats { grid-template-columns: 1fr; }
   .stats > div + div { border-left: none; border-top: 1px dashed var(--ink); }
   .listCard { padding-inline: 0.5rem; }
-  .table { font-size: 0.88rem; }
-  .table th, .table td { padding-inline: 0.2rem; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table, .table tbody { display: block; }
+  .table tr { display: grid; grid-template-columns: auto auto 1fr; column-gap: 0.6rem; row-gap: 0.25rem; align-items: center; padding: 0.7rem 0.4rem; border-bottom: 1px dotted var(--line); }
+  .table tr:last-child { border-bottom: none; }
+  .table td { display: block; border: none; padding: 0; }
+  .table td:first-child { grid-column: 1 / -1; }
+  .table td.num { text-align: left !important; font-size: 0.82rem; white-space: nowrap; }
+  .table .verdict { font-size: 0.7rem; padding-inline: 0.4rem; }
+  .table td[data-label]::before { content: attr(data-label) ' '; font-family: var(--sans); color: var(--muted); font-size: 0.78rem; }
+  .decisionCell { justify-self: end; }
+  .rowOn td:first-child { box-shadow: none; }
+  .rowOn { background: #efe6cd; box-shadow: inset 4px 0 0 var(--orange); }
+  .rowOn td { background: none; }
   .closing { padding: 1.6rem 1.3rem; }
   .simRow { flex-direction: column; gap: 0.1rem; }
   .simState { text-align: left; }
+}
+
+@media (max-width: 24rem) {
+  .decisionCell { grid-column: 1 / -1; justify-self: start; margin-top: 0.15rem; }
 }
