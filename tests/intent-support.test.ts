@@ -170,3 +170,27 @@ describe('contradictory and misleading evidence', () => {
     expect(exclusionIssue(b.input, { ...b.f(), queryId: 'zzz' })).toMatch(/unknown query/);
   });
 });
+
+describe('contradiction is judged per support hit', () => {
+  it('a positive fact that affirms only one of two exclusions still blocks', () => {
+    const facts = ['Does not sell home units.', 'Never offers job listings.', 'Offers job placement for units.'];
+    expect(issue(facts, 'home units job')).toMatch(/f2 appears to affirm/);
+    expect(issue(facts.slice(0, 2), 'home units job')).toBeNull();
+  });
+  it('a positive sentence in the same fact as the exclusion blocks', () => {
+    expect(issue(['Does not sell refurbished units. Sells refurbished units via partners.'], 'refurbished units')).not.toBeNull();
+    expect(issue(['Does not sell refurbished units. Sells new units with free delivery.'], 'refurbished units')).toBeNull();
+  });
+  it('the exclusion sentence itself is not a contradiction', () => {
+    expect(issue(['Does not sell refurbished units.'], 'refurbished units')).toBeNull();
+  });
+  it('the owner question is not a positive assertion after a No', () => {
+    const f = 'The business owner answered the question "Does Acme sell refurbished units?" with: No.';
+    expect(issue([f, 'Offers free delivery.'], 'refurbished units')).toBeNull();
+    expect(issue([f], 'refurbished units')).toBeNull();
+  });
+  it('a bare Yes affirms the question and contradicts an exclusion', () => {
+    const yes = 'The business owner answered the question "Does Acme sell refurbished units?" with: Yes.';
+    expect(issue(['Does not sell refurbished units.', yes], 'refurbished units', ['f0'])).toMatch(/f1/);
+  });
+});
