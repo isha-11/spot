@@ -167,6 +167,9 @@ describe('interpret', () => {
       expect(spot).toMatch(/do not require the page to name the segment/);
       expect(spot).toMatch(/lack of leads alone/);
       expect(spot).toMatch(/fundamentally different task/);
+      expect(spot).toMatch(/prices, days observed or the length of the sales cycle/);
+      expect(spot).toMatch(/linked ad and page, with no ids in the prose/);
+      expect(spot.match(/Call mismatch only/g)).toHaveLength(1);
     });
 
     it('does not hardcode benchmark ids, names or numbers in the spot prompt', async () => {
