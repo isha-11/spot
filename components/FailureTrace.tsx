@@ -4,14 +4,22 @@ import { useState } from 'react';
 import type { Trace } from './evals-data';
 import s from '../ui/styles/evals.module.css';
 
-export function FailureTrace({ trace }: { trace: Trace }) {
+const wrap = (value: string) =>
+  value.split('_').map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}_<wbr /></span> : part));
+
+export function FailureTrace({ trace, codeHref }: { trace: Trace; codeHref?: string }) {
   const [run, setRun] = useState(1);
   const r = trace.runs[run];
-  const row = (label: string, value: string, judged: boolean) => (
+  const row = (label: string, value: string, judged: boolean, href?: string) => (
     <div className={s.traceRow}>
       <dt>{label}</dt>
       <dd>
-        {value.split('_').map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}_<wbr /></span> : part))}
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" className={s.traceLink}>
+            {wrap(value)}
+            <span className="sr-only"> (opens the rule on GitHub)</span>
+          </a>
+        ) : wrap(value)}
         {judged ? (
           value === trace.expected
             ? <span className={s.okMark} aria-label="right"> ✓</span>
@@ -37,7 +45,7 @@ export function FailureTrace({ trace }: { trace: Trace }) {
         {row('Expected', trace.expected, false)}
         {row('Model output', r.raw ?? 'missing', true)}
         {row('After safeguards', r.final ?? 'missing', true)}
-        {row('Reason code', r.codes.length ? r.codes.join(', ') : 'none', false)}
+        {row('Reason code', r.codes.length ? r.codes.join(', ') : 'none', false, r.codes.includes('unsupported_exclusion') ? codeHref : undefined)}
       </dl>
     </div>
   );

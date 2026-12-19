@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { AuditReplay } from '../components/AuditReplay';
+import { AuthorCard } from '../components/AuthorCard';
+import { CodeExcerpts } from '../components/CodeExcerpts';
 import { EvaluationTrace } from '../components/EvaluationTrace';
 import { ProofSequence } from '../components/ProofSequence';
 import { ReceiptDemo } from '../components/ReceiptDemo';
@@ -69,6 +71,8 @@ export default function HomePage() {
       <ProofSequence>
         <EvaluationTrace />
       </ProofSequence>
+      <CodeExcerpts />
+      <AuthorCard />
     </div>
   );
 }

@@ -1,0 +1,19 @@
+.card {
+  margin-top: 4rem; padding: 1.5rem; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+  display: grid; gap: 1.25rem; align-items: center; grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 52rem) { .card { grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem; padding: 1.75rem 2rem; } }
+.name { margin: 0 0 0.4rem; font-size: clamp(1.4rem, 3vw, 1.75rem); letter-spacing: -0.02em; line-height: 1.15; font-weight: 700; color: var(--ink); }
+.line { margin: 0; max-width: 38rem; color: var(--ink); font-size: 1.02rem; line-height: 1.5; }
+.links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.primary, .secondary {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px;
+  font-weight: 700; font-size: 0.98rem; text-decoration: none; white-space: nowrap;
+}
+.primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); }
+.primary:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
+.secondary { color: var(--ink); border: 1px solid var(--line); background: var(--card); }
+.secondary:hover { border-color: var(--accent); color: var(--accent); }
+.primary:focus-visible, .secondary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .primary, .secondary { transition: background-color 0.15s, border-color 0.15s, color 0.15s; } }

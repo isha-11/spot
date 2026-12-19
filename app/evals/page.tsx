@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BehaviorGrid } from '../../components/BehaviorGrid';
 import { FailureTrace } from '../../components/FailureTrace';
+import { ExternalLink, SourceLink } from '../../components/SourceLink';
+import { REPO_URL, SOURCE, sourceUrl } from '../../lib/source';
+import { AuthorCard } from '../../components/AuthorCard';
 import { ESCI, buildBehaviors, buildTrace } from '../../components/evals-data';
 import report from '../../eval/intent/results/dev-live-verified.json';
 import styles from '../../ui/styles/evals.module.css';
@@ -23,11 +26,11 @@ const totalQueries = report.cases.reduce((n, c) => n + c.queries.length, 0);
 const [unguided, guided, spot] = COLUMNS.map((c) => c.stats);
 
 const STAGES = [
-  { title: 'Labeled cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'eval/intent/cases/' },
-  { title: 'Runner', text: 'Runs every case for every system, three times. Prices each call before sending it and stops at the cost cap.', path: 'eval/intent/cli.ts' },
-  { title: 'Systems', text: '', path: '' },
-  { title: 'Scoring', text: 'Plain code compares each answer with the label. No model grades a model.', path: 'eval/intent/score.ts' },
-  { title: 'Report and traces', text: 'One JSON report per run plus every request and response for offline review.', path: 'eval/intent/results/' },
+  { title: 'Labeled cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'cases' as const },
+  { title: 'Runner', text: 'Runs every case for every system, three times. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
+  { title: 'Systems', text: '', path: null },
+  { title: 'Scoring', text: 'Plain code compares each answer with the label. No model grades a model.', path: 'score' as const },
+  { title: 'Report and traces', text: 'One JSON report per run plus every request and response for offline review.', path: 'results' as const },
 ];
 
 const DECISIONS = [
@@ -88,6 +91,9 @@ export default function EvalsPage() {
         <h1 className={styles.h1}>How I tested Spot</h1>
         <p className={styles.lede}>
           Spot recommends which search terms to block. A wrong block can quietly cut off real customers, so I scored accuracy and wrong blocks separately, ran every case three times, and checked the result on an outside dataset.
+        </p>
+        <p className={styles.codeNote}>
+          Every file path on this page opens the code behind it. <ExternalLink href={REPO_URL}>The full repository is on GitHub</ExternalLink>.
         </p>
       </header>
 
@@ -190,25 +196,25 @@ export default function EvalsPage() {
                 <ul className={styles.lanes}>
                   <li>
                     <strong>Rule baselines</strong>
-                    <code>eval/intent/baselines.ts</code>
+                    <SourceLink to="baselines" />
                   </li>
                   <li>
                     <strong>Unguided model</strong>
                     <span>Plain prompt, no checks</span>
-                    <code>lib/intent/interpret.ts</code>
+                    <SourceLink to="interpret" />
                   </li>
                   <li className={styles.laneSpot}>
                     <strong>Spot</strong>
                     <span>Guided prompt → Code checks → Verifier, only for unclear blocks</span>
-                    <code>lib/intent/interpret.ts</code>
-                    <code>lib/intent/guard.ts</code>
-                    <code>lib/intent/review.ts</code>
+                    <SourceLink to="interpret" />
+                    <SourceLink to="guard" />
+                    <SourceLink to="review" />
                   </li>
                 </ul>
               ) : (
                 <>
                   <p>{st.text}</p>
-                  <code>{st.path}</code>
+                  {st.path ? <SourceLink to={st.path} /> : null}
                 </>
               )}
             </li>
@@ -228,9 +234,12 @@ export default function EvalsPage() {
       <section id="failure" className={styles.section} aria-labelledby="failure-h">
         <Eyebrow>04 Where it failed</Eyebrow>
         <h2 id="failure-h" className={styles.h2}>One regression, traced to one rule</h2>
-        <FailureTrace trace={trace} />
+        <FailureTrace trace={trace} codeHref={sourceUrl(SOURCE.unsupportedExclusion)} />
         <p className={styles.body}>
           The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why every case runs three times. The fix is a better fact lookup, not a looser rule.
+        </p>
+        <p className={styles.meta}>
+          The check: <SourceLink to="guardSupport" />. The fact lookup: <SourceLink to="support" />. The saved run: <SourceLink to="report" />.
         </p>
         <h3 className={styles.h3}>Does it hold up outside my own cases?</h3>
         <p className={styles.body}>
@@ -290,6 +299,9 @@ export default function EvalsPage() {
             ))}
           </ul>
         </details>
+        <p className={styles.meta}>
+          Method: <SourceLink to="esciReadme" />. Every miss reviewed by hand: <SourceLink to="esciReview" />.
+        </p>
       </section>
 
       <section id="reproduce" className={styles.section} aria-labelledby="reproduce-h">
@@ -305,6 +317,9 @@ export default function EvalsPage() {
         </dl>
         <p className={styles.cmdLabel}>Replay the saved report, no model calls</p>
         <pre className={styles.cmd}><code>npx tsx eval/intent/replay-dev.ts</code></pre>
+        <p className={styles.meta}>
+          Replay script: <SourceLink to="replay" />. Sealed-set lock: <SourceLink to="sealedLock">the line that refuses a second run</SourceLink>.
+        </p>
         <p className={styles.cmdLabel}>The live run behind these numbers</p>
         <pre className={styles.cmd}><code>{report.command}</code></pre>
 
@@ -321,13 +336,14 @@ export default function EvalsPage() {
           ))}
         </dl>
         <p className={styles.meta}>
-          Code: <code>eval/cli.ts</code>, <code>eval/score.ts</code> and <code>docs/eval-protocol.md</code>.
+          Code: <SourceLink to="agentCli" />, <SourceLink to="agentScore" /> and <SourceLink to="agentProtocol" />.
         </p>
       </section>
 
+      <AuthorCard />
+
       <footer className={styles.footer}>
-        <p>Read from saved reports. This page makes no model calls.</p>
-        <Link href="/how-it-works">How Spot works</Link>
+        <p>Read from saved reports. This page makes no model calls. <Link href="/how-it-works">How Spot works</Link></p>
       </footer>
     </div>
   );

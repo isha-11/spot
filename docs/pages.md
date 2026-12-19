@@ -1,6 +1,6 @@
 # GitHub Pages demo
 
-Target: https://isha-11.github.io/spot-demo/ (static, `$0`, no server, no source published).
+Target: https://isha-11.github.io/spot-demo/ (static, `$0`, no server).
 
 ## Build
 
@@ -16,7 +16,8 @@ Output goes to `out/` (git-ignored).
 - Always publish only the contents of `out/`, never the repo root, to the separate public repo `isha-11/spot-demo`, branch `main`.
 - Never run `git init` (or keep a `.git`) inside `out/`: every build deletes and recreates `out/`. Copy its contents into a separate checkout of `isha-11/spot-demo` and commit there.
 - Keep `out/.nojekyll` in what you publish so GitHub Pages serves `_next/` as is.
-- What becomes public is compiled, minified JS, CSS, HTML and the one eval report. The private source repo, its history, `.env` files, other reports and traces are not published.
+- What the Pages repo serves is compiled, minified JS, CSS, HTML and the one eval report. The source lives in the public repo `isha-11/spot`; `.env` files and traces are never committed to either.
+- The site links into `isha-11/spot` on `main`. Every link is listed in `lib/source.ts`, and `tests/source-links.test.ts` fails if a linked file is missing or a line anchor drifts, so push source before deploying Pages.
 
 ## How it works
 

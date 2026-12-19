@@ -125,3 +125,10 @@
 @media (prefers-reduced-motion: reduce) {
   .page * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+.codeNote { margin: 0.9rem 0 0; color: var(--ink); font-size: 0.95rem; }
+.codeNote a, .meta a, .page :global(.source-link) { color: var(--accent); text-underline-offset: 0.2em; }
+.page :global(.source-link) code { color: inherit; }
+.page :global(.source-link):hover { color: var(--ink); }
+.traceLink { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.traceLink:hover { color: var(--accent); }

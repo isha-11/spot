@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from './ThemeToggle';
 import { SpotMark } from '../ui/mascot/SpotMascot';
+import { GitHubIcon } from '../ui/icons/SocialIcons';
+import { REPO_URL } from '../lib/source';
 
 const LINKS = [
   { href: '/stories', label: 'Demo stories' },
@@ -27,6 +29,9 @@ export function SiteNav() {
           </Link>
         ))}
       </nav>
+      <a className="site-gh" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Spot source code on GitHub (opens in a new tab)">
+        <GitHubIcon size={20} />
+      </a>
       <ThemeToggle />
     </div>
   );
