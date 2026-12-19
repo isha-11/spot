@@ -60,7 +60,8 @@
 .stageNum { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
 .stageTitle { font-size: 1.05rem; margin: 0 0 0.3rem; }
 .lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.lanes li { display: grid; gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 6px; background: var(--surface); }
+.lanes li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 6px; background: var(--surface); }
+.lanes li code:first-of-type { margin-top: auto; padding-top: 0.3rem; }
 .lanes .laneSpot { border-left-color: var(--accent); }
 
 .dl { margin: 0.5rem 0 0; display: grid; gap: 0; }
@@ -75,9 +76,10 @@
 .runBtn { font: inherit; font-family: var(--sans); min-height: 2.5rem; padding: 0.3rem 0.9rem; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .runBtn[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 .traceRows { margin: 0; display: grid; gap: 0.4rem; }
-.traceRow { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.5rem; }
+.traceRow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+@media (min-width: 40rem) { .traceRow { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.5rem; } }
 .traceRow dt { color: var(--muted); }
-.traceRow dd { margin: 0; overflow-wrap: anywhere; }
+.traceRow dd { margin: 0; }
 .okMark { color: var(--ok); font-weight: 700; }
 .badMark { color: var(--bad); font-weight: 700; }
 
@@ -94,6 +96,21 @@
 .footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); }
 .footer p { margin: 0 0 0.4rem; }
 
+.cards { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+.tableOnly { display: none; }
+.sysCard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
+.sysSpot { background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-color: var(--accent); }
+.sysName { font-size: 1.05rem; margin: 0; }
+.sysSub { margin: 0.1rem 0 0.5rem; font-size: 0.82rem; color: var(--muted); }
+.sysAcc { margin: 0 0 0.5rem; }
+.sysRows { margin: 0; display: grid; gap: 0.3rem; }
+.sysRows > div { display: flex; justify-content: space-between; gap: 0.8rem; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); padding-top: 0.3rem; }
+.sysRows dt { color: var(--muted); font-size: 0.9rem; }
+.sysRows dd { margin: 0; font-weight: 600; text-align: right; }
+@media (min-width: 40rem) {
+  .cards { display: none; }
+  .tableOnly { display: block; }
+}
 @media (min-width: 40rem) {
   .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dlRow { grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; }

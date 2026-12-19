@@ -11,7 +11,7 @@ export function FailureTrace({ trace }: { trace: Trace }) {
     <div className={s.traceRow}>
       <dt>{label}</dt>
       <dd>
-        {value}
+        {value.split('_').map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}_<wbr /></span> : part))}
         {judged ? (
           value === trace.expected
             ? <span className={s.okMark} aria-label="right"> ✓</span>

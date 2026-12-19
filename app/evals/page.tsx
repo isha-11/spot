@@ -94,7 +94,29 @@ export default function EvalsPage() {
       <section id="results" className={styles.section} aria-labelledby="results-h">
         <Eyebrow>01 Results</Eyebrow>
         <h2 id="results-h" className={styles.h2}>Guidance did most of the work. The safeguards cost one answer.</h2>
-        <div className={styles.tableWrap}>
+        <ul className={styles.cards}>
+          {COLUMNS.map((c) => (
+            <li key={c.key} className={`${styles.sysCard} ${c.key === 'final' ? styles.sysSpot : ''}`}>
+              <h3 className={styles.sysName}>{c.name}</h3>
+              <p className={styles.sysSub}>{c.sub}</p>
+              <p className={styles.sysAcc}>
+                <span className={styles.big}>{pct(c.stats.decisionAccuracy)}</span>
+                <span className={styles.small}>accuracy, {c.stats.correctDecisions} of {c.stats.expectedQueries}</span>
+              </p>
+              <dl className={styles.sysRows}>
+                <div>
+                  <dt>Wrong blocks</dt>
+                  <dd className={wrong(c.stats) > 0 ? styles.bad : styles.ok}>{wrong(c.stats)}</dd>
+                </div>
+                <div>
+                  <dt>Expected blocks found</dt>
+                  <dd>{c.stats.exclude.tp} of {c.stats.exclude.tp + c.stats.exclude.fn}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className={`${styles.tableWrap} ${styles.tableOnly}`}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -172,6 +194,8 @@ export default function EvalsPage() {
                   </li>
                   <li>
                     <strong>Unguided model</strong>
+                    <span>Plain prompt, no checks</span>
+                    <code>lib/intent/interpret.ts</code>
                   </li>
                   <li className={styles.laneSpot}>
                     <strong>Spot</strong>
@@ -212,7 +236,25 @@ export default function EvalsPage() {
         <p className={styles.body}>
           I ran the same systems on 500 rows sampled from Amazon&apos;s ESCI product search data and scored the 250 rows labeled exact or irrelevant. The safeguards made Spot the most cautious: the fewest wrong blocks on exact matches, but the lowest accuracy. My own benchmark alone does not show that Spot generalizes.
         </p>
-        <div className={styles.tableWrap}>
+        <ul className={styles.cards}>
+          {(['raw', 'guided', 'spot'] as const).map((sk) => (
+            <li key={sk} className={`${styles.sysCard} ${sk === 'spot' ? styles.sysSpot : ''}`}>
+              <h3 className={styles.sysName}>{sk === 'raw' ? 'Unguided' : sk === 'guided' ? 'Guided' : 'Spot'}</h3>
+              <dl className={styles.sysRows}>
+                {ESCI_ROWS.map(([label, key]) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {ESCI[key][sk].k} of {ESCI[key][sk].n}
+                      {key === 'accuracy' ? ` (${esciPct(ESCI[key][sk])})` : ''}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className={`${styles.tableWrap} ${styles.tableOnly}`}>
           <table className={styles.table}>
             <thead>
               <tr>
