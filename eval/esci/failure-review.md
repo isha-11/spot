@@ -1,6 +1,6 @@
 # ESCI Phase 1 failure review (offline, 500-row run)
 
-Manual read of titles and queries from the private run. No raw text, IDs or per-row hashes are included. The taxonomy is my judgment. Reasons and guard codes were not saved, so nothing here claims causation.
+Manual read of titles and queries. No raw text, IDs or per-row hashes are included. The taxonomy is my exploratory judgment, and the counts are descriptive. Reasons and guard codes were not saved, so nothing here claims causation.
 
 ## 14 Exact false exclusions (final Spot)
 
@@ -11,13 +11,14 @@ Manual read of titles and queries from the private run. No raw text, IDs or per-
 | Brand absent, or query vague or euphemistic | 3 |
 | Negation query, title contains the excluded feature | 1 |
 
-- Raw excluded 13 and 1 was invalid. Overlap kept 7 and excluded 7.
-- Many look like defensible exclusions that a lenient Exact label tolerates. The vague and brand-absent cases are the strongest counterexamples, and title-only evidence cannot settle them.
+- Raw excluded 13, and 1 was a mismatch. Overlap kept 7 and excluded 7.
+- Titles may lack evidence available to annotators. Rows are scored as labelled, so these remain errors.
+- The vague and brand-absent cases fit no pattern well.
 - All 14 had spot cost above guided cost, consistent with a second review step.
 
 ## 2 prevented false exclusions
 
-Both pair a generic or typo-like query with a loosely related item, so exclusion was arguably defensible. This is weak evidence of a safety gain. Cost was unchanged for both.
+Both pair a generic or typo-like query with a loosely related item. Two rows are too few to show a safety gain. Cost was unchanged for both.
 
 ## 23 Irrelevant downgrades (guided exclude → investigate)
 
@@ -28,22 +29,21 @@ Both pair a generic or typo-like query with a loosely related item, so exclusion
 | Shared tokens, different product or intent | 6 |
 | Sentence-like or noisy query, unrelated title | 4 |
 
-- All 23 look clearly non-Exact, so the downgrades read as lost Irrelevant recall. The strongest counterexamples are the negation and noisy-query groups.
-- Raw excluded 21 and 2 were invalid. Overlap kept 12 and excluded 11.
+- All 23 are labelled Irrelevant, so each downgrade is a lost Irrelevant exclusion as scored. The title-contradicts-query cases in the negation and noisy-query groups are the strongest counterexamples to any claim that downgrading was warranted.
+- Raw excluded 21, and 2 were mismatch. Overlap kept 12 and excluded 11.
 - Spot cost exceeded guided for 4 of 23. This is an inference of verification calls, not proof. 19 changed without added cost.
-- Independent frozen-guard surrogate: guardFindings on a synthetic exclude with a neutral reason and four citations gave 12 invalid_syntax, 3 unsupported_exclusion noncandidate and 8 eligible. Prose was not reconstructed. Of the 8, 4 showed step-2 cost and 4 did not (cause unknown). So most downgrades are not attributable to the verifier. Pre-verifier syntax or eligibility gating fits better.
+- Independent frozen-guard surrogate: guardFindings on a synthetic exclude with a neutral reason and four citations gave 12 invalid_syntax, 3 unsupported_exclusion noncandidate and 8 eligible. Of the 8, 4 showed step-2 cost and 4 did not (cause unknown). So most downgrades are not attributable to the verifier. Pre-verifier syntax or eligibility gating fits better.
 
 ## Limits
 
-- Small samples from one run.
-- Noisy labels, and Exact is lenient on variants.
-- Titles only, forced single-SKU shops, possible contamination.
+- Small samples from one run. Titles may lack evidence available to annotators. Labels are scored as given.
+- Title-only, single-SKU shops, possible contamination.
 - Added cost is a weak proxy. Spot cost exceeded guided in 236 of 500 rows.
 
 ## Conclusion
 
-The review does not show the verifier harms recall. The 2 prevented false exclusions are ambiguous, 14 remain, and most of the 23 downgrades look like correct exclusions. Negation queries are the largest group among the downgrades (8 of 23).
+The review does not show the verifier harms recall. The 2 prevented false exclusions are too few to interpret, 14 false exclusions remain, and the 23 downgrades are lost Irrelevant exclusions. Negation or price-cap queries are the largest group among the downgrades (8 of 23).
 
 ## Priority action
 
-Separate query intent from executable negative eligibility before changing any safety rules. Write the design and audit first, with no new inference, tuning or heldout run.
+Separate query intent from executable negative eligibility before changing any safety rules.
