@@ -1,0 +1,43 @@
+.icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--accent); }
+.iconSm { width: 2.6rem; height: 2.6rem; border-width: 1.5px; }
+.northpeak .icon { color: var(--orange); }
+.coolbreeze .icon { color: #1d5a78; }
+
+/* library page */
+.wrap { max-width: 64rem; margin: 0 auto; padding: 1.5rem 0 3rem; }
+.eyebrow { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--orange); font-weight: 700; margin: 0 0 0.8rem; }
+.title { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 1rem; }
+.dek { font-size: 1.08rem; line-height: 1.6; max-width: 40rem; color: #2f3d37; margin: 0 0 0.75rem; }
+.grid { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.25rem; }
+.card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1.25rem; padding: 1.4rem; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 6px 6px 0 var(--line); }
+.cardBody { min-width: 0; }
+.cardTitle { font-size: clamp(1.35rem, 3vw, 1.7rem); margin: 0; line-height: 1.15; }
+.trade { margin: 0.15rem 0 0.7rem; color: var(--muted); font-size: 0.92rem; }
+.hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.4; margin: 0 0 0.6rem; }
+.lesson { margin: 0 0 1rem; color: #2f3d37; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.tag { font-size: 0.78rem; padding: 0.1rem 0.55rem; border: 1px solid var(--muted); border-radius: 999px; color: var(--muted); }
+.cardAction { grid-column: 1 / -1; }
+@media (min-width: 40rem) { .cardAction { grid-column: 2; } }
+@media (max-width: 26rem) {
+  .card { grid-template-columns: 1fr; padding: 1.1rem; }
+}
+.note { margin-top: 2rem; border-left: 4px solid var(--warn); background: #fff6e8; padding: 0.7rem 1rem; font-size: 0.95rem; }
+
+/* inline switcher */
+.switcher { margin: 0 0 1rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; }
+.intro { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.introText { flex: 1 1 14rem; min-width: 0; }
+.kicker { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--orange); font-weight: 700; }
+.introName { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; }
+.introHook { margin: 0.1rem 0 0; font-size: 0.9rem; color: #2f3d37; overflow-wrap: anywhere; }
+.toggle { background: #fff; color: var(--accent); }
+.panel { list-style: none; margin: 0.8rem 0 0; padding: 0.8rem 0 0; border-top: 1px dashed var(--line); display: grid; gap: 0.5rem; }
+.option { width: 100%; display: flex; align-items: center; gap: 0.75rem; text-align: left; padding: 0.55rem 0.7rem; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; white-space: normal; }
+.option:hover:not(:disabled) { border-color: var(--ink); }
+.optionCurrent { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.7rem; border: 2px solid var(--accent); border-radius: 6px; background: #e8f3ec; }
+.optText { min-width: 0; display: flex; flex-direction: column; }
+.optName { font-weight: 700; }
+.optHook { font-size: 0.86rem; color: var(--muted); overflow-wrap: anywhere; }
+.status { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.reassure { margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--muted); }
