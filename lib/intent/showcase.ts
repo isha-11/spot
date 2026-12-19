@@ -5,9 +5,20 @@ import type { Finding, IntentInput } from './contracts';
 const AS_OF = '2026-12-16';
 const WINDOW_DAYS = 30;
 const LEAD_VALUE_DOLLARS = 2500;
+const SHOWCASE_BUSINESS_ID = 'northwind_coffee';
+const SHOWCASE_KEYWORD = 'commercial espresso machine';
 const AD_GROUP_NAMES: Record<string, string> = {
   ag_commercial_machines: 'Commercial Espresso Machines',
 };
+
+function groupLabel(groupId: string): string {
+  return groupId
+    .replace(/^ag_/, '')
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
 
 export function showcaseInput(): IntentInput {
   const q = (
@@ -227,6 +238,8 @@ export function scenarioForIntent(input: IntentInput, accountId: string): Scenar
   const adGroups: Campaign['adGroups'] = groupIds.map((groupId) => {
     const qs = input.queries.filter((x) => x.adGroupId === groupId);
     const keywordId = `kw_${groupId}`;
+    const showcase = input.business.id === SHOWCASE_BUSINESS_ID;
+    const topQuery = [...qs].sort((a, b) => b.clicks - a.clicks)[0];
     const searchTerms = qs.map((x) => ({
       id: x.id,
       text: x.text,
@@ -235,11 +248,11 @@ export function scenarioForIntent(input: IntentInput, accountId: string): Scenar
     }));
     return {
       id: groupId,
-      name: AD_GROUP_NAMES[groupId] ?? groupId,
+      name: showcase ? (AD_GROUP_NAMES[groupId] ?? groupId) : groupLabel(groupId),
       keywords: [
         {
           id: keywordId,
-          text: 'commercial espresso machine',
+          text: showcase ? SHOWCASE_KEYWORD : (topQuery?.text ?? groupLabel(groupId)),
           matchType: 'broad' as const,
           status: 'enabled' as const,
           metrics: sumSeries(searchTerms.map((t) => t.metrics)),
