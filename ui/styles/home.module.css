@@ -44,7 +44,7 @@
   background: color-mix(in srgb, var(--h-mint) 80%, var(--ink)); border-color: color-mix(in srgb, var(--h-mint) 80%, var(--ink)); box-shadow: 0 0 28px 2px color-mix(in srgb, var(--h-mint) 40%, transparent); transform: translateY(-1px);
 }
 .cta :global(.error-text), .pick :global(.error-text) { color: var(--h-coral); }
-.ghost { color: var(--h-text); text-underline-offset: 0.25em; text-decoration-color: var(--h-mint); }
+.ghost { display: inline-flex; align-items: center; min-height: 44px; color: var(--h-text); text-underline-offset: 0.25em; text-decoration-color: var(--h-mint); }
 .ghost:hover { color: var(--h-mint); }
 .root :focus-visible { outline: 3px solid var(--h-mint); outline-offset: 3px; }
 
@@ -174,7 +174,8 @@
 .pickWrap { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--h-line); }
 .pickH { font-family: var(--sans); font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: -0.03em; margin: 0 0 0.4rem; }
 .pickSub { margin: 0 0 1.4rem; color: var(--h-dim); max-width: 36rem; line-height: 1.5; }
-.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+@media (min-width: 47rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pick {
   display: flex; flex-direction: column; gap: 0.45rem; padding: 1.1rem; border: 1px solid var(--h-line); border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, transparent), color-mix(in srgb, var(--ink) 1%, transparent)), var(--h-panel);
@@ -185,11 +186,6 @@
 .pickName { margin: 0.2rem 0 0; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
 .pickTrade { margin: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--h-mint); }
 .pickHook { margin: 0 0 0.6rem; color: var(--h-dim); font-size: 0.92rem; line-height: 1.45; flex: 1; }
-.script { margin-top: 1.4rem; border: 1px solid var(--h-line); border-radius: 12px; background: var(--h-panel); }
-.script summary { cursor: pointer; padding: 0.8rem 1rem; font-weight: 600; color: var(--h-text); }
-.script summary:hover { color: var(--h-mint); }
-.script ol { margin: 0; padding: 0 1rem 1rem 2.4rem; color: var(--h-dim); line-height: 1.6; }
-.script code { color: var(--h-mint); }
 
 @media (max-width: 24rem) {
   .root { padding-inline: 0.75rem; }

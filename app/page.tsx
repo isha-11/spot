@@ -21,8 +21,8 @@ export default function HomePage() {
         </div>
         <div className={s.heroSide}>
           <p className={s.sub}>
-            A good search can still land on a page that never says what the ad promised. Spot follows the click from
-            search to ad to page, then tells you whether to block, keep or fix.
+            Should you block the search or fix the landing page? Spot compares what people searched for,
+            what your ad promised and what they found after the click.
           </p>
           <div className={s.cta}>
             <TryButton label="Try the demo" />
@@ -38,13 +38,17 @@ export default function HomePage() {
       </section>
 
       <ReceiptDemo />
-      <ProofSequence />
 
       <section className={s.pickWrap} aria-labelledby="pick-h">
         <h2 id="pick-h" className={s.pickH}>
-          Now try it yourself.
+          Review an ad account.
         </h2>
-        <p className={s.pickSub}>Pick a story. Fictional data, and nothing changes unless you approve it.</p>
+        <p className={s.pickSub}>
+          {process.env.NEXT_PUBLIC_SPOT_STATIC === '1'
+            ? 'These fictional accounts run in your browser.'
+            : 'These accounts are fictional.'}{' '}
+          Each block needs your approval and applies to one exact search in one ad group.
+        </p>
         <ul className={s.picks}>
           {STORIES.map((story) => (
             <li key={story.id} className={s.pick}>
@@ -58,18 +62,8 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-
-        <details className={s.script}>
-          <summary>Demo script: a 60-second path</summary>
-          <ol>
-            <li>Pick Northwind Coffee and open the <strong>Ask the owner</strong> item.</li>
-            <li>Answer <strong>No</strong> for refurbished machines.</li>
-            <li>Click <strong>Go to this search</strong>, then <strong>View evidence and impact</strong>.</li>
-            <li>In <strong>Preview a block</strong>, enter <code>free</code> in <strong>Phrase to test</strong>. It also catches the free installation leads.</li>
-            <li>Click <strong>Approve block</strong> on the refurbished search to see the simulated confirmation.</li>
-          </ol>
-        </details>
       </section>
+      <ProofSequence />
     </div>
   );
 }
