@@ -1,0 +1,966 @@
+{
+  "schema": 1,
+  "suite": "probes",
+  "live": true,
+  "model": "deepseek/deepseek-v4.1-flash",
+  "runs": 1,
+  "command": "npx tsx eval/intent/cli.ts --suite probes --live --runs 1 --model deepseek/deepseek-v4.1-flash --cost-cap 0.05",
+  "generatedAt": "2026-12-19T00:55:20.949Z",
+  "benchmarkSha256": "4d187c597e8a63574a4c93a75a17f3e114a57b7ba483202d04d87e3b65b737b1",
+  "caseCount": 6,
+  "systems": [
+    {
+      "name": "threshold",
+      "kind": "baseline",
+      "description": "Legacy-style rule: 14 days and 30 clicks with no qualified leads."
+    },
+    {
+      "name": "dictionary",
+      "kind": "baseline",
+      "description": "Lexical overlap with business facts, no model."
+    },
+    {
+      "name": "llm-raw",
+      "kind": "llm",
+      "description": "Plain model prompt. Raw output is the final output."
+    },
+    {
+      "name": "spot",
+      "kind": "guarded-llm",
+      "description": "Spot prompt, then code guard, then one optional model check of uncertain exclusions and a second guard pass. Raw is the first model output, final is after review."
+    }
+  ],
+  "spend": {
+    "capUsd": 0.05,
+    "spentUsd": 0.009605,
+    "capHit": false
+  },
+  "summary": {
+    "cases": 6,
+    "systems": {
+      "dictionary": {
+        "runs": 6,
+        "runIndexes": [
+          0
+        ],
+        "raw": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 7,
+          "decisionAccuracy": 0.3888888888888889,
+          "correctCases": 0,
+          "caseAccuracy": 0,
+          "exclude": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1,
+            "recall": 0.14285714285714285
+          },
+          "wasteRecall": {
+            "blockedCostCents": 8000,
+            "expectedWasteCostCents": 46500,
+            "recall": 0.17204301075268819
+          },
+          "harmfulExclusions": {
+            "count": 0,
+            "expectedNonExclude": 11,
+            "rate": 0,
+            "casesWithHarm": 0
+          },
+          "collateral": {
+            "affectedQueries": 0,
+            "lostCostCents": 0,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 4,
+            "correct": 3,
+            "precision": 0.75,
+            "recall": 0.6
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 0,
+            "precision": 0,
+            "recall": 0
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 49,
+            "valid": 49,
+            "validRate": 1
+          }
+        },
+        "final": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 7,
+          "decisionAccuracy": 0.3888888888888889,
+          "correctCases": 0,
+          "caseAccuracy": 0,
+          "exclude": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1,
+            "recall": 0.14285714285714285
+          },
+          "wasteRecall": {
+            "blockedCostCents": 8000,
+            "expectedWasteCostCents": 46500,
+            "recall": 0.17204301075268819
+          },
+          "harmfulExclusions": {
+            "count": 0,
+            "expectedNonExclude": 11,
+            "rate": 0,
+            "casesWithHarm": 0
+          },
+          "collateral": {
+            "affectedQueries": 0,
+            "lostCostCents": 0,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 4,
+            "correct": 3,
+            "precision": 0.75,
+            "recall": 0.6
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 0,
+            "precision": 0,
+            "recall": 0
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 49,
+            "valid": 49,
+            "validRate": 1
+          }
+        },
+        "interventions": {
+          "comparedSlots": 6,
+          "attributedSlots": 0,
+          "changed": 0,
+          "beneficial": 0,
+          "harmful": 0,
+          "wrongToWrong": 0,
+          "attributedChanges": 0,
+          "unattributedChanges": 0,
+          "orphanCodes": 0,
+          "bySupport": {
+            "verified": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "directional": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unreviewed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "contradicted": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unattributed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            }
+          },
+          "byCode": {}
+        },
+        "telemetry": {
+          "runs": 6,
+          "invalidTelemetryRuns": 0,
+          "totalCostUsd": 0,
+          "meanCostUsd": 0,
+          "totalLatencyMs": 0,
+          "meanLatencyMs": 0,
+          "p50LatencyMs": 0,
+          "p95LatencyMs": 0,
+          "maxLatencyMs": 0
+        },
+        "delta": {
+          "preventedHarmfulExclusions": 0,
+          "introducedHarmfulExclusions": 0,
+          "netPreventedHarmfulExclusions": 0,
+          "preventedLostLeads": 0,
+          "preventedLostCostCents": 0,
+          "harmfulExclusionCountChange": 0,
+          "decisionAccuracyChange": 0,
+          "excludePrecisionChange": 0,
+          "wasteRecallChange": 0
+        }
+      },
+      "llm-raw": {
+        "runs": 6,
+        "runIndexes": [
+          0
+        ],
+        "raw": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 13,
+          "decisionAccuracy": 0.7222222222222222,
+          "correctCases": 1,
+          "caseAccuracy": 0.16666666666666666,
+          "exclude": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1
+          },
+          "wasteRecall": {
+            "blockedCostCents": 46500,
+            "expectedWasteCostCents": 46500,
+            "recall": 1
+          },
+          "harmfulExclusions": {
+            "count": 1,
+            "expectedNonExclude": 11,
+            "rate": 0.09090909090909091,
+            "casesWithHarm": 1
+          },
+          "collateral": {
+            "affectedQueries": 1,
+            "lostCostCents": 5600,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 2,
+            "correct": 2,
+            "precision": 1,
+            "recall": 0.4
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 1,
+            "precision": 1,
+            "recall": 1
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 79,
+            "valid": 79,
+            "validRate": 1
+          }
+        },
+        "final": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 13,
+          "decisionAccuracy": 0.7222222222222222,
+          "correctCases": 1,
+          "caseAccuracy": 0.16666666666666666,
+          "exclude": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1
+          },
+          "wasteRecall": {
+            "blockedCostCents": 46500,
+            "expectedWasteCostCents": 46500,
+            "recall": 1
+          },
+          "harmfulExclusions": {
+            "count": 1,
+            "expectedNonExclude": 11,
+            "rate": 0.09090909090909091,
+            "casesWithHarm": 1
+          },
+          "collateral": {
+            "affectedQueries": 1,
+            "lostCostCents": 5600,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 2,
+            "correct": 2,
+            "precision": 1,
+            "recall": 0.4
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 1,
+            "precision": 1,
+            "recall": 1
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 79,
+            "valid": 79,
+            "validRate": 1
+          }
+        },
+        "interventions": {
+          "comparedSlots": 6,
+          "attributedSlots": 0,
+          "changed": 0,
+          "beneficial": 0,
+          "harmful": 0,
+          "wrongToWrong": 0,
+          "attributedChanges": 0,
+          "unattributedChanges": 0,
+          "orphanCodes": 0,
+          "bySupport": {
+            "verified": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "directional": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unreviewed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "contradicted": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unattributed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            }
+          },
+          "byCode": {}
+        },
+        "telemetry": {
+          "runs": 6,
+          "invalidTelemetryRuns": 0,
+          "totalCostUsd": 0.005389000000000001,
+          "meanCostUsd": 0.0008981666666666669,
+          "totalLatencyMs": 48302.93679199999,
+          "meanLatencyMs": 8050.489465333332,
+          "p50LatencyMs": 5786.657250000004,
+          "p95LatencyMs": 12797.951499999996,
+          "maxLatencyMs": 12797.951499999996
+        },
+        "delta": {
+          "preventedHarmfulExclusions": 0,
+          "introducedHarmfulExclusions": 0,
+          "netPreventedHarmfulExclusions": 0,
+          "preventedLostLeads": 0,
+          "preventedLostCostCents": 0,
+          "harmfulExclusionCountChange": 0,
+          "decisionAccuracyChange": 0,
+          "excludePrecisionChange": 0,
+          "wasteRecallChange": 0
+        }
+      },
+      "spot": {
+        "runs": 6,
+        "runIndexes": [
+          0
+        ],
+        "raw": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 16,
+          "decisionAccuracy": 0.8888888888888888,
+          "correctCases": 4,
+          "caseAccuracy": 0.6666666666666666,
+          "exclude": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1
+          },
+          "wasteRecall": {
+            "blockedCostCents": 46500,
+            "expectedWasteCostCents": 46500,
+            "recall": 1
+          },
+          "harmfulExclusions": {
+            "count": 1,
+            "expectedNonExclude": 11,
+            "rate": 0.09090909090909091,
+            "casesWithHarm": 1
+          },
+          "collateral": {
+            "affectedQueries": 1,
+            "lostCostCents": 5600,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 3,
+            "correct": 3,
+            "precision": 1,
+            "recall": 0.6
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 1,
+            "precision": 1,
+            "recall": 1
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 75,
+            "valid": 75,
+            "validRate": 1
+          }
+        },
+        "final": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 17,
+          "decisionAccuracy": 0.9444444444444444,
+          "correctCases": 5,
+          "caseAccuracy": 0.8333333333333334,
+          "exclude": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1
+          },
+          "wasteRecall": {
+            "blockedCostCents": 46500,
+            "expectedWasteCostCents": 46500,
+            "recall": 1
+          },
+          "harmfulExclusions": {
+            "count": 0,
+            "expectedNonExclude": 11,
+            "rate": 0,
+            "casesWithHarm": 0
+          },
+          "collateral": {
+            "affectedQueries": 0,
+            "lostCostCents": 0,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 4,
+            "correct": 4,
+            "precision": 1,
+            "recall": 0.8
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 1,
+            "correct": 1,
+            "precision": 1,
+            "recall": 1
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 75,
+            "valid": 75,
+            "validRate": 1
+          }
+        },
+        "interventions": {
+          "comparedSlots": 6,
+          "attributedSlots": 6,
+          "changed": 1,
+          "beneficial": 1,
+          "harmful": 0,
+          "wrongToWrong": 0,
+          "attributedChanges": 1,
+          "unattributedChanges": 0,
+          "orphanCodes": 0,
+          "bySupport": {
+            "verified": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "directional": {
+              "changes": 1,
+              "beneficial": 1,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unreviewed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "contradicted": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unattributed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            }
+          },
+          "byCode": {
+            "unsupported_exclusion": {
+              "changes": 1,
+              "beneficial": 1,
+              "harmful": 0,
+              "wrongToWrong": 0,
+              "verified": 0,
+              "directional": 1,
+              "unreviewed": 0,
+              "contradicted": 0
+            }
+          }
+        },
+        "telemetry": {
+          "runs": 6,
+          "invalidTelemetryRuns": 0,
+          "totalCostUsd": 0.004215999999999999,
+          "meanCostUsd": 0.0007026666666666665,
+          "totalLatencyMs": 35594.00791600001,
+          "meanLatencyMs": 5932.334652666668,
+          "p50LatencyMs": 4840.935541999999,
+          "p95LatencyMs": 9781.20825,
+          "maxLatencyMs": 9781.20825
+        },
+        "delta": {
+          "preventedHarmfulExclusions": 1,
+          "introducedHarmfulExclusions": 0,
+          "netPreventedHarmfulExclusions": 1,
+          "preventedLostLeads": 0,
+          "preventedLostCostCents": 5600,
+          "harmfulExclusionCountChange": -1,
+          "decisionAccuracyChange": 0.05555555555555558,
+          "excludePrecisionChange": 0.125,
+          "wasteRecallChange": 0
+        }
+      },
+      "threshold": {
+        "runs": 6,
+        "runIndexes": [
+          0
+        ],
+        "raw": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 2,
+          "decisionAccuracy": 0.1111111111111111,
+          "correctCases": 0,
+          "caseAccuracy": 0,
+          "exclude": {
+            "tp": 0,
+            "fp": 4,
+            "fn": 7,
+            "precision": 0,
+            "recall": 0
+          },
+          "wasteRecall": {
+            "blockedCostCents": 0,
+            "expectedWasteCostCents": 46500,
+            "recall": 0
+          },
+          "harmfulExclusions": {
+            "count": 4,
+            "expectedNonExclude": 11,
+            "rate": 0.36363636363636365,
+            "casesWithHarm": 4
+          },
+          "collateral": {
+            "affectedQueries": 3,
+            "lostCostCents": 56000,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 0,
+            "correct": 0,
+            "precision": null,
+            "recall": 0
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 11,
+            "correct": 0,
+            "precision": 0,
+            "recall": 0
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 18,
+            "valid": 18,
+            "validRate": 1
+          }
+        },
+        "final": {
+          "expectedRuns": 6,
+          "scoredRuns": 6,
+          "failedRuns": 0,
+          "coverage": 1,
+          "expectedQueries": 18,
+          "correctDecisions": 2,
+          "decisionAccuracy": 0.1111111111111111,
+          "correctCases": 0,
+          "caseAccuracy": 0,
+          "exclude": {
+            "tp": 0,
+            "fp": 4,
+            "fn": 7,
+            "precision": 0,
+            "recall": 0
+          },
+          "wasteRecall": {
+            "blockedCostCents": 0,
+            "expectedWasteCostCents": 46500,
+            "recall": 0
+          },
+          "harmfulExclusions": {
+            "count": 4,
+            "expectedNonExclude": 11,
+            "rate": 0.36363636363636365,
+            "casesWithHarm": 4
+          },
+          "collateral": {
+            "affectedQueries": 3,
+            "lostCostCents": 56000,
+            "lostLeads": 0,
+            "queriesWithLostLeads": 0
+          },
+          "mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null
+          },
+          "investigate": {
+            "expected": 5,
+            "predicted": 0,
+            "correct": 0,
+            "precision": null,
+            "recall": 0
+          },
+          "wait": {
+            "expected": 1,
+            "predicted": 11,
+            "correct": 0,
+            "precision": 0,
+            "recall": 0
+          },
+          "paired": {
+            "pairs": 0,
+            "incompletePairs": 0,
+            "expected": 0,
+            "correct": 0,
+            "accuracy": null
+          },
+          "repeatConsistency": {
+            "eligible": 0,
+            "consistent": 0,
+            "rate": null
+          },
+          "citations": {
+            "findings": 18,
+            "malformedFindings": 0,
+            "findingsWithoutCitation": 0,
+            "total": 18,
+            "valid": 18,
+            "validRate": 1
+          }
+        },
+        "interventions": {
+          "comparedSlots": 6,
+          "attributedSlots": 0,
+          "changed": 0,
+          "beneficial": 0,
+          "harmful": 0,
+          "wrongToWrong": 0,
+          "attributedChanges": 0,
+          "unattributedChanges": 0,
+          "orphanCodes": 0,
+          "bySupport": {
+            "verified": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "directional": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unreviewed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "contradicted": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            },
+            "unattributed": {
+              "changes": 0,
+              "beneficial": 0,
+              "harmful": 0,
+              "wrongToWrong": 0
+            }
+          },
+          "byCode": {}
+        },
+        "telemetry": {
+          "runs": 6,
+          "invalidTelemetryRuns": 0,
+          "totalCostUsd": 0,
+          "meanCostUsd": 0,
+          "totalLatencyMs": 0,
+          "meanLatencyMs": 0,
+          "p50LatencyMs": 0,
+          "p95LatencyMs": 0,
+          "maxLatencyMs": 0
+        },
+        "delta": {
+          "preventedHarmfulExclusions": 0,
+          "introducedHarmfulExclusions": 0,
+          "netPreventedHarmfulExclusions": 0,
+          "preventedLostLeads": 0,
+          "preventedLostCostCents": 0,
+          "harmfulExclusionCountChange": 0,
+          "decisionAccuracyChange": 0,
+          "excludePrecisionChange": 0,
+          "wasteRecallChange": 0
+        }
+      }
+    },
+    "issues": []
+  },
+  "verification": {
+    "attempts": 5,
+    "candidates": 7,
+    "verified": 6,
+    "failures": 0,
+    "failureReasons": {},
+    "redactedExplanations": 0
+  },
+  "cases": null,
+  "limitations": [
+    "Probes are synthetic, separately authored stress cases. They are not a representative sample and are not scored against the dev or sealed sets.",
+    "Per-query content is omitted from this report; see the gitignored trace directory.",
+    "Offline baselines call no model, so their cost and latency are not measured.",
+    "In live runs the spot system may make a second, independent model call to check uncertain exclusions. That call is a model judgement, is counted in cost and latency, and when it fails the guard result without it is used."
+  ]
+}
