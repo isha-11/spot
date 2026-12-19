@@ -100,11 +100,11 @@ function IconReadback() {
   );
 }
 
-const STEPS: { icon: ReactNode; title: string; body: string; sample: string }[] = [
-  { icon: <IconEvidence />, title: 'Check evidence and collateral', body: 'Does the data support the block, and what else would it stop?', sample: 'Sample: “free” appears in 3 sample search terms, none for the product.' },
-  { icon: <IconApproval />, title: 'Human approval required', body: 'Nothing moves until a person says yes.', sample: 'Sample: waiting for a person. Nothing approved.' },
-  { icon: <IconWrite />, title: 'Revalidate, then exact write', body: 'Re-check just before acting, then change one named ad group.', sample: 'Sample: one ad group, one negative keyword.' },
-  { icon: <IconReadback />, title: 'Verify by read-back', body: 'Read the change back and confirm it matches.', sample: 'Sample: read-back matches the proposal.' },
+const STEPS: { icon: ReactNode; title: string; body: string }[] = [
+  { icon: <IconEvidence />, title: 'Check the evidence', body: 'Would the block also catch a buyer?' },
+  { icon: <IconApproval />, title: 'Ask for approval', body: 'A person must approve the exact search.' },
+  { icon: <IconWrite />, title: 'Recheck and apply', body: 'If still safe, block only that search in one ad group.' },
+  { icon: <IconReadback />, title: 'Verify the change', body: 'Read the account back before reporting success.' },
 ];
 
 export function ProofSequence() {
@@ -116,7 +116,6 @@ export function ProofSequence() {
       <section className={styles.section} aria-labelledby="proof-flow-h">
         <p className={styles.eyebrow}>Guardrails</p>
         <h2 id="proof-flow-h" className={styles.h2}>Before a block goes through</h2>
-        <p className={styles.lede}>Four checks, in order. Skipping one is not an option.</p>
         <ol ref={flow.ref} className={styles.flow} data-state={flow.state}>
           {STEPS.map((s, i) => (
             <li key={s.title} className={styles.step} style={{ ['--i' as string]: i }}>
@@ -124,12 +123,11 @@ export function ProofSequence() {
               <span className={styles.stepNum}>Step {i + 1}</span>
               <h3 className={styles.h3}>{s.title}</h3>
               <p className={styles.body}>{s.body}</p>
-              <p className={styles.sample}>{s.sample}</p>
             </li>
           ))}
         </ol>
         <p className={styles.sim}>
-          <strong>Simulated illustration.</strong> The sample lines are made up to show the shape. Nothing here was approved or written to an ad account.
+          <strong>Simulated workflow.</strong> No live ad account is connected.
         </p>
       </section>
 
