@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding, IntentInput } from '../lib/intent/contracts';
-import { MAX_CANDIDATES, verifyExclusions } from '../lib/intent/verify';
+import { MAX_CANDIDATES, MAX_CONTEXT_CHARS, MAX_FACT_CHARS, verifyExclusions } from '../lib/intent/verify';
 import type { CompleteRequest, CompleteResponse } from '../lib/llm/types';
 
 const usage = { inputTokens: 1, outputTokens: 1, costUsd: 0 };
@@ -179,5 +179,82 @@ describe('verifyExclusions', () => {
     const m = mock({ results: [res('q1', 'explicit_boundary', { factId: 'f1', quote: 'Everything is excluded.' })] });
     const r = await verifyExclusions(input, [finding('q1')], { model: 'm', complete: m.complete });
     expect(r.verified).toEqual([]);
+  });
+
+  it('fails closed without a call when a fact, query or the context is too large', async () => {
+    const big = mkInput(1);
+    big.business.facts[2].text = 'x'.repeat(MAX_FACT_CHARS + 1);
+    const longQuery = mkInput(1);
+    longQuery.queries[0].text = 'y'.repeat(501);
+    const many = mkInput(MAX_CANDIDATES);
+    many.business.facts = Array.from({ length: 80 }, (_, i) => ({ id: `g${i}`, text: 'z'.repeat(MAX_FACT_CHARS) }));
+    expect(80 * MAX_FACT_CHARS).toBeGreaterThan(MAX_CONTEXT_CHARS);
+    for (const input of [big, longQuery, many]) {
+      const m = mock({ results: [] });
+      const cands = input.queries.map((q) => finding(q.id, ['f1']));
+      const r = await verifyExclusions(input, cands, { model: 'm', complete: m.complete });
+      expect(r).toEqual({ verified: [], error: 'context too large' });
+      expect(m.calls).toHaveLength(0);
+    }
+  });
+
+  it('sends facts and queries unclipped, including a max-size owner clarification', async () => {
+    const input = mkInput(1);
+    const answer = 'A'.repeat(500);
+    const question = 'Q'.repeat(300);
+    const text = `The business owner answered the question "${question}" with: ${answer}`;
+    input.business.facts.push({ id: 'f4', text });
+    input.queries[0].text = 'w'.repeat(500);
+    const m = mock({ results: [res('q1', 'plausible')] });
+    const r = await verifyExclusions(input, [finding('q1')], { model: 'm', complete: m.complete });
+    expect(r.error).toBeUndefined();
+    const sent = JSON.parse(m.calls[0].messages[1].content as string);
+    expect(sent.facts.find((f: { id: string }) => f.id === 'f4').text).toBe(text);
+    expect(sent.queries[0].text).toHaveLength(500);
+  });
+
+  it('accepts unrelated_goal citing a positive description', async () => {
+    const m = mock({ results: [res('q1', 'unrelated_goal', { factId: 'f1', quote: 'We sell commercial espresso machines.' })] });
+    const r = await verifyExclusions(mkInput(1), [finding('q1')], { model: 'm', complete: m.complete });
+    expect(r.verified).toEqual(['q1']);
+  });
+
+  it('rejects explicit_boundary that only cites a positive customer description', async () => {
+    const input = mkInput(1);
+    input.business.facts.push({ id: 'f5', text: 'We serve cafes and restaurants.' });
+    const m = mock({ results: [res('q1', 'explicit_boundary', { factId: 'f5', quote: 'We serve cafes and restaurants.' })] });
+    const r = await verifyExclusions(input, [finding('q1', ['f5'])], { model: 'm', complete: m.complete });
+    expect(r.verified).toEqual([]);
+  });
+
+  it('accepts restrictive wording like only and exclusively', async () => {
+    const input = mkInput(1);
+    input.business.facts.push({ id: 'f6', text: 'We sell exclusively to cafes.' });
+    const m = mock({ results: [res('q1', 'explicit_boundary', { factId: 'f6', quote: 'We sell exclusively to cafes.' })] });
+    const r = await verifyExclusions(input, [finding('q1', ['f6'])], { model: 'm', complete: m.complete });
+    expect(r.verified).toEqual(['q1']);
+  });
+
+  it('judges owner clarifications on the answer, never the question', async () => {
+    const fact = (q: string, a: string) => `The business owner answered the question "${q}" with: ${a}`;
+    const cases: Array<[string, string, string, boolean]> = [
+      ['Do you sell to households?', 'No. We only sell to businesses.', 'explicit_boundary', true],
+      ['Do you not sell to households?', 'Yes.', 'explicit_boundary', false],
+      ['Do you only sell used items?', 'We sell new and used.', 'explicit_boundary', false],
+      ['Do you sell to households?', 'Yes, we do not mind homes.', 'explicit_boundary', false],
+      ['Do you sell to households?', 'Yes.', 'unrelated_goal', true],
+    ];
+    for (const [q, a, rel, expected] of cases) {
+      const input = mkInput(1);
+      const text = fact(q, a);
+      input.business.facts.push({ id: 'f7', text });
+      const m = mock({ results: [res('q1', rel, { factId: 'f7', quote: text })] });
+      const r = await verifyExclusions(input, [finding('q1', ['f7'])], { model: 'm', complete: m.complete });
+      expect(r.verified.length === 1, `${q} / ${a}`).toBe(expected);
+    }
+    const input = mkInput(1);
+    input.business.facts.push({ id: 'f7', text: fact('Do you sell to households?', 'No.') });
+    const m = mock({ results: [res('q1', 'explicit_boundary', { factId: 'f7', quote: 'No.' })] });
+    expect((await verifyExclusions(input, [finding('q1', ['f7'])], { model: 'm', complete: m.complete })).verified).toEqual([]);
   });
 });
