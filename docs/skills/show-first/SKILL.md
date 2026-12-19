@@ -19,7 +19,7 @@ Turn any brief into one complete, polished website in a single pass. The visitor
 
 ## Adapt to site type
 
-- **Utilitarian** (tools, dashboards, docs, booking): the demonstration is the tool itself, prefilled and running on load. Keep navigation and density practical.
+- **Utilitarian** (tools, dashboards, docs, booking): the demonstration is the tool itself, prefilled and running on load.
 - **Content** (blogs, portfolios, publications): the demonstration is the best piece of content, excerpted and visible at once. Prioritize typography, reading comfort and clear wayfinding.
 
 ## Theme and motion
