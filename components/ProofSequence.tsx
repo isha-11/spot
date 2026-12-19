@@ -105,17 +105,17 @@ const ROWS: { icon: ReactNode; name: string; lines: ReactNode[]; gate?: boolean 
     icon: <IconApproval />,
     name: 'Human decides',
     gate: true,
-    lines: [<>waits for a person <i>→</i> if approved</>],
+    lines: [<>Approve this exact search or reject the change.</>],
   },
   {
     icon: <IconScope />,
     name: 'Revalidate',
-    lines: [<>one exact negative, one ad group · drift stops the write</>],
+    lines: [<>one exact negative, one ad group · stop if the account has changed</>],
   },
   {
     icon: <IconReadback />,
     name: 'Read back',
-    lines: [<>shows <code>{TRACE.scope.adGroupId}</code> · exact · “{TRACE.scope.keyword}”</>],
+    lines: [<>confirmed match · <code>{TRACE.scope.adGroupId}</code> · exact · “{TRACE.scope.keyword}”</>],
   },
 ];
 
@@ -167,24 +167,23 @@ export function ProofSequence() {
         <div className={styles.term}>
           <p className={styles.termBar}>
             <span>Durable turn log · Northwind Coffee</span>
-            <span className={styles.tag}>illustrative · synthetic · not live telemetry</span>
+            <span className={styles.tag}>Synthetic example</span>
           </p>
           <ol ref={trace.ref} data-reveal={trace.state} className={styles.log}>
             {ROWS.map((r, i) => (
-              <li key={r.name} className={styles.row} data-gate={r.gate ? '' : undefined}>
+              <li key={r.name} className={styles.logRow} data-gate={r.gate ? '' : undefined}>
                 <span className={styles.node} aria-hidden="true">{r.icon}</span>
                 <span className={styles.name}><span className={styles.num}>{i + 1}</span> {r.name}</span>
                 <span className={styles.rec}>
                   {r.lines.map((l, j) => <span key={j} className={styles.recLine}>{l}</span>)}
                 </span>
-                {r.gate ? <span className={styles.gateNote}>approval boundary · no approve control on this page</span> : null}
+                {r.gate ? <span className={styles.gateNote}>Only approved proposals continue.</span> : null}
               </li>
             ))}
           </ol>
         </div>
         <p className={styles.durable}>
-          If a worker dies mid-audit, its replacement replays the saved model response instead of calling the model again, and a
-          retried write reuses the same idempotency key.{' '}
+          After a crash, a worker can reuse a saved model response. A retried write uses the same idempotency key.{' '}
           <Link href="/how-it-works" className={styles.link}>How it works</Link>
         </p>
         <details className={styles.inspect}>
