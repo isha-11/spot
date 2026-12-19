@@ -847,15 +847,15 @@ export default function EvalsPage() {
             <li>Hard checks are fixed code rules. They compare the answer with the case input.</li>
             {hasVerification ? (
               <li>
-                This report also used a second look at ambiguous proposed blocks. It runs only when the evidence the model cited does not match the business facts word for word. A second call to the same model does not see the first judgement. It must quote the business evidence that supports the block. If it cannot, the block is not kept as a block.
+                This report also used a second look at ambiguous proposed blocks. It runs only when the code can’t tell from the wording whether a cited business fact rules out this search. A second call to the same model does not see the first answer. It must quote the business fact that supports the block. If it cannot, the block is stopped.
               </li>
             ) : (
               <li>
                 This saved report has no <code>verification</code> data, so it was produced before the second look existed. Everything below comes from the hard checks alone.
               </li>
             )}
-            <li>The second look is an extra filter, not proof. The same model can repeat the same mistake. It cannot override the lead, collateral or approval checks.</li>
-            <li>The wording of a rejected block may be withheld. That does not change the recommendation.</li>
+            <li>The second look is an extra filter, not proof. The same model can repeat the same mistake. It cannot override the checks for qualified leads, blocking other searches, or approval.</li>
+            <li>If the explanation for a block can’t be verified, the block is always stopped. Only for keep, wait or fix-the-page answers with complete citations may unverifiable wording be withheld without changing the recommendation.</li>
           </ul>
         </div>
         <Disclosure title="Raw versus final, per system">

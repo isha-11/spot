@@ -212,17 +212,18 @@ export default function HowItWorksPage() {
                 with no cited evidence, does not pass.
               </li>
               <li>
-                <b>A second look, only for ambiguous blocks.</b> If the evidence cited for a proposed block does not match your
-                facts word for word, the same model is asked again. It does not see its first answer, and it must quote your
-                business facts. No quote, no block.
+                <b>A second look, only for unclear blocks.</b> When the code can’t tell from the wording whether a cited
+                business fact rules out a search, the same model is asked again. It does not see its first answer, and it must
+                quote your business fact. No quote, no block.
               </li>
               <li>
-                <b>What it cannot do.</b> The second look never overrides the lead, collateral or approval checks. It is not
-                proof: the same model can make the same mistake twice.
+                <b>What it cannot do.</b> The second look never overrides the checks for qualified leads, blocking other
+                searches, or approval. It is not proof: the same model can make the same mistake twice.
               </li>
               <li>
                 <b>What you see.</b> The final answer is what you see before you approve anything. It reaches the account only
-                if you approve. If a block is rejected, the wording behind it may be withheld. The recommendation stays the same.
+                if you approve. A block whose explanation can’t be verified is always stopped. Only for keep, wait or
+                fix-the-page answers with complete citations may unverifiable wording be withheld without changing the answer.
               </li>
             </ul>
           </Section>
