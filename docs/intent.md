@@ -13,16 +13,17 @@ Not a PRD. `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol
 | Revalidation before write | `lib/intent/revalidate.ts` |
 
 ## Optional second check (`lib/intent/verify.ts`, `lib/intent/review.ts`)
-`reviewFindings` runs the guard, asks one batched model call about the exclusions the guard flagged as candidates, then guards again with the confirmed ids. Only the benchmark's `spot` system uses it; the product worker calls `guardFindings` once and makes no second call. It exists because the lexical support check misses paraphrases. A candidate is confirmed only with a cited business fact id and a quote that is a complete, unhedged statement of that fact, and the original finding must have cited the same fact. The call never sees the first decision or reason. It is a model judgement from the same model as the first call, so it is a second opinion, not independent proof. Malformed output, a provider error, a cost cap, an oversized context or more than the candidate cap leave the guard-only result in place. It never creates an action.
+`reviewFindings` runs the guard, asks one batched model call about the exclusions the guard flagged as candidates, then guards again with the confirmed ids. Both the product worker (`worker/intent.ts`) and the benchmark's `spot` system use it. It exists because the lexical support check misses paraphrases. A candidate is confirmed only with a cited business fact id and a quote that is a complete, unhedged statement of that fact, and the original finding must have cited the same fact. The call never sees the first decision or reason. It is a model judgement from the same model as the first call, so it is a second opinion, not independent proof. In the worker, a provider error or unusable recording on the second step falls back to the guard-only result; a reached run cost cap stops the turn with `run_cap_reached`. Elsewhere, malformed output, an oversized context or more than the candidate cap also leave the guard-only result in place. It never creates an action.
 
 ## Structural vs semantic checks
-Code checks structure: schema, id existence, one finding per query, citation ids, safe negative syntax, simulated collateral, and no numbers or savings claims in reasons. It does not check that a reason is true or that a cited item supports it. Citation validity in scores is structural only; semantic quality is judged by labels on synthetic cases, which are one author's judgment.
+Code checks structure: schema, id existence, one finding per query, citation ids, safe negative syntax, simulated collateral, and no ungrounded numbers or savings claims in reasons. Malformed or incomplete model output is rejected as a whole. It does not check that a reason is true or that a cited item supports it. Citation validity in scores is structural only; semantic quality is judged by labels on synthetic cases, which are one author's judgment.
 
 ## Question the product answers
 Is a paid-search click wrong traffic, or right traffic sent to the wrong destination? Per query the decision is one of `exclude | keep | mismatch | investigate | wait`.
 
 ## Division of labour
-- LLM: classifies intent. Output is a `Finding` per query citing fact/query/ad/page ids, plus a missing-context `question` when it says `investigate`. It emits no numbers.
+- LLM: classifies intent. Output is a `Finding` per query citing fact/query/ad/page ids, plus a missing-context `question` when it says `investigate`. It is told to emit no numbers; the guard checks prose for ungrounded ones.
+- LLM, second step: for exclusions the guard could not match lexically, one optional confirmation call (see above).
 - Code: computes metrics, safety, collateral and grouped review. Thresholds live in code only, not in contracts.
 - Executable action: only exact ad-group negatives, after human approval and revalidation against current state.
 
