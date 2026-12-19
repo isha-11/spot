@@ -212,7 +212,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         {hasFindings && !outdated ? <p className={s.lede}>Each search below has a recommended next move.</p> : null}
         <p className={s.demo}>
           {STATIC_DEMO
-            ? 'Prepared interactive walkthrough: made-up business and numbers. Your decisions and confirmations are simulated in this browser only. No live model calls, and nothing here reviews your own answers.'
+            ? 'Prepared demo. Decisions stay in this browser. No live model calls or real ad spend.'
             : 'Demo: made-up business and numbers. No real spend.'}
         </p>
         {outdated ? (

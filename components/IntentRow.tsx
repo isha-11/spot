@@ -72,7 +72,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
         <p className={`${s.pill} ${s[`tone_${outcome.tone}`]}`} role="status">
           {outcome.label}
           {outcome.detail ? <span className={s.pillDetail}> · {outcome.detail}</span> : null}
-          {STATIC_DEMO ? <span className={s.pillDetail}> · Simulated in this browser only. No ad account was changed.</span> : null}
+          {STATIC_DEMO ? <span className={s.pillDetail}> · Simulated, no account changed.</span> : null}
         </p>
       ) : null}
       {row.decisionRecord ? (
