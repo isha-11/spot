@@ -3,6 +3,7 @@ import { getTurnById, getTurnDecisions, getTurnLedger, getTurnProposals } from '
 import { computeAuditWindows } from '../agent/windows';
 import {
   SHOWCASE_ACCOUNT_ID,
+  SHOWCASE_MODEL,
   SHOWCASE_TURN_ID,
   checkDemoCaps,
   ensureMockAccount,
@@ -14,7 +15,7 @@ import { newTurnId } from '../ids';
 import { defaultModelForProvider, getProvider } from '../llm/types';
 import { MockAdsClient, MockAdsError, type NegativeRow } from '../mock-ads-client';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../types';
-import { IntentInputSchema, citableIds, type Finding, type IntentInput } from './contracts';
+import { FindingSchema, IntentInputSchema, citableIds, type Finding, type IntentInput } from './contracts';
 import { auditFingerprint } from './guard';
 import type { Negative } from './matching';
 import { insertAudit, loadAudit, type Blocked } from './store';
@@ -85,6 +86,14 @@ export async function auditView(turnId: string): Promise<AuditView | null> {
   return { input: audit.input, findings: audit.findings, blocked: audit.blocked, existing: audit.existing };
 }
 
+export type ClarificationView = {
+  previousTurnId: string;
+  queryId: string;
+  question: string;
+  answer: string;
+  previousFindings: Finding[];
+};
+
 export type TurnPayload = {
   turn: Turn;
   proposals: Proposal[];
@@ -92,7 +101,138 @@ export type TurnPayload = {
   ledger: LedgerEntry[];
   readOnly: boolean;
   audit: AuditView | null;
+  clarification?: ClarificationView | null;
+  latestReviewId?: string | null;
 };
+
+const StoredClarificationSchema = z.strictObject({
+  previousTurnId: z.string().min(1).max(100),
+  queryId: z.string().min(1).max(200),
+  question: z.string().min(1).max(300),
+  answer: z.string().min(1).max(MAX_ANSWER_CHARS),
+});
+type StoredClarification = z.infer<typeof StoredClarificationSchema>;
+
+function canonicalQuestion(raw: string | undefined): string {
+  return (raw ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+
+/**
+ * Context for a turn that was queued from a clarification. Reads the structured
+ * record stored on its audit.requested event and re-verifies it against the
+ * previous turn: same visitor and account, an older business version, and a
+ * valid final investigate finding for that query with the same question.
+ * Anything that does not check out yields null.
+ */
+async function clarificationView(turn: Turn): Promise<ClarificationView | null> {
+  if (!turn.visitorId) return null;
+  const event = await query<{ clarification: unknown; absent: boolean }>(
+    `SELECT payload->'clarification' AS clarification, NOT (payload ? 'clarification') AS absent FROM events
+     WHERE turn_id = $1 AND type = 'audit.requested' ORDER BY seq LIMIT 1`,
+    [turn.id],
+  );
+  if (!event.rows[0]) return null;
+  if (event.rows[0].absent) return legacyClarificationView(turn);
+  const raw = event.rows[0].clarification;
+  const parsed = StoredClarificationSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const stored: StoredClarification = parsed.data;
+  if (stored.previousTurnId === turn.id) return null;
+
+  const previous = await query<{ findings: unknown; version: number | string | null; current: number | string | null }>(
+    `SELECT a.findings,
+            a.input->'business'->>'version' AS version,
+            (SELECT c.input->'business'->>'version' FROM intent_audits c WHERE c.turn_id = $4) AS current
+     FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+     WHERE t.id = $1 AND t.visitor_id = $2 AND t.account_id = $3`,
+    [stored.previousTurnId, turn.visitorId, turn.accountId, turn.id],
+  );
+  const row = previous.rows[0];
+  if (!row || row.findings === null) return null;
+  if (!(Number(row.version) < Number(row.current))) return null;
+  const findings = z.array(FindingSchema).safeParse(row.findings);
+  if (!findings.success) return null;
+  const match = findings.data.find((f) => f.queryId === stored.queryId && f.decision === 'investigate');
+  if (!match || canonicalQuestion(match.question) !== stored.question) return null;
+  return { ...stored, previousFindings: findings.data };
+}
+
+const LEGACY_FACT_PREFIX = 'The business owner answered the question "';
+const LEGACY_FACT_INFIX = '" with: ';
+
+/**
+ * Backward compatibility for the first clarification of an original seeded demo
+ * created before the structured record existed. Deliberately narrow: it only
+ * answers when every link can be proven from stored data, and never guesses.
+ */
+async function legacyClarificationView(turn: Turn): Promise<ClarificationView | null> {
+  if (!turn.visitorId) return null;
+  const owner = [turn.visitorId, turn.accountId];
+  const [versions, ownedOnes] = await Promise.all([
+    query<{ id: string; version: string | null; input: IntentInput | null }>(
+      `SELECT t.id, a.input->'business'->>'version' AS version,
+              CASE WHEN t.id = $3 THEN a.input ELSE NULL END AS input
+       FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+       WHERE t.visitor_id = $1 AND t.account_id = $2
+         AND a.input->'business'->>'version' IN ('1', '2')`,
+      [...owner, turn.id],
+    ),
+    query<{ id: string; model: string | null; input: IntentInput; findings: unknown }>(
+      `SELECT t.id, t.model, a.input, a.findings
+       FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+       WHERE t.visitor_id = $1 AND t.account_id = $2 AND a.input->'business'->>'version' = '1'`,
+      owner,
+    ),
+  ]);
+  const current = versions.rows.find((r) => r.id === turn.id);
+  if (!current || current.version !== '2' || !current.input) return null;
+  const earlier = await query<{ id: string }>(
+    `SELECT t.id FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+     WHERE t.visitor_id = $1 AND t.account_id = $2 AND a.input->'business'->>'version' = '2'
+       AND t.id <> $3
+       AND (t.created_at, t.id) < (SELECT t2.created_at, t2.id FROM turns t2 WHERE t2.id = $3)`,
+    [...owner, turn.id],
+  );
+  if (earlier.rows.length > 0 || ownedOnes.rows.length !== 1) return null;
+  const prev = ownedOnes.rows[0]!;
+  if (prev.model !== SHOWCASE_MODEL || prev.findings === null) return null;
+  const findings = z.array(FindingSchema).safeParse(prev.findings);
+  if (!findings.success) return null;
+
+  const before = prev.input;
+  const after = current.input;
+  const added = after.business.facts.slice(before.business.facts.length);
+  if (added.length !== 1 || after.business.facts.length !== before.business.facts.length + 1) return null;
+  const sameFacts = before.business.facts.every((f, i) => JSON.stringify(f) === JSON.stringify(after.business.facts[i]));
+  const strip = (i: IntentInput) => ({ ...i, business: { ...i.business, version: 0, facts: [] } });
+  if (!sameFacts || JSON.stringify(strip(before)) !== JSON.stringify(strip(after))) return null;
+  const fact = added[0]!;
+  if (!fact.id.startsWith('f_clarification_2')) return null;
+
+  const matches = findings.data.flatMap((f) => {
+    if (f.decision !== 'investigate') return [];
+    const question = canonicalQuestion(f.question);
+    const prefix = `${LEGACY_FACT_PREFIX}${question}${LEGACY_FACT_INFIX}`;
+    return question && fact.text.startsWith(prefix) ? [{ f, question, answer: fact.text.slice(prefix.length) }] : [];
+  });
+  if (matches.length !== 1) return null;
+  const { f, question, answer } = matches[0]!;
+  if (answer.length === 0 || answer.length > MAX_ANSWER_CHARS || cleanAnswer(answer) !== answer) return null;
+  return { previousTurnId: prev.id, queryId: f.queryId, question, answer, previousFindings: findings.data };
+}
+
+/** Newest owned turn of the same account whose business version is higher than this turn's. */
+async function supersedingTurnId(turn: Turn, version: number): Promise<string | null> {
+  if (!turn.visitorId) return null;
+  const result = await query<{ id: string }>(
+    `SELECT t.id FROM turns t JOIN intent_audits a ON a.turn_id = t.id
+     WHERE t.visitor_id = $1 AND t.account_id = $2
+       AND (a.input->'business'->>'version')::int > $3
+     ORDER BY (a.input->'business'->>'version')::int DESC, t.created_at DESC, t.id DESC LIMIT 1`,
+    [turn.visitorId, turn.accountId, version],
+  );
+  return result.rows[0]?.id ?? null;
+}
 
 export async function turnPayload(access: TurnAccess): Promise<TurnPayload> {
   const id = access.turn.id;
@@ -102,7 +242,13 @@ export async function turnPayload(access: TurnAccess): Promise<TurnPayload> {
     getTurnLedger(id),
     auditView(id),
   ]);
-  return { turn: access.turn, proposals, decisions, ledger, readOnly: access.readOnly, audit };
+  const payload: TurnPayload = { turn: access.turn, proposals, decisions, ledger, readOnly: access.readOnly, audit };
+  if (access.readOnly) return payload;
+  payload.clarification = await clarificationView(access.turn);
+  const latest = audit ? await supersedingTurnId(access.turn, audit.input.business.version) : null;
+  payload.latestReviewId = latest;
+  if (latest) payload.readOnly = true;
+  return payload;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,7 +289,7 @@ async function applyClarification(
   accountId: string,
   current: IntentInput,
   clarification: Clarification,
-): Promise<IntentInput> {
+): Promise<{ input: IntentInput; record: StoredClarification }> {
   const answer = cleanAnswer(clarification.answer);
   if (answer.length === 0) throw new WebError(400, 'bad_request', 'answer must not be empty');
   if (answer.length > MAX_ANSWER_CHARS) {
@@ -176,7 +322,7 @@ async function applyClarification(
   }
 
   const version = current.business.version + 1;
-  const question = (finding.question ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const question = canonicalQuestion(finding.question);
   const next: IntentInput = {
     ...current,
     business: {
@@ -193,7 +339,10 @@ async function applyClarification(
   };
   const parsed = IntentInputSchema.safeParse(next);
   if (!parsed.success) throw new WebError(500, 'internal_error', 'clarification produced an invalid input');
-  return parsed.data;
+  return {
+    input: parsed.data,
+    record: { previousTurnId: clarification.turnId, queryId: clarification.queryId, question, answer },
+  };
 }
 
 /**
@@ -245,8 +394,11 @@ export async function requestAudit(
     if (!locked.rows[0]) throw new WebError(404, 'account_not_found', `account ${accountId} not found`);
     let input = locked.rows[0].input;
 
+    let record: StoredClarification | null = null;
     if (request.clarification) {
-      input = await applyClarification(visitorId, accountId, input, request.clarification);
+      const applied = await applyClarification(visitorId, accountId, input, request.clarification);
+      input = applied.input;
+      record = applied.record;
     }
     const violation = await checkDemoCaps({ accountId, visitorId });
     if (violation) throw new WebError(429, 'demo_cap', violation.message);
@@ -272,6 +424,7 @@ export async function requestAudit(
         to: windows.to,
         agentVersion: 'v1',
         businessVersion: input.business.version,
+        ...(record ? { clarification: record } : {}),
       },
       { client: tx, notify: false },
     );
