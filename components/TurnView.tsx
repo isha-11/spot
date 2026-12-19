@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
 import { IntentRow } from './IntentRow';
-import { buildRows, canDecide, groupRows, usd, type IntentAudit } from './intent-view';
+import { buildRows, canDecide, groupRows, isAlreadyBlocked, usd, type IntentAudit } from './intent-view';
 import { ReviewUpdate, type UpdatePhase } from './ReviewUpdate';
-import { compareReviews, isAlreadyBlocked, latestOwnerFact, type Clarification } from './review-change';
+import { compareReviews, latestOwnerFact, type Clarification } from './review-change';
 import { useTurnRefresh } from './useTurnRefresh';
 import s from './intent.module.css';
 
@@ -32,6 +32,7 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
   const [navTo, setNavTo] = useState<string | null>(null);
+  const [navAnswered, setNavAnswered] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
   const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export function TurnView({ turnId }: { turnId: string }) {
     [data, audit],
   );
   const waiting = rows.filter((r) => canDecide(r, readOnly)).length;
-  const questions = rows.filter((r) => r.decision === 'investigate' && r.question && !isAlreadyBlocked(r.blockedReason)).length;
+  const questions = rows.filter((r) => r.decision === 'investigate' && r.question && !isAlreadyBlocked(r)).length;
   const totals = useMemo(() => {
     const q = audit?.input.queries ?? [];
     return {
@@ -100,12 +101,13 @@ export function TurnView({ turnId }: { turnId: string }) {
     const res = await clientPost<{ turnId: string }>('/api/audits', { accountId: data.turn.accountId });
     setStarting(false);
     if (!res.ok) return setActionError(res.error);
-    if (res.data?.turnId) goTo(res.data.turnId);
+    if (res.data?.turnId) goTo(res.data.turnId, false);
     else setActionError('No new review was returned.');
   }
 
-  function goTo(id: string) {
+  function goTo(id: string, answered: boolean) {
     setNavTo(id);
+    setNavAnswered(answered);
     setFilter('all');
     setJump(null);
     setFocusToken((n) => n + 1);
@@ -119,7 +121,7 @@ export function TurnView({ turnId }: { turnId: string }) {
     const res = await clientPost<{ turnId: string }>('/api/audits', { accountId: data.turn.accountId });
     setStarting(false);
     if (!res.ok) return setRetryError(res.error);
-    if (res.data?.turnId) goTo(res.data.turnId);
+    if (res.data?.turnId) goTo(res.data.turnId, true);
     else setRetryError('No new review was returned.');
   }
 
@@ -195,7 +197,7 @@ export function TurnView({ turnId }: { turnId: string }) {
             This is an earlier review. The business information has changed.{' '}
             <Link className={s.inlineLink} href={`/t/${encodeURIComponent(latestId!)}`}>View latest review</Link>
           </p>
-        ) : readOnly && !navigating ? (
+        ) : data && readOnly && !navigating ? (
           <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p>
         ) : null}
       </header>
@@ -204,6 +206,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         <ReviewUpdate
           phase={phase}
           clarification={clarification}
+          answered={!!clarification || (fromNav && navAnswered)}
           searchText={searchText}
           change={change}
           readOnly={readOnly}
@@ -304,7 +307,7 @@ export function TurnView({ turnId }: { turnId: string }) {
                 accountId={turn!.accountId}
                 readOnly={readOnly}
                 onChanged={() => void refetch()}
-                onNavigate={goTo}
+                onNavigate={(id) => goTo(id, true)}
               />
             ))}
           </ul>

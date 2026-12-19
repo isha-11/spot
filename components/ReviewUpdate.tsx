@@ -12,6 +12,8 @@ export type UpdatePhase = 'loading' | 'queued' | 'running' | 'failed' | 'complet
 type Props = {
   phase: UpdatePhase;
   clarification: Clarification | null;
+  /** True when this review was started by an owner answer. */
+  answered: boolean;
   /** Text of the answered search; falls back to the clarification's search id. */
   searchText: string | null;
   change: ReviewChange | null;
@@ -27,7 +29,7 @@ type Props = {
   onRecheck: () => void;
 };
 
-const STEPS = ['Answer saved', 'Waiting to start', 'Reviewing searches', 'Done'] as const;
+const stepsFor = (answered: boolean) => [answered ? 'Answer saved' : 'Review requested', 'Waiting to start', 'Reviewing searches', 'Done'];
 
 function stepIndex(phase: UpdatePhase): number {
   switch (phase) {
@@ -44,11 +46,18 @@ function stepIndex(phase: UpdatePhase): number {
   }
 }
 
-const PENDING_TEXT: Record<'loading' | 'queued' | 'running', string> = {
-  loading: 'Your answer is saved. Opening the new review.',
-  queued: 'Your answer is saved. The new review is waiting to start.',
-  running: 'Spot is reviewing your searches again with your answer included.',
-};
+const PENDING_TEXT = (answered: boolean): Record<'loading' | 'queued' | 'running', string> =>
+  answered
+    ? {
+        loading: 'Your answer is saved. Opening the new review.',
+        queued: 'Your answer is saved. The new review is waiting to start.',
+        running: 'Spot is reviewing your searches again with your answer included.',
+      }
+    : {
+        loading: 'Starting a new review.',
+        queued: 'The new review is waiting to start.',
+        running: 'Spot is reviewing your searches again.',
+      };
 
 export function ReviewUpdate(p: Props) {
   const ref = useRef<HTMLElement>(null);
@@ -70,14 +79,14 @@ export function ReviewUpdate(p: Props) {
 
   return (
     <section ref={ref} tabIndex={-1} className={u.panel} aria-labelledby="ru-h" data-phase={phase}>
-      <p className={u.eyebrow}>{pending ? 'Updating' : 'What changed'}</p>
+      <p className={u.eyebrow}>{pending ? 'Updating' : phase === 'completed' ? 'What changed' : 'Review'}</p>
       <h2 id="ru-h" className={u.title}>
         {phase === 'failed'
           ? 'The new review did not finish'
           : phase === 'error'
             ? 'Could not open the new review'
             : pending
-              ? 'Re-reviewing with your answer'
+              ? p.answered ? 'Re-reviewing with your answer' : 'Starting a new review'
               : 'What changed after your answer'}
       </h2>
 
@@ -93,18 +102,21 @@ export function ReviewUpdate(p: Props) {
         {pending ? (
           <p className={u.pending}>
             <span className={u.bar} aria-hidden="true" />
-            <span>{PENDING_TEXT[phase as 'loading' | 'queued' | 'running']}</span>
+            <span>{PENDING_TEXT(p.answered)[phase as 'loading' | 'queued' | 'running']}</span>
           </p>
         ) : null}
+        {phase === 'completed' && p.change ? (
+          <p className={u.sr}>{summaryLine(p.change, search)}</p>
+        ) : null}
         {phase === 'failed' ? (
-          <p>Your answer is saved, and nothing was updated. No ad changes were made.</p>
+          <p>{p.answered ? 'Your answer is saved, and nothing was updated. ' : 'Nothing was updated. '}No ad changes were made.</p>
         ) : null}
         {phase === 'error' ? <p>{p.error ?? 'The review could not be loaded.'}</p> : null}
       </div>
 
       {pending ? (
         <ol className={u.steps} aria-label="Progress">
-          {STEPS.map((label, i) => {
+          {stepsFor(p.answered).map((label, i) => {
             const at = stepIndex(phase);
             const state = i < at ? 'done' : i === at ? 'now' : 'todo';
             return (
@@ -145,6 +157,15 @@ export function ReviewUpdate(p: Props) {
   );
 }
 
+function summaryLine(change: ReviewChange, search: string | null): string {
+  const t = change.target;
+  if (!t) return 'The review finished. The search you answered about is not part of it.';
+  const what = search ? `for “${search}”` : 'for the answered search';
+  return t.changed
+    ? `The review finished. The recommendation ${what} changed from ${t.fromLabel} to ${t.toLabel}.`
+    : `The review finished. The recommendation ${what} stayed ${t.toLabel}.`;
+}
+
 function Outcome(p: Props & { change: ReviewChange }) {
   const { change, clarification: c } = p;
   const t = change.target;
@@ -171,8 +192,8 @@ function Outcome(p: Props & { change: ReviewChange }) {
           </p>
           <p className={u.lead}>
             {t.changed
-              ? 'Your answer changed the recommendation for this search.'
-              : 'Your answer did not change the recommendation for this search.'}
+              ? 'The recommendation changed in this review.'
+              : 'The recommendation stayed the same in this review.'}
           </p>
           {t.reason ? <p className={u.reason}><span className={u.label}>Why</span> {t.reason}</p> : null}
           {t.alreadyBlocked ? (
@@ -183,7 +204,7 @@ function Outcome(p: Props & { change: ReviewChange }) {
           {!t.alreadyBlocked && t.to === 'investigate' && t.question ? (
             <p className={u.reason}><span className={u.label}>New question</span> {t.question}</p>
           ) : null}
-          <p className={u.next}><b>Next:</b> {t.alreadyBlocked ? 'Nothing to do. No new block is needed.' : nextActionFor(t.to as Decision | null, p.readOnly)}</p>
+          <p className={u.next}><b>Next:</b> {t.alreadyBlocked ? 'Nothing to do. No new block is needed.' : nextActionFor(t.to as Decision | null, p.readOnly, t.proposalState)}</p>
           {jump(t.queryId, 'Go to this search')}
         </div>
       ) : (
@@ -214,7 +235,7 @@ function Outcome(p: Props & { change: ReviewChange }) {
         ) : null}
         <p className={u.fine}>
           {change.unchanged === 0
-            ? 'No other searches in this review.'
+            ? change.others.length === 0 ? 'No other searches in this review.' : 'Every other search has a different recommendation.'
             : `${change.unchanged} other ${change.unchanged === 1 ? 'search is' : 'searches are'} unchanged.`}
           {change.removed > 0 ? ` ${change.removed} earlier ${change.removed === 1 ? 'search is' : 'searches are'} no longer included.` : ''}
           {change.changeCount === 0 ? ' No recommendations changed.' : ''}
