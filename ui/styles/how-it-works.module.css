@@ -1,8 +1,8 @@
 .guide {
-  --burnt: #a8431f;
-  --burnt-soft: #d85c32;
-  --rule: #cfc9b6;
-  --paper: #fffdf8;
+  --burnt: var(--orange);
+  --burnt-soft: color-mix(in srgb, var(--orange) 80%, var(--bg));
+  --rule: var(--line);
+  --paper: var(--card);
   max-width: 70rem;
   margin: 0 auto;
   font-size: 1.0625rem;
@@ -185,11 +185,11 @@
   border-left: none;
 }
 .verdict {
-  background: #fbeee6;
+  background: color-mix(in srgb, var(--orange) 12%, var(--card));
   box-shadow: inset 0 4px 0 var(--burnt-soft);
 }
 .verdictGreen {
-  background: #e9f1ec;
+  background: var(--soft);
   box-shadow: inset 0 4px 0 var(--accent);
 }
 .stepLabel {
@@ -306,7 +306,7 @@
 }
 .spotRow th,
 .spotRow td {
-  background: #e9f1ec;
+  background: var(--soft);
   padding-left: 0.75rem;
 }
 .spotRow th {
@@ -406,7 +406,7 @@
     font-weight: 700;
   }
   .spotRow {
-    background: #e9f1ec;
+    background: var(--soft);
   }
   .spotRow th,
   .spotRow td {
