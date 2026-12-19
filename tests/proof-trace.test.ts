@@ -1,22 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrace, TRACE_QUERY_ID } from '../components/proof-trace';
+import { buildTrace } from '../components/proof-trace';
 
-describe('homepage trace record', () => {
+describe('homepage trace facts', () => {
   const t = buildTrace();
-  it('uses the showcase query and its cited exclusion fact', () => {
-    expect(TRACE_QUERY_ID).toBe('q_free_espresso_machine_home');
+  it('cites the real fact that rules the search out', () => {
     expect(t.query).toBe('free espresso machine for home');
-    expect(t.qualifiedLeads).toBe(0);
-    expect(t.fact.id).toBe('f_no_residential');
-    expect(t.citedIds).toContain(t.fact.id);
+    expect(t.fact).toMatchObject({ id: 'f_no_residential' });
+    expect(t.fact.text).toMatch(/does not sell residential or home/i);
   });
-  it('shows the broad block costing leads and the exact block costing none', () => {
-    expect(t.broad.lostLeads).toBeGreaterThan(0);
-    expect(t.broad.blocked).toBeGreaterThan(1);
-    expect(t.exact).toMatchObject({ blocked: 1, lostLeads: 0 });
-  });
-  it('requests an exact ad-group negative and read-back matches it', () => {
-    expect(t.target).toEqual({ adGroupId: 'ag_commercial_machines', keyword: t.query, matchType: 'exact' });
-    expect(t.verified).toBe(true);
+  it('scopes one exact ad-group negative that matches one search with no past qualified leads', () => {
+    expect(t.scope).toEqual({ adGroupId: 'ag_commercial_machines', keyword: 'free espresso machine for home', matchType: 'exact' });
+    expect(t.searches).toBe(1);
+    expect(t.pastQualifiedLeads).toBe(0);
   });
 });

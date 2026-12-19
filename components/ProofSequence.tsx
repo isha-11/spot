@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useBelow, useReveal, type RevealState } from './useReveal';
-import { buildTrace, TRACE_QUERY_ID } from './proof-trace';
+import { buildTrace } from './proof-trace';
 import styles from '../ui/styles/proof-sequence.module.css';
 
 const FAILURE_REVIEW = 'https://github.com/isha-11/spot/blob/main/eval/esci/failure-review.md';
@@ -85,173 +85,39 @@ function IconReadback() {
 }
 
 const TRACE = buildTrace();
-const leadsText = (n: number) => `${n} qualified ${n === 1 ? 'lead' : 'leads'}`;
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const SCOPE = `${TRACE.scope.adGroupId} · ${TRACE.scope.matchType}`;
 
-type Line = { k: string; v: string; tone?: 'ok' | 'bad' | 'warn' };
-type Stage = {
-  icon: ReactNode;
-  title: string;
-  lead: string;
-  source: string;
-  left: { label: string; lines: Line[] };
-  right: { label: string; lines: Line[]; tone?: 'ok' | 'bad' | 'warn' };
-  gate?: string;
-};
-
-const STAGES: Stage[] = [
+const ROWS: { icon: ReactNode; name: string; lines: ReactNode[]; gate?: boolean }[] = [
   {
     icon: <IconEvidence />,
-    title: 'Classify with evidence',
-    lead: 'The model must cite a business fact that rules the search out.',
-    source: 'model.response',
-    left: {
-      label: 'Search term',
-      lines: [
-        { k: 'query', v: `“${TRACE.query}”` },
-        { k: 'ad group', v: TRACE.adGroupId },
-        { k: '30 days', v: `${TRACE.clicks} clicks · ${leadsText(TRACE.qualifiedLeads)}` },
-      ],
-    },
-    right: {
-      label: 'Finding',
-      lines: [
-        { k: 'decision', v: 'exclude', tone: 'bad' },
-        { k: 'cites', v: `${TRACE.fact.id}: “${TRACE.fact.text}”` },
-      ],
-    },
+    name: 'Classify',
+    lines: [
+      <>“{TRACE.query}” <i>→</i> commercial buyers only</>,
+      <><b>exclude</b> · cites <code>{TRACE.fact.id}</code></>,
+    ],
   },
   {
     icon: <IconCollateral />,
-    title: 'Count the collateral',
-    lead: 'Plain code replays each candidate block against the account’s other searches.',
-    source: 'lib/intent/matching.ts',
-    left: {
-      label: `Broad block “${TRACE.broad.rule}”`,
-      lines: [
-        { k: 'blocks', v: plural(TRACE.broad.blocked, 'search') },
-        { k: 'would lose', v: leadsText(TRACE.broad.lostLeads), tone: 'bad' },
-        { k: 'includes', v: `“${TRACE.broad.example}”` },
-      ],
-    },
-    right: {
-      label: 'Exact block',
-      lines: [
-        { k: 'blocks', v: plural(TRACE.exact.blocked, 'search') },
-        { k: 'would lose', v: leadsText(TRACE.exact.lostLeads), tone: 'ok' },
-        { k: 'scope', v: 'one ad group, exact match' },
-      ],
-    },
+    name: 'Check scope',
+    lines: [<>{SCOPE} · <b>{TRACE.searches} search</b> · <b>{TRACE.pastQualifiedLeads} past qualified leads</b></>],
   },
   {
     icon: <IconApproval />,
-    title: 'A person approves',
-    lead: 'Spot only proposes. Nothing is written until the account owner approves this exact record.',
-    source: 'proposal.created',
-    left: {
-      label: 'Proposal',
-      lines: [
-        { k: 'type', v: 'add_negative_keyword' },
-        { k: 'adGroupId', v: TRACE.target.adGroupId },
-        { k: 'keyword', v: TRACE.target.keyword },
-        { k: 'matchType', v: TRACE.target.matchType },
-      ],
-    },
-    right: {
-      label: 'Approval gate',
-      tone: 'warn',
-      lines: [
-        { k: 'state', v: 'awaiting_approval', tone: 'warn' },
-        { k: 'next', v: 'approved or rejected by the owner' },
-      ],
-    },
-    gate: 'A person approves here. This page shows the path and has no approve control.',
+    name: 'Human decides',
+    gate: true,
+    lines: [<>waits for a person <i>→</i> if approved</>],
   },
   {
     icon: <IconScope />,
-    title: 'Revalidate the exact scope',
-    lead: 'Right before the write, the applier re-reads the account. Any drift stops it.',
-    source: 'lib/intent/revalidate.ts',
-    left: {
-      label: 'Still true?',
-      lines: [
-        { k: 'owner', v: 'proposal and account match' },
-        { k: 'audit', v: 'input fingerprint unchanged' },
-        { k: 'search term', v: `same ad group, still ${leadsText(0)}` },
-        { k: 'request', v: 'exact negative in that ad group' },
-      ],
-    },
-    right: {
-      label: 'If anything differs',
-      lines: [
-        { k: 'result', v: 'stale: no write', tone: 'warn' },
-        { k: 'key', v: `intent:<turnId>:${TRACE_QUERY_ID}` },
-      ],
-    },
+    name: 'Revalidate',
+    lines: [<>one exact negative, one ad group · drift stops the write</>],
   },
   {
     icon: <IconReadback />,
-    title: 'Verify by reading back',
-    lead: 'Success is reported only when the account shows the change that was requested.',
-    source: 'apply.confirmed → ledger.updated',
-    left: {
-      label: 'Requested',
-      lines: [
-        { k: 'adGroupId', v: TRACE.requested.adGroupId },
-        { k: 'keyword', v: TRACE.requested.keyword },
-        { k: 'matchType', v: TRACE.requested.matchType },
-      ],
-    },
-    right: {
-      label: 'Confirmed by read-back',
-      tone: 'ok',
-      lines: [
-        { k: 'adGroupId', v: TRACE.confirmed.adGroupId },
-        { k: 'keyword', v: TRACE.confirmed.keyword },
-        { k: 'matchType', v: TRACE.confirmed.matchType },
-        { k: 'outcome', v: TRACE.verified ? 'confirmed' : 'partially_applied', tone: TRACE.verified ? 'ok' : 'warn' },
-      ],
-    },
+    name: 'Read back',
+    lines: [<>shows <code>{TRACE.scope.adGroupId}</code> · exact · “{TRACE.scope.keyword}”</>],
   },
 ];
-
-function Records({ stage }: { stage: Stage }) {
-  return (
-    <div className={styles.pair}>
-      {[stage.left, stage.right].map((rec, i) => (
-        <div key={rec.label} className={styles.record} data-tone={i === 1 ? stage.right.tone : undefined}>
-          <p className={styles.recLabel}>{rec.label}</p>
-          <dl className={styles.recLines}>
-            {rec.lines.map((l) => (
-              <div key={l.k} className={styles.recLine}>
-                <dt>{l.k}</dt>
-                <dd data-tone={l.tone}>{l.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StageItem({ stage, i }: { stage: Stage; i: number }) {
-  return (
-    <li className={styles.stage} data-gate={stage.gate ? '' : undefined}>
-      <span className={styles.node} aria-hidden="true">{stage.icon}</span>
-      <div className={styles.stageBody}>
-        <p className={styles.stageMeta}>
-          <span className={styles.stepNum}>Stage {i + 1}</span>
-          <code className={styles.source}>{stage.source}</code>
-        </p>
-        <h3 className={styles.h3}>{stage.title}</h3>
-        <p className={styles.body}>{stage.lead}</p>
-        <Records stage={stage} />
-        {stage.gate ? <p className={styles.gate}><IconApproval /> <span>{stage.gate}</span></p> : null}
-      </div>
-    </li>
-  );
-}
 
 function BarPanel({ p, stacked, group }: { p: ProofPanel; stacked: boolean; group: RevealState }) {
   const own = useReveal<HTMLElement>({ enabled: stacked });
@@ -296,38 +162,38 @@ export function ProofSequence() {
   return (
     <div className={styles.root}>
       <section className={styles.section} aria-labelledby="proof-flow-h">
-        <p className={styles.eyebrow}>Guardrails · Durable turn log · Northwind Coffee</p>
+        <p className={styles.eyebrow}>Guardrails</p>
         <h2 id="proof-flow-h" className={styles.h2}>From search query to confirmed block</h2>
-        <p className={styles.lede}>
-          One successful path for “{TRACE.query}”, with the record each stage hands to the next.
-        </p>
-        <p className={styles.sim} role="note">
-          <strong>Illustrative, synthetic.</strong> Built from the Northwind demo data and Spot’s own code. It is not live
-          telemetry, and no ad account or approval is real.
-        </p>
-        <ol ref={trace.ref} data-reveal={trace.state} className={styles.trace}>
-          {STAGES.map((st, i) => (
-            <StageItem key={st.title} stage={st} i={i} />
-          ))}
-        </ol>
+        <div className={styles.term}>
+          <p className={styles.termBar}>
+            <span>Durable turn log · Northwind Coffee</span>
+            <span className={styles.tag}>illustrative · synthetic · not live telemetry</span>
+          </p>
+          <ol ref={trace.ref} data-reveal={trace.state} className={styles.log}>
+            {ROWS.map((r, i) => (
+              <li key={r.name} className={styles.row} data-gate={r.gate ? '' : undefined}>
+                <span className={styles.node} aria-hidden="true">{r.icon}</span>
+                <span className={styles.name}><span className={styles.num}>{i + 1}</span> {r.name}</span>
+                <span className={styles.rec}>
+                  {r.lines.map((l, j) => <span key={j} className={styles.recLine}>{l}</span>)}
+                </span>
+                {r.gate ? <span className={styles.gateNote}>approval boundary · no approve control on this page</span> : null}
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className={styles.durable}>
-          <strong>Why it survives a crash.</strong> Each step is an event in Postgres. A replacement worker claims the lease and
-          replays the recorded <code>model.response</code> instead of asking again, and the write reuses one idempotency key, so
-          nothing is applied twice.
+          If a worker dies mid-audit, its replacement replays the saved model response instead of calling the model again, and a
+          retried write reuses the same idempotency key.{' '}
+          <Link href="/how-it-works" className={styles.link}>How it works</Link>
         </p>
         <details className={styles.inspect}>
-          <summary>Inspect the event contracts</summary>
+          <summary>Inspect example records</summary>
           <pre className={styles.pre} tabIndex={0}>{JSON.stringify({
-            'proposal.created': { proposalId: '<id>', type: 'add_negative_keyword', target: { accountId: '<accountId>', ...TRACE.target }, reason: '…' },
-            'apply.confirmed': { proposalId: '<id>', requested: { accountId: '<accountId>', ...TRACE.requested }, confirmed: { ...TRACE.confirmed, id: '…', createdAt: '…' } },
-            'ledger.updated': { proposalId: '<id>', outcome: 'confirmed' },
+            proposal: { type: 'add_negative_keyword', target: { accountId: '<accountId>', ...TRACE.scope } },
+            readBack: { ...TRACE.scope, id: '<id>' },
           }, null, 2)}</pre>
         </details>
-        <p className={styles.caveat}>
-          <Link href="/how-it-works" className={styles.link}>How it works</Link>
-          {' · '}
-          <Link href="/stories" className={styles.link}>Try the demo</Link>
-        </p>
       </section>
 
       <section className={styles.section} aria-labelledby="proof-bars-h">
