@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
+  DEFAULT_STORY,
   VISITOR_COOKIE,
+  isDemoStory,
+  type DemoStoryId,
   ensureSandbox,
   newVisitorId,
   visitorIdFromRequest,
@@ -18,11 +21,38 @@ function isSecure(request: Request): boolean {
   return new URL(request.url).protocol === 'https:';
 }
 
+function badRequest(message: string): NextResponse {
+  return NextResponse.json({ error: { code: 'bad_request', message } }, { status: 400 });
+}
+
+/** Empty body means the default story; anything else must be exactly `{ "story"?: <known story> }`. */
+async function parseStory(request: Request): Promise<DemoStoryId | NextResponse> {
+  const text = await request.text();
+  if (text.trim() === '') return DEFAULT_STORY;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return badRequest('invalid JSON body');
+  }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return badRequest('body must be a JSON object');
+  }
+  const extra = Object.keys(body).filter((key) => key !== 'story');
+  if (extra.length > 0) return badRequest(`unknown field: ${extra[0]}`);
+  const story = (body as { story?: unknown }).story;
+  if (story === undefined) return DEFAULT_STORY;
+  if (!isDemoStory(story)) return badRequest('story must be northwind, northpeak or coolbreeze');
+  return story;
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
+  const story = await parseStory(request);
+  if (story instanceof NextResponse) return story;
   const existingVisitor = visitorIdFromRequest(request);
   const visitorId = existingVisitor ?? newVisitorId();
   try {
-    const sandbox = await ensureSandbox(visitorId);
+    const sandbox = await ensureSandbox(visitorId, { story });
     const response = NextResponse.json({ accountId: sandbox.accountId, turnId: sandbox.turnId });
     const options = {
       httpOnly: true,

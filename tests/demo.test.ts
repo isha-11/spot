@@ -140,6 +140,151 @@ describe.runIf(dbAvailable)('demo: showcase, sandbox, caps, reset', () => {
     expect(forged).toEqual(body);
   });
 
+  describe('story accounts', () => {
+    const stories = ['northpeak', 'coolbreeze'] as const;
+    const postStory = async (cookie: string | undefined, body: unknown, raw?: string) => {
+      const { POST } = await import('../app/api/demo/sandbox/route');
+      const headers = cookie ? { cookie } : {};
+      return raw !== undefined
+        ? POST(new Request('http://localhost/api/demo/sandbox', { method: 'POST', headers, body: raw }))
+        : POST(jsonPost('http://localhost/api/demo/sandbox', body, headers));
+    };
+
+    it('gives each story its own account, seed, facts and history; Northwind id is unchanged', async () => {
+      const { demoStory } = await import('../lib/intent/stories');
+      const v = await newVisitor();
+      expect(v.accountId).toBe(demo.sandboxAccountId(v.visitorId));
+      const ids = new Set([v.accountId]);
+      for (const story of stories) {
+        const res = await postStory(v.cookie, { story });
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as Json;
+        expect(body.accountId).toBe(demo.sandboxAccountId(v.visitorId, story));
+        ids.add(body.accountId);
+        const row = await q(`SELECT story, input FROM intent_accounts WHERE account_id = $1`, [body.accountId]);
+        expect(row.rows[0]!.story).toBe(story);
+        expect(row.rows[0]!.input).toEqual(demoStory(story).input);
+        const turn = await q(`SELECT visitor_id, model, status FROM turns WHERE id = $1`, [body.turnId]);
+        expect(turn.rows[0]).toEqual({ visitor_id: v.visitorId, model: 'showcase-replay', status: 'completed' });
+        expect((await client.getAccount(body.accountId)).accountId).toBe(body.accountId);
+        const props = await q(`SELECT account_id FROM proposals WHERE turn_id = $1`, [body.turnId]);
+        expect(props.rows.every((r) => r.account_id === body.accountId)).toBe(true);
+      }
+      expect(ids.size).toBe(3);
+      const northwind = await q(`SELECT story, input FROM intent_accounts WHERE account_id = $1`, [v.accountId]);
+      expect(northwind.rows[0]).toMatchObject({ story: 'northwind' });
+      expect(northwind.rows[0]!.input).toEqual(demoStory('northwind').input);
+    });
+
+    it('switches back and forth and resumes each story latest review', async () => {
+      const v = await newVisitor();
+      const first = (await (await postStory(v.cookie, { story: 'northpeak' })).json()) as Json;
+      await q(
+        `INSERT INTO turns (id, account_id, visitor_id, agent_version, status, model, created_at)
+         VALUES ($1, $2, $3, 'v1', 'queued', 'm', '2099-06-01T00:00:00Z')`,
+        [`turn_np_${v.visitorId}`, first.accountId, v.visitorId],
+      );
+      await q(`INSERT INTO intent_audits (turn_id, input, fingerprint) VALUES ($1, $2::jsonb, 'fp')`, [
+        `turn_np_${v.visitorId}`,
+        JSON.stringify(showcaseInput()),
+      ]);
+      const cool = (await (await postStory(v.cookie, { story: 'coolbreeze' })).json()) as Json;
+      const nw = (await (await postStory(v.cookie, { story: 'northwind' })).json()) as Json;
+      expect(nw).toEqual({ accountId: v.accountId, turnId: v.turnId });
+      const np = (await (await postStory(v.cookie, { story: 'northpeak' })).json()) as Json;
+      expect(np).toEqual({ accountId: first.accountId, turnId: `turn_np_${v.visitorId}` });
+      expect(((await (await postStory(v.cookie, { story: 'coolbreeze' })).json()) as Json)).toEqual(cool);
+      const turns = await q(`SELECT count(*)::int n FROM turns WHERE visitor_id = $1`, [v.visitorId]);
+      expect(turns.rows[0]!.n).toBe(4);
+      const accounts = await q(`SELECT count(*)::int n FROM intent_accounts WHERE visitor_id = $1`, [v.visitorId]);
+      expect(accounts.rows[0]!.n).toBe(3);
+    });
+
+    it('keeps business facts and proposals separate per story and visitor', async () => {
+      const a = await newVisitor();
+      const b = await newVisitor();
+      const aPeak = (await (await postStory(a.cookie, { story: 'northpeak' })).json()) as Json;
+      const bPeak = (await (await postStory(b.cookie, { story: 'northpeak' })).json()) as Json;
+      expect(aPeak.accountId).not.toBe(bPeak.accountId);
+      await q(
+        `UPDATE intent_accounts SET input = jsonb_set(input, '{business,version}', '9') WHERE account_id = $1`,
+        [aPeak.accountId],
+      );
+      const others = await q(
+        `SELECT input->'business'->>'version' AS v FROM intent_accounts WHERE account_id = ANY($1::text[])`,
+        [[a.accountId, bPeak.accountId]],
+      );
+      expect(others.rows.every((r) => r.v !== '9')).toBe(true);
+      const proposals = await q(`SELECT DISTINCT account_id FROM proposals WHERE turn_id = ANY($1::text[])`, [
+        [a.turnId, aPeak.turnId],
+      ]);
+      expect(proposals.rows.map((r) => r.account_id).sort()).toEqual([a.accountId, aPeak.accountId].sort());
+    });
+
+    it('does not let a visitor reach or override another visitor story account', async () => {
+      const a = await newVisitor();
+      const b = await newVisitor();
+      const aCool = (await (await postStory(a.cookie, { story: 'coolbreeze' })).json()) as Json;
+      expect((await audit({ accountId: aCool.accountId }, b.cookie)).status).toBe(404);
+      expect((await audit({ accountId: aCool.accountId })).status).toBe(404);
+      const forged = (await (
+        await postStory(`${b.cookie}; spot_account=${aCool.accountId}`, { story: 'coolbreeze' })
+      ).json()) as Json;
+      expect(forged.accountId).toBe(demo.sandboxAccountId(b.visitorId, 'coolbreeze'));
+      expect(forged.accountId).not.toBe(aCool.accountId);
+      const withOverride = await postStory(b.cookie, { story: 'coolbreeze', accountId: aCool.accountId });
+      expect(withOverride.status).toBe(400);
+      const withVisitor = await postStory(b.cookie, { story: 'coolbreeze', visitorId: a.visitorId });
+      expect(withVisitor.status).toBe(400);
+    });
+
+    it('rejects bad bodies without creating a visitor or account', async () => {
+      const before = await q(`SELECT count(*)::int n FROM intent_accounts`);
+      const cases: Array<[unknown, string?]> = [
+        [undefined, '{nope'],
+        [undefined, 'null'],
+        [undefined, '[]'],
+        [undefined, '"northpeak"'],
+        [{ story: 'bogus' }],
+        [{ story: 3 }],
+        [{ story: null }],
+        [{ story: 'Northpeak' }],
+        [{ story: 'northpeak', extra: 1 }],
+        [{ other: 1 }],
+      ];
+      for (const [body, raw] of cases) {
+        const res = await postStory(undefined, body, raw);
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as Json).error.code).toBe('bad_request');
+        expect(res.headers.getSetCookie()).toEqual([]);
+      }
+      const after = await q(`SELECT count(*)::int n FROM intent_accounts`);
+      expect(after.rows[0]!.n).toBe(before.rows[0]!.n);
+    });
+
+    it('treats empty, whitespace and {} bodies as Northwind', async () => {
+      const v = await newVisitor();
+      for (const [body, raw] of [[undefined, ''], [undefined, '  '], [{}], [{ story: 'northwind' }]] as Array<[unknown, string?]>) {
+        const res = await postStory(v.cookie, body, raw);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ accountId: v.accountId, turnId: v.turnId });
+      }
+    });
+
+    it('keeps the hourly audit cap visitor-wide across stories', async () => {
+      process.env.DEMO_AUDITS_PER_HOUR = '2';
+      const v = await newVisitor();
+      const peak = (await (await postStory(v.cookie, { story: 'northpeak' })).json()) as Json;
+      expect((await audit({ accountId: v.accountId }, v.cookie)).status).toBe(201);
+      expect((await audit({ accountId: peak.accountId }, v.cookie)).status).toBe(201);
+      const blocked = await audit({ accountId: peak.accountId }, v.cookie);
+      expect(blocked.status).toBe(429);
+      expect(blocked.json.error.code).toBe('demo_cap');
+      const alsoBlocked = await audit({ accountId: v.accountId }, v.cookie);
+      expect(alsoBlocked.status).toBe(429);
+    });
+  });
+
   describe('sandbox reopens the latest owned intent review', () => {
     async function addTurn(v: { visitorId: string; accountId: string }, id: string, status: string, at: string, withAudit = true) {
       await q(

@@ -5,8 +5,9 @@ import { query, withTransaction } from './db';
 import { appendEvent } from './events';
 import { newTurnId } from './ids';
 import { auditFingerprint, guardFindings } from './intent/guard';
-import type { IntentInput } from './intent/contracts';
+import type { Finding, IntentInput } from './intent/contracts';
 import { scenarioForIntent, showcaseFindings, showcaseInput } from './intent/showcase';
+import { demoStory } from './intent/stories';
 import { finishAudit, insertAudit } from './intent/store';
 import { MockAdsClient, MockAdsError } from './mock-ads-client';
 
@@ -46,10 +47,10 @@ export type SeedResult = { seeded: boolean; turnId: string; proposals: number; e
 /** Inserts a completed replay turn with its audit through the same store the live worker uses. */
 async function writeReplayTurn(
   tx: PoolClient,
-  args: { turnId: string; accountId: string; visitorId: string | null; input: IntentInput },
+  args: { turnId: string; accountId: string; visitorId: string | null; input: IntentInput; findings?: Finding[] },
 ): Promise<string[]> {
   const { turnId, accountId, visitorId, input } = args;
-  const raw = showcaseFindings();
+  const raw = args.findings ?? showcaseFindings();
   const guarded = guardFindings(input, raw, []);
   await tx.query(
     `INSERT INTO turns (id, account_id, visitor_id, agent_version, status, model, cost_usd, tokens_in, tokens_out, completed_at)
@@ -108,8 +109,18 @@ export async function seedShowcase(options: SeedOptions = {}): Promise<SeedResul
 // Visitor identity and sandbox
 // ---------------------------------------------------------------------------
 
-export function sandboxAccountId(visitorId: string): string {
-  return `sbx_${createHash('sha256').update(visitorId).digest('hex').slice(0, 16)}`;
+export const DEMO_STORIES = ['northwind', 'northpeak', 'coolbreeze'] as const;
+export type DemoStoryId = (typeof DEMO_STORIES)[number];
+export const DEFAULT_STORY: DemoStoryId = 'northwind';
+
+export function isDemoStory(value: unknown): value is DemoStoryId {
+  return typeof value === 'string' && (DEMO_STORIES as readonly string[]).includes(value);
+}
+
+/** Northwind keeps its original account id; every other story hashes the story into its own id. */
+export function sandboxAccountId(visitorId: string, story: DemoStoryId = DEFAULT_STORY): string {
+  const seed = story === DEFAULT_STORY ? visitorId : `${visitorId}:${story}`;
+  return `sbx_${createHash('sha256').update(seed).digest('hex').slice(0, 16)}`;
 }
 
 export function isVisitorId(value: string | null | undefined): value is string {
@@ -145,14 +156,17 @@ export function visitorIdFromRequest(request: Request): string | null {
 export type SandboxAccount = { accountId: string; visitorId: string; input: IntentInput };
 
 /** The only way to resolve an account for a request: the row must belong to this visitor. */
-export async function loadSandboxAccount(visitorId: string): Promise<SandboxAccount | null> {
+export async function loadSandboxAccount(
+  visitorId: string,
+  story: DemoStoryId = DEFAULT_STORY,
+): Promise<SandboxAccount | null> {
   const r = await query<{ account_id: string; visitor_id: string; input: IntentInput | null }>(
-    'SELECT account_id, visitor_id, input FROM intent_accounts WHERE visitor_id = $1',
-    [visitorId],
+    'SELECT account_id, visitor_id, input FROM intent_accounts WHERE visitor_id = $1 AND story = $2',
+    [visitorId, story],
   );
   const row = r.rows[0];
   if (!row) return null;
-  return { accountId: row.account_id, visitorId: row.visitor_id, input: row.input ?? showcaseInput() };
+  return { accountId: row.account_id, visitorId: row.visitor_id, input: row.input ?? demoStory(story).input };
 }
 
 /** Registers the mock scenario for an account if the mock API does not know it yet. */
@@ -174,24 +188,26 @@ export type SandboxResult = { accountId: string; turnId: string; created: boolea
 
 export async function ensureSandbox(
   visitorId: string,
-  options: { mockAds?: MockAdsClient } = {},
+  options: { mockAds?: MockAdsClient; story?: DemoStoryId } = {},
 ): Promise<SandboxResult> {
   const mockAds = options.mockAds ?? new MockAdsClient();
-  const accountId = sandboxAccountId(visitorId);
-  const known = await loadSandboxAccount(visitorId);
-  await ensureMockAccount(mockAds, accountId, known?.input ?? showcaseInput());
+  const story = options.story ?? DEFAULT_STORY;
+  const seed = demoStory(story);
+  const accountId = sandboxAccountId(visitorId, story);
+  const known = await loadSandboxAccount(visitorId, story);
+  await ensureMockAccount(mockAds, accountId, known?.input ?? seed.input);
 
   return withTransaction(async (tx): Promise<SandboxResult> => {
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`spot_sandbox:${visitorId}`]);
     await tx.query(
-      `INSERT INTO intent_accounts (account_id, visitor_id, input)
-       VALUES ($1, $2, $3::jsonb)
+      `INSERT INTO intent_accounts (account_id, visitor_id, story, input)
+       VALUES ($1, $2, $3, $4::jsonb)
        ON CONFLICT (account_id) DO NOTHING`,
-      [accountId, visitorId, JSON.stringify(showcaseInput())],
+      [accountId, visitorId, story, JSON.stringify(seed.input)],
     );
     const account = await tx.query<{ input: IntentInput | null }>(
-      'SELECT input FROM intent_accounts WHERE account_id = $1 AND visitor_id = $2',
-      [accountId, visitorId],
+      'SELECT input FROM intent_accounts WHERE account_id = $1 AND visitor_id = $2 AND story = $3',
+      [accountId, visitorId, story],
     );
     if (!account.rows[0]) throw new Error('sandbox account is owned by another visitor');
     const found = await tx.query<{ id: string }>(
@@ -207,7 +223,8 @@ export async function ensureSandbox(
       turnId,
       accountId,
       visitorId,
-      input: account.rows[0].input ?? showcaseInput(),
+      input: account.rows[0].input ?? seed.input,
+      findings: seed.findings,
     });
     return { accountId, turnId, created: true };
   });
