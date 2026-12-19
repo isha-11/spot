@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { StoryIcon } from '../app/stories/icons';
+import { StoryIcon } from '../ui/icons/StoryIcon';
 import { STORIES, storyByBusiness, type Story } from '../app/stories/stories';
 import { clientPost } from './api';
-import s from './stories.module.css';
+import s from '../ui/styles/stories.module.css';
 
 export function StorySwitcher({ businessId }: { businessId: string }) {
   const router = useRouter();

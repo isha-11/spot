@@ -5,7 +5,7 @@ import { clientPost } from './api';
 import { ClarifyAsk, type SubmitResult } from './ClarifyAsk';
 import { IntentSimulator } from './IntentSimulator';
 import { canDecide, isAlreadyBlocked, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
-import s from './intent.module.css';
+import s from '../ui/styles/intent.module.css';
 
 const DECISION_WORD: Record<string, string> = { approve: 'approved', reject: 'rejected', edit: 'edited' };
 

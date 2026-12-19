@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { checkClarification, type ScopeFact } from './clarify-scope';
-import s from './intent.module.css';
-import c from './clarify.module.css';
+import s from '../ui/styles/intent.module.css';
+import c from '../ui/styles/clarify.module.css';
 
 export type SubmitResult = { ok: true; turnId: string } | { ok: false; error: string };
 

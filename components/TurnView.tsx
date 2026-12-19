@@ -11,7 +11,7 @@ import { StorySwitcher } from './StorySwitcher';
 import { ReviewUpdate, type UpdatePhase } from './ReviewUpdate';
 import { compareReviews, latestOwnerFact, type Clarification } from './review-change';
 import { useTurnRefresh } from './useTurnRefresh';
-import s from './intent.module.css';
+import s from '../ui/styles/intent.module.css';
 
 export type TurnPayload = {
   turn: Turn;

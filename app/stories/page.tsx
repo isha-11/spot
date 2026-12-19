@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { TryButton } from '../../components/TryButton';
-import s from '../../components/stories.module.css';
-import { StoryIcon } from './icons';
+import s from '../../ui/styles/stories.module.css';
+import { StoryIcon } from '../../ui/icons/StoryIcon';
 import { STORIES } from './stories';
 
 export const metadata: Metadata = {
