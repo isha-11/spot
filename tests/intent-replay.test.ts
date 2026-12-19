@@ -85,6 +85,42 @@ describe('dev guard replay', () => {
     expect(formatReplay(r)).toContain('changed 0');
   });
 
+  it('reports compact diagnostics and keeps existing fields', () => {
+    const fx = build();
+    save(fx);
+    const r = run(fx);
+    const nq = fx.cases.reduce((n, c) => n + c.input.queries.length, 0);
+    const d = r.diagnostics;
+    expect(d.totalQueryPredictions).toBe(nq);
+    expect(d.skippedErrorPredictions).toBe(0);
+    expect(d.replayedQueryPredictions).toBe(nq);
+    expect(d.verificationCandidates.total).toBe(d.verificationCandidates.expectedExclude + d.verificationCandidates.expectedNotExclude);
+    expect(d.redactedProse).toBeGreaterThanOrEqual(0);
+    const n = Object.values(d.interventionsByCode).reduce((a, b) => a + b, 0);
+    expect(n).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(r)).toEqual(expect.arrayContaining(['slots', 'replayedSlots', 'erroredSlots', 'changes', 'all', 'exclusions', 'accuracy', 'harmfulExclusions', 'guardChanges']));
+    const text = formatReplay(r);
+    expect(text).toContain('no step 2');
+    expect(text).toContain('denominator excludes');
+    expect(text).toContain('verification candidates:');
+    expect(text).toContain('interventions by code:');
+  });
+
+  it('counts errored original slots as skipped predictions', () => {
+    const fx = build();
+    const c = fx.cases[0];
+    const t = fx.traces.get(c.id);
+    t.error = 'boom';
+    delete t.raw;
+    delete t.final;
+    for (const q of fx.report.cases[0].queries) q.predictions.spot[0] = { raw: null, final: null };
+    save(fx);
+    const r = run(fx);
+    expect(r.erroredSlots).toBe(1);
+    expect(r.diagnostics.skippedErrorPredictions).toBe(c.input.queries.length);
+    expect(r.diagnostics.replayedQueryPredictions).toBe(r.diagnostics.totalQueryPredictions - c.input.queries.length);
+  });
+
   it('lists a changed decision with case, query, run, expected and verdict', () => {
     const fx = build();
     const c = fx.cases[0];

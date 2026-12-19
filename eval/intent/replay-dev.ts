@@ -41,6 +41,19 @@ export type SlotChange = {
 
 export type Tally = { changed: number; correct: number; harmful: number; wrongToWrong: number };
 
+export type ReplayDiagnostics = {
+  /** query predictions across every slot, including slots whose original run errored */
+  totalQueryPredictions: number;
+  /** predictions of slots whose original run errored; not replayed and not in the accuracy denominator */
+  skippedErrorPredictions: number;
+  replayedQueryPredictions: number;
+  /** replayed predictions whose explanation the guard rewrote without changing the decision */
+  redactedProse: number;
+  verificationCandidates: { total: number; expectedExclude: number; expectedNotExclude: number };
+  /** guard interventions in replayed slots, by code */
+  interventionsByCode: Record<string, number>;
+};
+
 export type ReplayResult = {
   traceDir: string;
   slots: number;
@@ -55,6 +68,7 @@ export type ReplayResult = {
   harmfulExclusions: { original: number; replayed: number };
   /** guard-attributed changes (raw to final) as the existing scorer sees them */
   guardChanges: { original: Tally; replayed: Tally; codesReported: boolean };
+  diagnostics: ReplayDiagnostics;
 };
 
 function fail(msg: string): never {
@@ -172,12 +186,21 @@ export function replay(o: ReplayOptions): ReplayResult {
   let slots = 0;
   let errored = 0;
   let codesReported = false;
+  const diag: ReplayDiagnostics = {
+    totalQueryPredictions: 0,
+    skippedErrorPredictions: 0,
+    replayedQueryPredictions: 0,
+    redactedProse: 0,
+    verificationCandidates: { total: 0, expectedExclude: 0, expectedNotExclude: 0 },
+    interventionsByCode: {},
+  };
 
   for (const c of cases) {
     const rc = (reportCases as ReportCaseLike[]).find((x) => x.id === c.id)!;
     if (rc.queries.length !== c.input.queries.length) fail(`${c.id}: report query count differs from case`);
     for (let ri = 0; ri < runsN; ri++) {
       slots++;
+      diag.totalQueryPredictions += c.input.queries.length;
       const label = `${SYSTEM}/${c.id}#${ri}`;
       const t = readJson(join(o.traceDir, `${SYSTEM}-${c.id}-r${ri}.json`), `trace ${label}`) as TraceLike;
       if (!isObj(t) || t.system !== SYSTEM || t.caseId !== c.id || t.runIndex !== ri) fail(`${label}: trace identity does not match`);
@@ -192,6 +215,7 @@ export function replay(o: ReplayOptions): ReplayResult {
       if (wasError || t.error) {
         if (!(wasError && t.error)) fail(`${label}: trace error state differs from report`);
         errored++;
+        diag.skippedErrorPredictions += c.input.queries.length;
         continue;
       }
 
@@ -207,6 +231,15 @@ export function replay(o: ReplayOptions): ReplayResult {
 
       const g = guardFindings(c.input, raw);
       const newFinal = g.findings;
+      diag.replayedQueryPredictions += c.input.queries.length;
+      diag.redactedProse += g.redactedQueryIds?.length ?? 0;
+      for (const v of g.verificationCandidates ?? []) {
+        diag.verificationCandidates.total++;
+        const e = c.expected.find((x) => x.queryId === v.queryId)?.decision;
+        if (e === 'exclude') diag.verificationCandidates.expectedExclude++;
+        else diag.verificationCandidates.expectedNotExclude++;
+      }
+      for (const x of g.interventions ?? []) diag.interventionsByCode[x.code] = (diag.interventionsByCode[x.code] ?? 0) + 1;
       const ivs = (g as { interventions?: Intervention[] }).interventions;
       if (Array.isArray(ivs)) codesReported = true;
       const newInterventions = Array.isArray(ivs) ? ivs.map((x) => ({ queryId: x.queryId, code: x.code })) : undefined;
@@ -250,6 +283,7 @@ export function replay(o: ReplayOptions): ReplayResult {
     accuracy: { original: so?.decisionAccuracy ?? null, replayed: sn?.decisionAccuracy ?? null },
     harmfulExclusions: { original: so?.harmfulExclusions.count ?? 0, replayed: sn?.harmfulExclusions.count ?? 0 },
     guardChanges: { original: runTally(cases, origRuns), replayed: runTally(cases, newRuns), codesReported },
+    diagnostics: { ...diag, interventionsByCode: Object.fromEntries(Object.entries(diag.interventionsByCode).sort(([a], [b]) => a.localeCompare(b))) },
   };
 }
 
@@ -257,8 +291,11 @@ const pct = (n: number | null) => (n === null ? 'n/a' : `${(n * 100).toFixed(1)}
 const row = (label: string, t: Tally) => `${label}: changed ${t.changed}, correct ${t.correct}, harmful ${t.harmful}, wrong-to-wrong ${t.wrongToWrong}`;
 
 export function formatReplay(r: ReplayResult): string {
+  const d = r.diagnostics;
+  const codes = Object.entries(d.interventionsByCode);
   const lines = [
     `guard replay (dev, spot raw findings) from ${r.traceDir}`,
+    'note: deterministic guard checks only (no step 2 verification); accuracy denominator excludes predictions of originally errored slots',
     `slots ${r.slots}, replayed ${r.replayedSlots}, errored in original ${r.erroredSlots}`,
     row('decisions changed vs original', r.all),
     row('exclusion changes', r.exclusions),
@@ -267,6 +304,10 @@ export function formatReplay(r: ReplayResult): string {
     row('guard changes raw to final, original', r.guardChanges.original),
     row('guard changes raw to final, replayed', r.guardChanges.replayed),
     `guard codes reported by current guard: ${r.guardChanges.codesReported ? 'yes' : 'no'}`,
+    `query predictions: total ${d.totalQueryPredictions}, skipped (original error) ${d.skippedErrorPredictions}, replayed ${d.replayedQueryPredictions}`,
+    `redacted prose: ${d.redactedProse}`,
+    `verification candidates: ${d.verificationCandidates.total} (expected exclude ${d.verificationCandidates.expectedExclude}, not exclude ${d.verificationCandidates.expectedNotExclude})`,
+    `interventions by code: ${codes.length ? codes.map(([k, n]) => `${k} ${n}`).join(', ') : 'none'}`,
   ];
   if (r.changes.length > 0) {
     lines.push('', 'changed decisions (case / query / run: original -> replayed, expected, codes):');
