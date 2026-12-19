@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SiteNav } from '../components/SiteNav';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Spot',
-  description: 'Spot audits search terms against what a business sells and what the landing page says, and shows the evidence.',
+  title: 'Spot: which searches are worth paying for?',
+  description:
+    'Spot compares each search that triggered your ad with what you sell, what the ad promises and what the page says, then shows the evidence.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -16,12 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <header className="site-header">
-          <Link href="/" className="brand">
-            Spot
-          </Link>
-          <nav aria-label="Primary">
-            <Link href="/evals">Evaluations</Link>
-          </nav>
+          <SiteNav />
         </header>
         <main id="main" className="page">
           {children}
