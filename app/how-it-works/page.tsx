@@ -206,7 +206,7 @@ export default function HowItWorksPage() {
 
           <Section id="demo" title="Try the demo">
             <p className={s.lede}>
-              You get a private copy of Northwind, tied to your browser. It replays a saved review. Nothing reaches a real ad
+              Your first visit gives you a private copy of Northwind, tied to your browser. Come back and “Try the demo” reopens your latest Northwind review, with your saved progress, instead of starting over. It replays a saved review. Nothing reaches a real ad
               account.
             </p>
             <ol className={s.procedure}>
