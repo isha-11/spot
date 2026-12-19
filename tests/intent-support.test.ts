@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding, IntentInput } from '../lib/intent/contracts';
 import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
-import { exclusionIssue } from '../lib/intent/support';
+import { exclusionIssue, exclusionSupport } from '../lib/intent/support';
 
 const OWNER =
   'The business owner answered the question "Does Northwind sell refurbished commercial espresso machines?" with: No. Northwind never sells refurbished equipment.';
@@ -228,5 +228,67 @@ describe('stability against unrelated rows', () => {
       expect(withExtras(q, [q, q, q], []) === null, q).toBe(base);
       expect(withExtras(q, ['leaking faucet', 'water heater', 'drain'], ['We repair sinks.', 'We fix drains.', 'We install heaters.']) === null, q).toBe(base);
     }
+  });
+});
+
+describe('structured support verdict', () => {
+  const kind = (facts: string[], q: string, extra: Partial<IntentInput> = {}, ids?: string[]) => {
+    const b = build(facts, q, extra);
+    return exclusionSupport(b.input, b.f(ids)).kind;
+  };
+  it('classifies supported, no_match, contradiction and invalid', () => {
+    expect(kind(['Does not sell home units.'], 'home units')).toBe('supported');
+    expect(kind(['Does not sell home units.'], 'wedding catering')).toBe('no_match');
+    expect(kind(['Does not sell refurbished units.', 'Sells refurbished units through partners.'], 'refurbished units')).toBe('contradiction');
+    expect(kind(['Does not sell home units.'], 'wedding catering', { pages: [{ id: 'p', title: 'Acme', body: 'Wedding catering available.' }] })).toBe('contradiction');
+    expect(kind(['Does not sell home units.'], 'wedding catering', {}, ['zzz'])).toBe('invalid');
+    const b = build(['Does not sell home units.'], 'home units');
+    expect(exclusionSupport(b.input, { ...b.f(), queryId: 'zzz' }).kind).toBe('invalid');
+  });
+  it('exclusionIssue stays consistent with the verdict', () => {
+    const b = build(['Does not sell home units.'], 'wedding catering');
+    expect(exclusionIssue(b.input, b.f())).toMatch(/do not explicitly exclude/);
+  });
+});
+
+describe('discontinued statements are not affirmations', () => {
+  const facts = ['Does not sell espresso grinders.'];
+  const withPage = (body: string) => build(facts, 'espresso grinders', { pages: [{ id: 'p', title: 'Acme', body }] });
+  it.each([
+    'Our espresso grinders were discontinued.',
+    'We have discontinued espresso grinders.',
+    'The espresso grinders line is retired.',
+    'We stopped selling espresso grinders.',
+  ])('does not contradict: %s', (body) => {
+    const b = withPage(body);
+    expect(exclusionIssue(b.input, b.f())).toBeNull();
+  });
+  it.each([
+    'Espresso grinders discontinued items sale.',
+    'Espresso grinders were discontinued but are still available.',
+    'Espresso grinders will be discontinued soon.',
+    'Espresso grinders were discontinued and relaunched.',
+    'Shop espresso grinders today.',
+    'Espresso grinders are not discontinued.',
+    'We have never discontinued espresso grinders.',
+    'Old kettles were discontinued and espresso grinders are available.',
+    'Old kettles were discontinued, but we sell espresso grinders.',
+  ])('still contradicts: %s', (body) => {
+    const b = withPage(body);
+    expect(exclusionIssue(b.input, b.f())).toMatch(/affirm/);
+  });
+  it('does not contradict when the discontinued clause and the non-affirming fact are about different things', () => {
+    const b = withPage('Old kettles were discontinued and replacement filters are available.');
+    expect(exclusionIssue(b.input, b.f())).toBeNull();
+  });
+  it('a discontinued sentence in a fact that also negates the query does not self-contradict', () => {
+    const b = build(['Does not sell espresso grinders since we discontinued them.'], 'espresso grinders');
+    expect(exclusionSupport(b.input, b.f()).kind).not.toBe('contradiction');
+  });
+  it('applies to a discontinued fact, and positive facts elsewhere still count', () => {
+    const b = build(['Does not sell espresso grinders.', 'Espresso grinders were discontinued.'], 'espresso grinders');
+    expect(exclusionIssue(b.input, b.f())).toBeNull();
+    const c = build(['Does not sell espresso grinders.', 'Espresso grinders were discontinued.', 'Sells espresso grinders.'], 'espresso grinders');
+    expect(exclusionIssue(c.input, c.f())).toMatch(/affirm/);
   });
 });

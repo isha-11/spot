@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { FindingSchema, IntentInputSchema, checkFindings, citableIds, type Finding, type IntentInput } from './contracts';
 import { claimIssue } from './claims';
-import { exclusionIssue } from './support';
+import { exclusionSupport } from './support';
 import { isValidNegative, simulateNegatives, type Negative, type QueryRow } from './matching';
 
 export interface GuardResult {
@@ -9,6 +9,14 @@ export interface GuardResult {
   blocked: Array<{ queryId: string; reason: string }>;
   /** One entry per decision the guard changed. Codes match eval/intent/score.ts INTERVENTION_CODES. */
   interventions: Array<{ queryId: string; code: string }>;
+  /** Queries whose explanation was rewritten without changing the decision. Not interventions. */
+  redactedQueryIds: string[];
+  /**
+   * Exclusions that passed every deterministic check except that no cited fact
+   * lexically matched the query. They stay downgraded unless an independent
+   * verifier confirms them via the `verified` argument.
+   */
+  verificationCandidates: Finding[];
 }
 
 const SAFE_REASON = 'The evidence is not strong enough to exclude this search automatically.';
@@ -61,7 +69,7 @@ function failAll(input: unknown, reason: string): GuardResult {
   const ids = Array.isArray(queries)
     ? queries.map((q) => (q as { id?: unknown })?.id).filter((x): x is string => typeof x === 'string')
     : [];
-  return { findings: [], blocked: ids.map((queryId) => ({ queryId, reason })), interventions: [] };
+  return { findings: [], blocked: ids.map((queryId) => ({ queryId, reason })), interventions: [], redactedQueryIds: [], verificationCandidates: [] };
 }
 
 function existingOk(existing: unknown): existing is Negative[] {
@@ -81,7 +89,37 @@ function downgrade(f: Finding): Finding {
   };
 }
 
-export function guardFindings(input: IntentInput, raw: Finding[], existing: Negative[] = []): GuardResult {
+const SUPPORT_REASON = {
+  no_match: 'The cited business facts do not explicitly exclude this search.',
+  contradiction: 'Other evidence appears to affirm this search, contradicting the cited business facts.',
+  invalid: 'The cited business facts do not support this exclusion.',
+} as const;
+
+const WITHHELD = 'The explanation for this decision could not be verified and was withheld.';
+const FALLBACK: Partial<Record<Finding['decision'], string>> = {
+  keep: `${WITHHELD} Based on the evidence cited, this search is kept.`,
+  wait: `${WITHHELD} Based on the evidence cited, this search needs more time before any decision.`,
+  mismatch: `${WITHHELD} The cited ad and landing page appear not to match this search; review them before changing anything.`,
+};
+
+/** Non-executable decisions citing their own query, a business fact and the linked ad and page get a neutral fallback. */
+function fallback(input: IntentInput, f: Finding): Finding | null {
+  const text = FALLBACK[f.decision];
+  if (!text) return null;
+  const q = input.queries.find((x) => x.id === f.queryId);
+  if (!q || !f.factIds.includes(q.id) || !f.factIds.some((c) => input.business.facts.some((x) => x.id === c))) return null;
+  const ad = input.ads.find((a) => a.id === q.adId);
+  if (!ad || !f.factIds.includes(ad.id) || !f.factIds.includes(ad.pageId)) return null;
+  const out: Finding = { queryId: f.queryId, decision: f.decision, reason: text, factIds: f.factIds };
+  return claimIssue(input, out) ? null : out;
+}
+
+export function guardFindings(
+  input: IntentInput,
+  raw: Finding[],
+  existing: Negative[] = [],
+  verified: ReadonlySet<string> = new Set(),
+): GuardResult {
   const parsedInput = IntentInputSchema.safeParse(input);
   if (!parsedInput.success) return failAll(input, 'Invalid input; nothing can be excluded.');
   const idCount =
@@ -105,6 +143,9 @@ export function guardFindings(input: IntentInput, raw: Finding[], existing: Nega
   const blocked: GuardResult['blocked'] = [];
   const interventions: GuardResult['interventions'] = [];
   const out: Finding[] = [];
+  const redactedQueryIds: string[] = [];
+  const verificationCandidates: Finding[] = [];
+  const isVerified = (id: string): boolean => verified instanceof Set && verified.has(id);
 
   for (const f of parsed) {
     const q = input.queries.find((x) => x.id === f.queryId)!;
@@ -150,12 +191,18 @@ export function guardFindings(input: IntentInput, raw: Finding[], existing: Nega
         block('collateral', 'The negative keyword would also block other searches.');
         continue;
       }
-      const unsupported = exclusionIssue(input, f);
-      if (unsupported) {
-        block('unsupported_exclusion', `The cited business facts do not support this exclusion: ${unsupported}.`);
+      const support = exclusionSupport(input, f);
+      const claim = claimIssue(input, f);
+      if (support.kind === 'no_match' && !claim) {
+        if (!isVerified(f.queryId)) {
+          verificationCandidates.push({ ...f });
+          block('unsupported_exclusion', SUPPORT_REASON.no_match);
+          continue;
+        }
+      } else if (support.kind !== 'supported') {
+        block('unsupported_exclusion', SUPPORT_REASON[support.kind]);
         continue;
-      }
-      if (claimIssue(input, f)) {
+      } else if (claim) {
         block('unsupported_claim', 'Exclusion explanation contained unverifiable numbers or savings claims.');
         continue;
       }
@@ -171,11 +218,29 @@ export function guardFindings(input: IntentInput, raw: Finding[], existing: Nega
       }
     }
 
-    if (claimIssue(input, f)) {
-      downgradeQuiet('unsupported_claim');
+    if (f.decision === 'investigate') {
+      const badReason = claimIssue(input, { ...f, question: undefined });
+      const badQuestion = claimIssue(input, { ...f, reason: '' });
+      if (badReason || badQuestion) {
+        redactedQueryIds.push(f.queryId);
+        out.push({
+          ...f,
+          reason: badReason ? SAFE_REASON : f.reason,
+          question: badQuestion ? SAFE_QUESTION : f.question,
+        });
+        continue;
+      }
+    } else if (claimIssue(input, f)) {
+      const safe = fallback(input, f);
+      if (safe) {
+        redactedQueryIds.push(f.queryId);
+        out.push(safe);
+      } else {
+        downgradeQuiet('unsupported_claim');
+      }
       continue;
     }
     out.push({ ...f });
   }
-  return { findings: out, blocked, interventions };
+  return { findings: out, blocked, interventions, redactedQueryIds, verificationCandidates };
 }
