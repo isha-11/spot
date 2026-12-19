@@ -674,19 +674,11 @@ export default function EvalsPage() {
   return (
     <div className={styles.root}>
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>Evaluation · dev suite</p>
+        <p className={styles.eyebrow}>Evaluation</p>
         <h1>Does Spot block the right search terms, and only those?</h1>
         <p className={styles.lede}>
           Spot reviews the search terms behind your ads and recommends which to block. We tested it on practice cases that each have an expected action, and compared it with simpler alternatives.
         </p>
-        <p className={styles.heroLinks}>
-          <Link href="/how-it-works">How Spot works →</Link>
-        </p>
-        <ul className={styles.meta}>
-          <li><span>Cases</span>{report.caseCount}</li>
-          <li><span>Mode</span>{report.live ? `Live, ${report.model}` : 'Offline baselines only'}</li>
-          {report.generatedAt ? <li><span>Generated</span>{when(report.generatedAt)}</li> : null}
-        </ul>
       </header>
 
       <Section id="results" eyebrow="Results" title="What the results say">
@@ -783,6 +775,9 @@ export default function EvalsPage() {
         </Disclosure>
         <Disclosure title="Reproduce this report">
           <ul className={styles.metaList}>
+            <li><span>Cases</span>{report.caseCount}</li>
+            <li><span>Mode</span>{report.live ? `Live, ${report.model}` : 'Offline baselines only'}</li>
+            {report.generatedAt ? <li><span>Generated</span>{when(report.generatedAt)}</li> : null}
             <li><span>Report file</span><code>{file}</code></li>
             <li><span>Benchmark hash</span><code>{report.benchmarkSha256.slice(0, 12)}</code></li>
             <li><span>Runs per case</span>{report.runs}</li>
