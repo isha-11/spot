@@ -71,6 +71,12 @@ A report saved before this field has no `interventions` in its summary. `/evals`
 
 To avoid clobbering the saved comparison, a live dev run now refuses to write the default `dev-live.json` when it already exists. Pass `--out <file>` (for example `eval/intent/results/dev-live-guard-codes.json`) or `--overwrite`. `/evals` shows the newest report among `dev-live*.json`, falling back to `dev.json`.
 
+## Verification telemetry and replay
+
+- `verification` in a live report with `spot` counts `attempts`, `candidates`, `verified`, `failures` (with fixed `failureReasons`) and `redactedExplanations`. `verification.verified` counts exclusions the second check confirmed. It is unrelated to `bySupport.verified` above, which is the mechanical support level of a guard intervention.
+- `replay-dev.ts` replays the guard only. It deliberately leaves the second check off, including for new traces that recorded one, so it measures guard regressions, not the final system. Slots whose original run errored are not replayed but their predictions are counted (`skippedErrorPredictions`) and stay failures in accuracy.
+- The `probes` suite (`--suite probes`, `eval/intent/probes/`) is a separate synthetic diagnostic set with its own report, no per-query content and no overwriting of dev or sealed reports. It is not scored against dev or sealed. The same `--cost-cap` applies, and the second check has its own candidate cap (`MAX_CANDIDATES`) and context size limits in `lib/intent/verify.ts`; candidates past the cap stay unverified.
+
 ## Limits
 
 Exact matching is the approximation in `docs/negative-matching.md`. Scores say nothing about real Google Ads behaviour.
@@ -85,7 +91,7 @@ npx tsx eval/intent/cli.ts --live --runs 3 --model openai/gpt-4o-mini --cost-cap
 Flags: `--live`, `--runs N` (1 to 10, live only), `--model <id>`, `--cost-cap <usd>` (default 1), `--out`, `--trace-dir`, `--overwrite`.
 
 - Dev is 20 cases; the split lives in `SEALED_IDS` and `DEV_IDS` and matches `eval/intent/README.md`. Dev loading reads only dev files.
-- Systems: `threshold` and `dictionary` (offline, raw equals final), plus with `--live` `llm-raw` (raw prompt, raw equals final) and `spot` (Spot prompt; raw is the model output, final is `guardFindings` output). Models see only `case.input`, never labels, category or pair id.
+- Systems: `threshold` and `dictionary` (offline, raw equals final), plus with `--live` `llm-raw` (raw prompt, raw equals final) and `spot` (Spot prompt). Views: **raw** is the model output, **Spot-first** is the guard alone (what the product worker does), **final** is `reviewFindings` output, i.e. the guard plus the optional second check when it confirms an exclusion. The second check adds a call whose cost and latency are included in the slot's totals. Models see only `case.input`, never labels, category or pair id.
 - `--live` needs a real `LLM_PROVIDER` and the model must have a known price in `lib/llm/pricing.ts`, otherwise it refuses before any call. Before each call the projected cost (input length plus the largest output seen, or 4096 tokens) is checked against the cap; if it would exceed, the call is skipped and every remaining slot fails closed. Cost per call is the larger of the provider-reported cost and the cost from the price table.
 - Output: `eval/intent/results/dev.json` offline, `dev-live.json` live, containing the summary plus per-query decisions (no reasons, no prompts). Live runs also write one trace per call under `eval/intent/traces/<timestamp>/` (gitignored: prompts and raw responses). `/evals` renders the newest `dev-live*.json`, else `dev.json`.
 - Sealed (14 cases): `--suite sealed --live --confirm-sealed-once`, `--runs` must be 1. A `results/sealed.lock.json` is created (exclusively) before any call; if it or `sealed.json` exists the run is refused. The sealed report holds the summary only: no per-query content and no traces.
