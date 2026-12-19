@@ -4,7 +4,7 @@ import { auditFingerprint, exclusionFor, guardFindings } from '../lib/intent/gua
 import type { Negative } from '../lib/intent/matching';
 
 const base = (): IntentInput => ({
-  business: { id: 'biz', version: 1, name: 'Acme Plumbing', salesCycleDays: 7, facts: [{ id: 'f1', text: 'We repair sinks only' }] },
+  business: { id: 'biz', version: 1, name: 'Acme Plumbing', salesCycleDays: 7, facts: [{ id: 'f1', text: 'We repair sinks only. We do not offer plumbing courses.' }] },
   asOf: '2026-01-10',
   queries: [
     { id: 'q1', text: 'sink repair', adGroupId: 'ag1', adId: 'a1', clicks: 3, costCents: 300, qualifiedLeads: 0, daysObserved: 2 },

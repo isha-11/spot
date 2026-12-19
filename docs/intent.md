@@ -9,7 +9,7 @@ Not a PRD. `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol
 | Benchmark CLI, scoring, sealed lock | `docs/intent-scoring.md` (`npx tsx eval/intent/cli.ts`) |
 | Offline baselines | `docs/intent-baselines.md` |
 | Negative-match simulation | `docs/negative-matching.md` |
-| Guard (post-model checks) | `lib/intent/guard.ts` |
+| Guard (post-model checks; order: deterministic protections, exclusion evidence in `lib/intent/support.ts`, claim grounding in `lib/intent/claims.ts`; reports `interventions` codes) | `lib/intent/guard.ts` |
 | Revalidation before write | `lib/intent/revalidate.ts` |
 
 ## Structural vs semantic checks
