@@ -15,6 +15,9 @@ const QUALIFIER = /\b(refurbished|refurb|used|pre-?owned|second-?hand|reconditio
 const NEGATION = /\b(no|nope|nah|not|never|don'?t|dont|do not|doesn'?t|doesnt|does not|won'?t|wont|stop)\b/;
 const SUBJECT = /\b(machines?|equipment|espresso|anything|any|products?)\b/;
 
+const NEW_DENIAL = /\b(?:no|not|never|dont|don't|do not|doesnt|doesn't|does not|won't|wont|stopped|no longer)\s+(?:longer\s+)?(?:sell|sells|selling|offer|offers|carry|carries|have|stock)\s+(?:any\s+|brand[- ]new\s+)?new\b/;
+const NO_MACHINES_AT_ALL = /\b(?:no|not|never|dont|don't|do not|doesnt|doesn't|does not)\b.*\b(?:machines?|equipment)\b.*\b(?:at all|whatsoever|of any kind)\b|\bno\s+(?:espresso\s+)?machines\b/;
+
 export function stripOwnerPrefix(text: string): string {
   return text.replace(OWNER_PREFIX, '').trim();
 }
@@ -42,9 +45,9 @@ export function checkClarification(
     const yes = /^(yes|yeah|yep|yup|sure)$/.test(plain);
     return { kind: 'simple', polarity: yes ? 'yes' : 'no', narrow: yes ? NARROW_YES : NARROW_NO, alternate: yes ? NARROW_NO : NARROW_YES };
   }
+  const broad = { kind: 'broad' as const, fact, statement: stripOwnerPrefix(answer).replace(/\s+/g, ' ').trim(), narrow: NARROW_NO };
+  if (NEW_DENIAL.test(t) || NO_MACHINES_AT_ALL.test(t)) return broad;
   if (QUALIFIER.test(t) || /\bnew\b/.test(t)) return { kind: 'ok' };
-  if (NEGATION.test(t) && SUBJECT.test(t) && /\b(sell|sells|selling|sold|machines?|offer|carry|have)\b/.test(t)) {
-    return { kind: 'broad', fact, statement: stripOwnerPrefix(answer).replace(/\s+/g, ' ').trim(), narrow: NARROW_NO };
-  }
+  if (NEGATION.test(t) && SUBJECT.test(t) && /\b(sell|sells|selling|sold|machines?|offer|carry|have)\b/.test(t)) return broad;
   return { kind: 'ok' };
 }
