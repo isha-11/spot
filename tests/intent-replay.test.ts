@@ -19,12 +19,19 @@ type Fx = {
 };
 
 function payload(c: IntentCase): string {
+  const ads = new Map(c.input.ads.map((x) => [x.id, x]));
+  const pages = new Map(c.input.pages.map((x) => [x.id, x]));
   return JSON.stringify({
     trusted: { business: { name: c.input.business.name, salesCycleDays: c.input.business.salesCycleDays, facts: c.input.business.facts }, asOf: c.input.asOf },
     untrusted: {
-      queries: c.input.queries.map((q) => ({
-        id: q.id, text: q.text, adId: q.adId, clicks: q.clicks, costCents: q.costCents, qualifiedLeads: q.qualifiedLeads, daysObserved: q.daysObserved,
-      })),
+      queries: c.input.queries.map((q) => {
+        const ad = ads.get(q.adId);
+        const page = ad ? pages.get(ad.pageId) : undefined;
+        return {
+          id: q.id, text: q.text, adId: q.adId, pageId: ad?.pageId, clicks: q.clicks, costCents: q.costCents, qualifiedLeads: q.qualifiedLeads,
+          daysObserved: q.daysObserved, ad: ad && { headline: ad.headline, description: ad.description }, page: page && { title: page.title, body: page.body },
+        };
+      }),
     },
   });
 }
@@ -170,7 +177,27 @@ describe('dev guard replay', () => {
       p.untrusted.queries[0].qualifiedLeads += 1;
       t.request.messages[1].content = JSON.stringify(p);
       save(fx);
-      expect(() => run(fx)).toThrow(/input differs/);
+      expect(() => run(fx)).toThrow(/model input differs/);
+    });
+
+    it.each([
+      ['page body', (p: any) => { p.untrusted.queries[0].page.body += ' extra'; }],
+      ['page title', (p: any) => { p.untrusted.queries[0].page.title += 'x'; }],
+      ['ad headline', (p: any) => { p.untrusted.queries[0].ad.headline += 'x'; }],
+      ['ad description', (p: any) => { p.untrusted.queries[0].ad.description += 'x'; }],
+      ['pageId', (p: any) => { p.untrusted.queries[0].pageId = 'other'; }],
+      ['salesCycleDays', (p: any) => { p.trusted.business.salesCycleDays += 1; }],
+      ['daysObserved', (p: any) => { p.untrusted.queries[0].daysObserved += 1; }],
+      ['business fact', (p: any) => { p.trusted.business.facts[0].text += 'x'; }],
+      ['asOf', (p: any) => { p.trusted.asOf = '2000-01-01'; }],
+    ])('on a tampered %s in the request payload', (_n, tamper) => {
+      const fx = build();
+      const t = fx.traces.get(fx.cases[0].id);
+      const p = JSON.parse(t.request.messages[1].content);
+      tamper(p);
+      t.request.messages[1].content = JSON.stringify(p);
+      save(fx);
+      expect(() => run(fx)).toThrow(/model input differs/);
     });
 
     it('on a trace with no request payload', () => {
