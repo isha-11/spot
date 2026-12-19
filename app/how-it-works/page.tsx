@@ -69,9 +69,9 @@ export default function HowItWorksPage() {
         <p className={s.kicker}>Field guide</p>
         <h1 className={s.title}>How Spot works, and when it is worth opening</h1>
         <p className={s.dek}>
-          Spot reads the searches that triggered your ads, then checks them against what your business sells and what your
-          landing page says. For each search it gives one of five answers and shows the evidence. This guide covers who that
-          helps, what goes in, what comes out, and where it stops.
+          Paid search means you pay each time someone clicks your ad on a results page, such as Google. Spot looks at the
+          searches that earned those clicks and tells you, for each one, whether the click was wasted, worth keeping, or let
+          down by your page. It shows its evidence and changes nothing without your approval.
         </p>
         <div className={s.cta}>
           <TryButton label="Try the demo" />
@@ -167,7 +167,7 @@ export default function HowItWorksPage() {
             <ol className={s.actions}>
               <li>
                 <h3 className={s.h3}>Block</h3>
-                <p>Someone looking for something you do not sell, with no qualified leads so far. Spot can propose a negative keyword, and nothing happens until you approve it.</p>
+                <p>Someone looking for something you do not sell, with no qualified leads so far. Spot can propose a negative keyword: a search phrase you tell the ad platform never to show your ads for. Nothing happens until you approve it.</p>
               </li>
               <li>
                 <h3 className={s.h3}>Keep</h3>
@@ -279,19 +279,30 @@ export default function HowItWorksPage() {
             <ol className={s.procedure}>
               <li>
                 <h3 className={s.h3}>Open it</h3>
-                <p>Press “Try the demo”. You land on a review that groups the searches by answer: Block, Spot needs your answer, Ad or page mismatch, Too early to tell, and Keep running.</p>
+                <p>Press “Try the demo”. The review groups searches under Block, Ask the owner, Fix the page, Wait and Keep.</p>
               </li>
               <li>
-                <h3 className={s.h3}>Read the evidence</h3>
-                <p>On any search, choose “Show evidence and simulation”. You will see the facts, ad and page Spot cited, so you can check its reasoning against what you know.</p>
+                <h3 className={s.h3}>Check the evidence</h3>
+                <p>Under any search, press “View evidence and impact”. You get its clicks, spend and qualified leads so far, plus the facts, ad and page Spot cited.</p>
               </li>
               <li>
-                <h3 className={s.h3}>Test a negative keyword</h3>
-                <p>The simulator shows which searches a negative would have stopped in the observed window. Try a broad idea like “free” and see the collateral it would have caused.</p>
+                <h3 className={s.h3}>Try “free”</h3>
+                <p>
+                  Open the evidence for “{wrong.text}” under Block. Inside it, “Preview a block” has a box labelled “Phrase to
+                  test”. Replace the text with <code>free</code>. The Phrase card now lists “{query('q_commercial_machine_free_installation').text}”,
+                  a search that brought {query('q_commercial_machine_free_installation').qualifiedLeads} qualified leads, under
+                  “This would also block searches that brought leads”. That is the reason Spot proposes the exact search and not
+                  the word.
+                </p>
+                <p>
+                  How to read the card: “Would catch” is how many past searches the phrase would have stopped, with their spend and
+                  qualified leads over the observed days. Any lead count above zero means you would have blocked people who turned
+                  into leads. Zero is not a guarantee, only that no past search in this data did.
+                </p>
               </li>
               <li>
-                <h3 className={s.h3}>Approve or reject a Block</h3>
-                <p>Add an optional note, then press Approve or Reject. Rejecting changes nothing. Approving requests one narrow change, described in the next section.</p>
+                <h3 className={s.h3}>Approve or reject</h3>
+                <p>Optionally write a note in the evidence panel, then press “Approve block” or “Reject”. Rejecting changes nothing. Approving requests the one narrow change in the next section.</p>
               </li>
               <li>
                 <h3 className={s.h3}>Check the outcome line</h3>
@@ -299,7 +310,7 @@ export default function HowItWorksPage() {
               </li>
               <li>
                 <h3 className={s.h3}>Answer the question</h3>
-                <p>Spot asks about “{refurb.text}”. Type an answer and re-review. See the section on answering Spot for what happens next and what may be unavailable.</p>
+                <p>Under Ask the owner, Spot asks about “{refurb.text}”. Type an answer and press “Answer and re-review”. The next section covers what happens.</p>
               </li>
             </ol>
           </Section>
@@ -308,24 +319,23 @@ export default function HowItWorksPage() {
             id="approval"
             num="06"
             title="Approval is narrow, and the result is read back"
-            lede="Spot proposes. You decide. The only change it can make is one exact negative keyword in one ad group."
+            lede="Spot proposes. You decide. The only change it can make is one exact block, in one ad group."
           >
             <div className={s.pair}>
               <div>
                 <h3 className={s.h3}>What an approval does</h3>
                 <p>
-                  It adds the exact search term as an exact-match negative in the ad group that triggered it. For example,
-                  [{wrong.text}] in “{adGroupName}”. Exact means it stops that identical search and nothing else. Close
-                  variants, other word orders, and neighbouring terms keep running until you review them too.
+                  It tells the ad platform not to show ads from the ad group “{adGroupName}” when someone searches exactly
+                  “{wrong.text}”. Other wordings, such as “free espresso machine home”, keep running until you review them too.
                 </p>
-                <p>There is no editing, no pausing, no auto-apply, and no wider scope.</p>
+                <p>Spot cannot edit a proposal, pause anything, apply on its own, or block more widely.</p>
               </div>
               <div>
                 <h3 className={s.h3}>What is checked first</h3>
                 <ul className={s.list}>
                   <li>The search has no qualified leads, and a business fact explicitly rules it out.</li>
-                  <li>The negative would block exactly that one search in the observed data, with no collateral.</li>
-                  <li>Just before writing, the account is checked again. If anything changed, the proposal becomes stale and nothing is written.</li>
+                  <li>The block would stop exactly that one search in the observed data and no other, including none that brought leads.</li>
+                  <li>Just before writing, Spot rechecks that this proposal is still safe: the search still has no leads, is not already blocked, and its inputs match the review. If not, it is marked stale and nothing is written. Approving or rejecting other proposals does not affect it.</li>
                   <li>After writing, Spot reads the account back and records what you asked for next to what the account confirms.</li>
                 </ul>
               </div>
@@ -339,9 +349,9 @@ export default function HowItWorksPage() {
             lede="When Spot says Ask the owner, the missing piece is a fact only you know."
           >
             <p>
-              Your answer, up to 500 characters, is saved as a new business fact and the business version goes up by one. Spot then
-              runs a fresh review that uses it. “{refurb.text}” might become Keep if you say you sell refurbished units, or Block
-              if you say you never will. The guard still applies to the new result, so an answer does not skip any check.
+              Your answer, up to 500 characters, is saved as a new business fact and Spot reviews the searches again with it. The
+              answer alone changes nothing in your ad account. “{refurb.text}” might become Keep if you sell refurbished units, or
+              Block if you never will, and any Block still needs the same checks and your approval.
             </p>
             <p className={s.fine}>
               A fresh review calls a model, and the public demo caps how many you can start, so it may be unavailable when you try
@@ -362,14 +372,14 @@ export default function HowItWorksPage() {
               <p>
                 That is what Northwind spent over 30 days on the {blocked.length} searches marked Block. It is historical spend,
                 not a promise of {usd(blockedCents)} saved. The same people may not search again, the budget may flow to other
-                searches, and an exact negative blocks only the exact phrase. Spot gives no savings forecast, and its guard rejects
+                searches, and an exact block stops only that exact wording. Spot gives no savings forecast, and its guard rejects
                 reasons that contain unverified numbers or savings claims.
               </p>
             </div>
             <ul className={s.list}>
-              <li>Checks are structural, not semantic. Code verifies ids, citations, syntax, collateral and that numbers are grounded. It cannot prove that a reason is wise.</li>
+              <li>Checks are structural, not semantic. Code verifies ids, citations, syntax, unintended blocking of other searches and that numbers are grounded. It cannot prove that a reason is wise.</li>
               <li>Everything here is synthetic. Accounts and the 34-case benchmark are made up and labelled by one author. Nothing shows how Spot performs on a real account. <Link href="/evals">See the evaluation results</Link>, including what they cannot show.</li>
-              <li>Negative-keyword effects are simulated with an approximation of Google Ads matching rules, not Google’s own behaviour.</li>
+              <li>The previews of what a block would catch use an approximation of Google Ads matching rules, not Google’s own behaviour.</li>
               <li>The ad account is a mock. State is in memory and sandboxes can disappear on restart.</li>
               <li>Spot cannot touch bids, budgets, ad copy, landing pages or pausing.</li>
               <li>There is no sign-in. Your sandbox is tied to a browser cookie.</li>
@@ -406,20 +416,16 @@ export default function HowItWorksPage() {
                   <tr>
                     <th scope="row">A generic chatbot</th>
                     <td data-label="Does better">Flexible. Good for brainstorming, explaining a term or drafting a question, and it handles any pasted data.</td>
-                    <td data-label="Falls short">No fixed answer set, no required citations, no simulation of what a negative would block, no approval step, and it can state things the data does not support.</td>
+                    <td data-label="Falls short">By default there is no fixed answer set, required citations, preview of what a block would catch, or approval step. You can ask for these, but each reply depends on your prompt, and nothing checks it against the data.</td>
                   </tr>
                   <tr className={s.spotRow}>
                     <th scope="row">Spot</th>
-                    <td data-label="Does better">Separates wrong searcher from wrong page, cites its evidence, checks collateral, waits when it is too early, and changes nothing without your approval.</td>
-                    <td data-label="Falls short">Narrow. It depends on your facts being right, covers only exact ad-group negatives, runs only on practice data today, and does not replace your judgment.</td>
+                    <td data-label="Does better">Separates wrong searcher from wrong page, cites its evidence, previews what a block would catch, waits when it is too early, and changes nothing without your approval.</td>
+                    <td data-label="Falls short">Narrow. It depends on your facts being right, covers only exact blocks in one ad group, runs only on practice data today, and does not replace your judgment.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <p className={s.aside}>
-              They also combine well. Keep your platform rules, let Spot sort the searches, and use the spreadsheet for anything
-              Spot hands back to you.
-            </p>
           </Section>
 
           <footer className={s.closer}>
