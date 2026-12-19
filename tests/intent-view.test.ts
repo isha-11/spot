@@ -94,4 +94,10 @@ describe('intent view', () => {
     expect(buildRows({ ...audit, blocked: null }, [], [], [])[2].blockedReason).toBeNull();
     expect(buildRows(audit, [], [], [])[2].blockedReason).toBe('unsafe');
   });
+
+  it('uses plain group labels with a consequence for each', () => {
+    const groups = groupRows(buildRows(audit, [], [], []));
+    expect(groups.map((g) => g.short)).toEqual(['Block', 'Keep', 'Not reviewed']);
+    expect(groups.every((g) => g.consequence.length > 0)).toBe(true);
+  });
 });

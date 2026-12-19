@@ -145,7 +145,7 @@ export default function HomePage() {
                 <p className={s.rNums}>
                   {usd(receiptBlock.q.costCents)} spent · {plural(receiptBlock.q.qualifiedLeads, 'qualified lead')}
                 </p>
-                <p className={s.rWhy}>They want a free machine for their kitchen. Northwind sells only to businesses.</p>
+                <p className={s.rWhy}>Wants a free kitchen machine. Northwind sells only to businesses.</p>
               </div>
               <span className={`${s.stamp} ${s.stampBlock}`}>Block</span>
             </div>
@@ -156,13 +156,12 @@ export default function HomePage() {
                 <p className={s.rNums}>
                   {usd(receiptKeep.q.costCents)} spent · {plural(receiptKeep.q.qualifiedLeads, 'qualified lead')}
                 </p>
-                <p className={s.rWhy}>Same word, “free”, but here it is Northwind’s free installation offer. A business buyer.</p>
+                <p className={s.rWhy}>Here “free” means Northwind’s free installation, offered to business buyers.</p>
               </div>
               <span className={`${s.stamp} ${s.stampKeep}`}>Keep</span>
             </div>
             <p className={s.rFoot}>
-              Blocking the word “free” would have cut off {plural(receiptKeep.q.qualifiedLeads, 'real lead')}. Spot reads
-              the whole search.
+              Blocking “free” would also match the search that brought in {plural(receiptKeep.q.qualifiedLeads, 'qualified lead')}.
             </p>
           </div>
           </div>
@@ -342,7 +341,7 @@ export default function HomePage() {
         <h2 id="free-h" className={s.h2}>One word, two meanings</h2>
         <p className={s.lede}>
           Two of Northwind’s searches contain “free”. One is a wasted click and one brings in buyers. Choose how to block
-          and see what would have been caught last month.
+          and see which searches it would match in this data.
         </p>
         <div className={s.rules} role="group" aria-label="How to block">
           {RULES.map((r) => (
@@ -370,9 +369,9 @@ export default function HomePage() {
                   <span>{q.text}</span>
                   <span className={s.simState}>
                     {collateral
-                      ? `Blocked, loses ${plural(q.qualifiedLeads, 'lead')}`
+                      ? `Matched, had ${plural(q.qualifiedLeads, 'lead')}`
                       : blocked
-                        ? 'Blocked'
+                        ? 'Matched'
                         : 'Still runs'}
                   </span>
                 </li>
@@ -380,17 +379,16 @@ export default function HomePage() {
             })}
           </ul>
           <div className={s.simTotal} aria-live="polite">
-            <p className={s.detailMini}>Last month, this would have blocked</p>
+            <p className={s.detailMini}>In this 30-day data, it matches</p>
             <p className={s.bigNum}>{plural(sim.affectedIds.length, 'search', 'searches')}</p>
             <p>{usd(sim.costCents)} spent on them</p>
             <p className={sim.qualifiedLeads > 0 ? s.bad : s.good}>
               {sim.qualifiedLeads > 0
-                ? `They had brought ${plural(sim.qualifiedLeads, 'qualified lead')}. That is the cost of blocking too widely.`
+                ? `It also matches searches that brought in ${plural(sim.qualifiedLeads, 'qualified lead')}.`
                 : 'None of them had brought a qualified lead.'}
             </p>
             <p className={s.fine}>
-              Past results from the 30-day window, using the same matching rules Spot checks before it proposes anything.
-              An approximation of how ad platforms match, not a promise.
+              Based on the 30-day data above, using the matching rules Spot checks before proposing anything. An approximation of how ad platforms match.
             </p>
           </div>
         </div>

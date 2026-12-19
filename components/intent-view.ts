@@ -11,12 +11,39 @@ export type IntentAudit = {
 
 export const GROUP_ORDER: Decision[] = ['exclude', 'investigate', 'mismatch', 'wait', 'keep'];
 
-export const GROUP_META: Record<Decision, { title: string; blurb: string }> = {
-  exclude: { title: 'Block these searches', blurb: 'People searching for something you do not sell.' },
-  investigate: { title: 'Spot needs your answer', blurb: 'The evidence is not enough to decide. A short answer settles it.' },
-  mismatch: { title: 'Ad or page mismatch', blurb: 'The searcher is right; the ad or landing page is not.' },
-  wait: { title: 'Too early to tell', blurb: 'Your sales cycle is longer than the data so far.' },
-  keep: { title: 'Keep running', blurb: 'These searches look like real buyers.' },
+export type GroupMeta = { title: string; short: string; blurb: string; consequence: string };
+
+export const GROUP_META: Record<Decision, GroupMeta> = {
+  exclude: {
+    title: 'Block',
+    short: 'Block',
+    blurb: 'People searching for something this business does not sell.',
+    consequence: 'Approving stops your ad showing for this exact search. Nothing else changes.',
+  },
+  investigate: {
+    title: 'Ask the owner',
+    short: 'Ask the owner',
+    blurb: 'The evidence is not enough to decide. A short answer settles it.',
+    consequence: 'Your answer starts a new review. No account change is made by answering.',
+  },
+  mismatch: {
+    title: 'Fix the page',
+    short: 'Fix the page',
+    blurb: 'The searcher is right, but the ad or landing page does not match what they wanted.',
+    consequence: 'Blocking would lose a good searcher. The fix is to the ad or page, which Spot does not edit.',
+  },
+  wait: {
+    title: 'Wait',
+    short: 'Wait',
+    blurb: 'Your sales cycle is longer than the data so far, so judging now would be a guess.',
+    consequence: 'Leave it running and look again once more days have passed.',
+  },
+  keep: {
+    title: 'Keep',
+    short: 'Keep',
+    blurb: 'These searches look like real buyers.',
+    consequence: 'Nothing to do. Blocking these would cost you customers.',
+  },
 };
 
 export type Citation = { id: string; kind: 'fact' | 'query' | 'ad' | 'page' | 'unknown'; label: string; body: string };
@@ -40,6 +67,10 @@ export type RowView = {
   decisionRecord: DecisionRecord | null;
   ledger: LedgerEntry | null;
 };
+
+export function leadsLabel(n: number): string {
+  return `${n} qualified ${n === 1 ? 'lead' : 'leads'}`;
+}
 
 export function usd(cents: number): string {
   const n = Number.isFinite(cents) ? cents / 100 : 0;
@@ -103,7 +134,7 @@ export function buildRows(
   });
 }
 
-export type Group = { decision: Decision | 'unreviewed'; title: string; blurb: string; rows: RowView[] };
+export type Group = { decision: Decision | 'unreviewed'; title: string; short: string; blurb: string; consequence: string; rows: RowView[] };
 
 export function groupRows(rows: RowView[]): Group[] {
   const groups: Group[] = GROUP_ORDER.map((d) => ({
@@ -112,7 +143,7 @@ export function groupRows(rows: RowView[]): Group[] {
     rows: rows.filter((r) => r.decision === d),
   }));
   const rest = rows.filter((r) => r.decision === null);
-  if (rest.length) groups.push({ decision: 'unreviewed', title: 'Not reviewed yet', blurb: 'Spot has not produced a finding for these.', rows: rest });
+  if (rest.length) groups.push({ decision: 'unreviewed', title: 'Not reviewed yet', short: 'Not reviewed', blurb: 'Spot has not produced a finding for these.', consequence: 'No recommendation yet.', rows: rest });
   return groups.filter((g) => g.rows.length > 0);
 }
 
