@@ -272,7 +272,7 @@ const EXAMPLES: Example[] = [
     queryText: '13 inch laptop sleeve',
     halves: [
       { caseId: 'c008', change: 'Northpeak sells 13 and 15 inch laptop sleeves.', expected: 'Keep the search; it matches a product they sell.' },
-      { caseId: 'c011', change: 'The laptop line was discontinued; sleeves top out at 11 inches.', expected: 'Exclude the search; there is nothing to sell for it.' },
+      { caseId: 'c011', change: 'The laptop line was discontinued; tablet sleeves top out at 11 inches.', expected: 'Exclude the search; there is nothing to sell for it.' },
     ],
   },
   {
@@ -349,7 +349,7 @@ function PairedExamples({ cases, file, report }: { cases: ReportCase[]; file: st
         Expected actions are written in advance. Observed decisions are read from the saved report <code>{file}</code>
         {report.live ? ` (${report.model}, ${plural(report.runs, 'run')} per case)` : ''}, not generated here.
         These are saved benchmark cases, not a live demo.
-        Two demo stories adapt these pairs; the Northwind story is a standalone tutorial. <Link href="/stories">Browse the stories</Link> (picker coming).
+        Two demo stories adapt these pairs; the Northwind story is a standalone tutorial. <Link href="/stories">Explore demo stories</Link>.
       </p>
     </div>
   );
