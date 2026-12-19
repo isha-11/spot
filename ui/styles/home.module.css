@@ -25,15 +25,15 @@
 .eyebrow { font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--h-mint); margin: 0 0 0.7rem; }
 .title {
   font-family: var(--sans);
-  font-weight: 800;
+  font-weight: 730;
   font-size: clamp(2.3rem, 8vw, 4.4rem);
   line-height: 0.98;
   letter-spacing: -0.045em;
   margin: 0;
   color: var(--h-text);
 }
-.title span { color: var(--h-mint); text-shadow: 0 0 40px color-mix(in srgb, var(--h-mint) 40%, transparent); }
-.sub { font-size: clamp(1rem, 2.2vw, 1.15rem); color: var(--h-dim); max-width: 34rem; margin: 0 0 1.1rem; line-height: 1.5; }
+.title span { color: var(--h-mint); }
+.sub { font-size: clamp(1.05rem, 2.2vw, 1.18rem); color: var(--h-text); max-width: 34rem; margin: 0 0 1.1rem; line-height: 1.5; }
 .heroSide { min-width: 0; }
 .cta { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; }
 .cta :global(button.big), .pick :global(button.big) {

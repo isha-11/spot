@@ -2,14 +2,14 @@
    Other styles can use light-dark(a, b) directly; it follows color-scheme. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4faf6, #070b09);
-  --ink: light-dark(#10201a, #eef6f1);
-  --muted: light-dark(#4a5c53, #9fb2a8);
-  --line: light-dark(#cfe3d8, #223029);
-  --card: light-dark(#ffffff, #0e1613);
-  --surface: light-dark(#ffffff, #131e19);
-  --soft: light-dark(#e3f5ec, #10231b);
-  --accent: light-dark(#0b6b4d, #7ff0c4);
+  --bg: light-dark(#f8faf9, #090e10);
+  --ink: light-dark(#0b1519, #fafcfd);
+  --muted: light-dark(#38474e, #c0ccd4);
+  --line: light-dark(#bdcbd0, #38464d);
+  --card: light-dark(#ffffff, #141c21);
+  --surface: light-dark(#ffffff, #192329);
+  --soft: light-dark(#e8eff1, #223037);
+  --accent: light-dark(#006144, #73f1c2);
   --on-accent: light-dark(#ffffff, #04120c);
   --orange: light-dark(#b8461a, #ff9a6b);
   --ok: light-dark(#0b6b4d, #7ff0c4);
@@ -19,7 +19,8 @@
   --warn-bg: light-dark(#fff4de, #2a2010);
   --bad-bg: light-dark(#fdeeea, #2b1512);
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -31,14 +32,14 @@ body {
   color: var(--ink);
   line-height: 1.5;
 }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; }
+h1, h2, h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -.025em; }
 h1 { font-size: 1.9rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
 h2 { font-size: 1.2rem; margin: 1.5rem 0 0.5rem; }
 h3 { font-size: 1rem; margin: 0; }
 h4 { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
 p { margin: 0 0 0.75rem; }
 a { color: var(--accent); }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; word-break: break-all; }
+code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--surface); color: var(--ink); padding: 0.5rem; }
