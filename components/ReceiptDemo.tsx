@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useBelow, useCanReveal, useReveal } from './useReveal';
 import { showcaseInput } from '../lib/intent/showcase';
 import { simulateNegatives, type Negative, type NegativeMatchType } from '../lib/intent/matching';
 import { SpotMascot } from '../ui/mascot/SpotMascot';
@@ -43,9 +44,6 @@ function Highlight({ text }: { text: string }) {
 
 export function ReceiptDemo() {
   const input = useMemo(() => showcaseInput(), []);
-  const rootRef = useRef<HTMLElement>(null);
-  const [armed, setArmed] = useState(false);
-  const [canAnimate, setCanAnimate] = useState(false);
   const [run, setRun] = useState(0);
 
   const campaignId = input.business.id;
@@ -70,38 +68,38 @@ export function ReceiptDemo() {
     return { rule, hit: new Set(sim.affectedIds), lost: sim.qualifiedLeads };
   });
 
+  // The printer starts when the machine enters view. Rules wait for the paper to finish feeding, then each
+  // rule stamps on its own when stacked, or both together side by side.
+  const paper = useReveal<HTMLDivElement>();
+  const [fedRun, setFedRun] = useState(-1);
+  const fed = paper.state !== 'play' || fedRun === run;
   useEffect(() => {
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setCanAnimate(true);
-    setArmed(true);
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setArmed(false);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.3 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    if (paper.state !== 'play') return;
+    const id = window.setTimeout(() => setFedRun(run), 950);
+    return () => window.clearTimeout(id);
+  }, [paper.state, run]);
+
+  const stacked = useBelow(48);
+  const group = useReveal<HTMLDivElement>({ enabled: !stacked, gate: fed });
+  const ruleA = useReveal<HTMLElement>({ enabled: stacked, gate: fed });
+  const ruleB = useReveal<HTMLElement>({ enabled: stacked, gate: fed });
+  const unit = [ruleA, ruleB];
+  const canAnimate = useCanReveal();
 
   const replay = () => {
-    setArmed(false);
+    if (stacked) document.getElementById('receipt-machine')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    [paper, ruleA, ruleB, group].forEach((u) => u.rearm());
     setRun((n) => n + 1);
   };
 
   return (
-    <section ref={rootRef} className={`${s.root} ${armed ? s.armed : ''}`} aria-labelledby="receipt-h">
+    <section className={s.root} aria-labelledby="receipt-h">
       <div className={s.inner}>
         <h2 id="receipt-h" className={s.title}>
           Would you block <span className={s.titleFree}>“free”</span>?
         </h2>
 
-        <div className={s.machine}>
+        <div ref={paper.ref} id="receipt-machine" data-reveal={paper.state} className={s.machine}>
           <div className={s.dog} aria-hidden="true">
             <SpotMascot size={80} />
           </div>
@@ -114,9 +112,9 @@ export function ReceiptDemo() {
           <div className={s.paperClip}>
             <div key={run} className={s.paper}>
               <p className={s.rHead}>Audit receipt · Northwind</p>
-              <div className={s.rules}>
+              <div ref={group.ref} className={s.rules}>
                 {results.map(({ rule, hit, lost }, r) => (
-                  <section key={rule.id} className={s.rule} style={{ ['--r' as string]: r }} aria-label={rule.title}>
+                  <section key={rule.id} ref={unit[r]!.ref} data-reveal={stacked ? unit[r]!.state : group.state} className={s.rule} style={{ ['--r' as string]: r }} aria-label={rule.title}>
                     <h3 className={s.ruleTitle}>{rule.title}</h3>
                     <p className={s.ruleDetail}>{rule.detail}</p>
                     <ul className={s.lines}>

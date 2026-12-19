@@ -117,27 +117,14 @@
 .verdict p { margin: 0; flex: 1 1 16rem; color: var(--h-dim); font-size: 0.98rem; line-height: 1.45; max-width: 44rem; }
 .stamp { font-weight: 800; font-size: clamp(1.3rem, 4.5vw, 1.8rem); letter-spacing: 0.02em; text-transform: uppercase; border: 3px solid currentColor; border-radius: 10px; padding: 0.2rem 0.8rem; transform: rotate(-3deg); color: var(--h-mint); text-shadow: 0 0 18px rgba(127, 240, 196, 0.5); white-space: nowrap; display: inline-block; }
 
-/* timeline (seconds): search 0.1, arrow 0.7, ad 1.0, arrow 2.3, page 2.6, flag 4.2, verdict 4.6 */
-.pSearch { animation: rise 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s 0.1s ease-out; }
-.a1 { animation: fade 0.3s 0.7s backwards; }
-.a1 path { animation: draw 0.7s 0.7s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-.a1 .head { animation-delay: 1.25s; animation-duration: 0.25s; }
-.pAd { animation: rise 0.6s 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s 1s ease-out; }
-.a2 { animation: fade 0.3s 2.3s backwards; }
-.a2 path { animation: draw 0.7s 2.3s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-.a2 .head { animation-delay: 2.85s; animation-duration: 0.25s; }
-.pPage { animation: rise 0.6s 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s 2.6s ease-out; }
-.pSearch .mQ { animation: ink 0.7s 0.6s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-.pAd .mAd { animation: ink 0.7s 1.5s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-.cursor { animation: cursorIn 0.9s 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.ring { animation: click 0.7s 2.05s ease-out; }
-.ln { animation: draw 1.1s 2.9s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
-.mFill, .dot, .steam { animation: fade 0.6s 3.5s backwards; }
-.slot { animation: pop 0.5s 4.2s backwards; }
-.note { animation: fade 0.3s 4.3s backwards; }
-.note path { animation: draw 0.7s 4.4s ease backwards; }
-.vIn .stamp { animation: stampIn 0.4s 4.7s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
-.vIn p { animation: fade 0.6s 5.1s backwards; }
+/* motion: content is settled by default (server render, no JS, reduced motion, already scrolled past).
+   JS marks each unit data-reveal="idle" until it enters view, then "play". Wide: one trigger, absolute timeline.
+   Stacked: every panel starts its own short clock when its top crosses ~70% of the viewport. */
+.theatre { --t-search: 0.05s; --t-a1: 0s; --t-ad: 0.4s; --t-a2: 0s; --t-page: 0.4s; --t-verdict: 0.1s; }
+@media (min-width: 62rem) {
+  .theatre { --t-search: 0.1s; --t-a1: 0.7s; --t-ad: 1s; --t-a2: 2.3s; --t-page: 2.6s; --t-verdict: 4.7s; }
+}
+.stage { scroll-margin-top: 4.5rem; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @keyframes fade { from { opacity: 0; } }
@@ -149,8 +136,38 @@
 @keyframes click { 0% { opacity: 0.9; transform: scale(0.4); } 100% { opacity: 0; transform: scale(2); } }
 @keyframes stampIn { from { opacity: 0; transform: rotate(-3deg) scale(1.8); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage *, .stage, .vIn *, .ctl { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-reveal='idle'], .arrow[data-reveal='idle'] { opacity: 0; }
+  .arrow[data-reveal='idle'] path, .pPage[data-reveal='idle'] :is(.ln, .note path) { stroke-dashoffset: 1; }
+  .pSearch[data-reveal='idle'] .mQ, .pAd[data-reveal='idle'] .mAd { background-size: 0% 100%; }
+  .pAd[data-reveal='idle'] .cursor, .pPage[data-reveal='idle'] :is(.mFill, .dot, .steam, .slot, .note) { opacity: 0; }
+  .verdict[data-reveal='idle'] :is(.stamp, p) { opacity: 0; }
+
+  .pSearch[data-reveal='play'] { animation: rise 0.6s var(--t-search) cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s var(--t-search) ease-out; }
+  .pSearch[data-reveal='play'] .mQ { animation: ink 0.7s calc(var(--t-search) + 0.5s) cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+
+  .a1[data-reveal='play'] { animation: fade 0.3s var(--t-a1) backwards; }
+  .a1[data-reveal='play'] path { animation: draw 0.7s var(--t-a1) cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  .a1[data-reveal='play'] .head { animation-delay: calc(var(--t-a1) + 0.55s); animation-duration: 0.25s; }
+
+  .pAd[data-reveal='play'] { animation: rise 0.6s var(--t-ad) cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s var(--t-ad) ease-out; }
+  .pAd[data-reveal='play'] .mAd { animation: ink 0.7s calc(var(--t-ad) + 0.5s) cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  .pAd[data-reveal='play'] .cursor { animation: cursorIn 0.9s calc(var(--t-ad) + 0.8s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .pAd[data-reveal='play'] .ring { animation: click 0.7s calc(var(--t-ad) + 1.05s) ease-out; }
+
+  .a2[data-reveal='play'] { animation: fade 0.3s var(--t-a2) backwards; }
+  .a2[data-reveal='play'] path { animation: draw 0.7s var(--t-a2) cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  .a2[data-reveal='play'] .head { animation-delay: calc(var(--t-a2) + 0.55s); animation-duration: 0.25s; }
+
+  .pPage[data-reveal='play'] { animation: rise 0.6s var(--t-page) cubic-bezier(0.2, 0.8, 0.2, 1) backwards, glow 1.2s var(--t-page) ease-out; }
+  .pPage[data-reveal='play'] .ln { animation: draw 1.1s calc(var(--t-page) + 0.3s) cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+  .pPage[data-reveal='play'] :is(.mFill, .dot, .steam) { animation: fade 0.6s calc(var(--t-page) + 0.9s) backwards; }
+  .pPage[data-reveal='play'] .slot { animation: pop 0.5s calc(var(--t-page) + 1.6s) backwards; }
+  .pPage[data-reveal='play'] .note { animation: fade 0.3s calc(var(--t-page) + 1.7s) backwards; }
+  .pPage[data-reveal='play'] .note path { animation: draw 0.7s calc(var(--t-page) + 1.8s) ease backwards; }
+
+  .verdict[data-reveal='play'] .vIn .stamp { animation: stampIn 0.4s var(--t-verdict) cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+  .verdict[data-reveal='play'] .vIn p { animation: fade 0.6s calc(var(--t-verdict) + 0.4s) backwards; }
 }
 
 /* try it yourself */
