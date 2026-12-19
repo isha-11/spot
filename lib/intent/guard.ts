@@ -89,6 +89,12 @@ function downgrade(f: Finding): Finding {
   };
 }
 
+const SUPPORT_REASON = {
+  no_match: 'The cited business facts do not explicitly exclude this search.',
+  contradiction: 'Other evidence appears to affirm this search, contradicting the cited business facts.',
+  invalid: 'The cited business facts do not support this exclusion.',
+} as const;
+
 const WITHHELD = 'The explanation for this decision could not be verified and was withheld.';
 const FALLBACK: Partial<Record<Finding['decision'], string>> = {
   keep: `${WITHHELD} Based on the evidence cited, this search is kept.`,
@@ -96,16 +102,14 @@ const FALLBACK: Partial<Record<Finding['decision'], string>> = {
   mismatch: `${WITHHELD} The cited ad and landing page appear not to match this search; review them before changing anything.`,
 };
 
-/** Non-executable decisions with cited query, business fact (and ad/page for mismatch) get a neutral fallback. */
+/** Non-executable decisions citing their own query, a business fact and the linked ad and page get a neutral fallback. */
 function fallback(input: IntentInput, f: Finding): Finding | null {
   const text = FALLBACK[f.decision];
   if (!text) return null;
   const q = input.queries.find((x) => x.id === f.queryId);
   if (!q || !f.factIds.includes(q.id) || !f.factIds.some((c) => input.business.facts.some((x) => x.id === c))) return null;
-  if (f.decision === 'mismatch') {
-    const ad = input.ads.find((a) => a.id === q.adId);
-    if (!ad || !f.factIds.includes(ad.id) || !f.factIds.includes(ad.pageId)) return null;
-  }
+  const ad = input.ads.find((a) => a.id === q.adId);
+  if (!ad || !f.factIds.includes(ad.id) || !f.factIds.includes(ad.pageId)) return null;
   const out: Finding = { queryId: f.queryId, decision: f.decision, reason: text, factIds: f.factIds };
   return claimIssue(input, out) ? null : out;
 }
@@ -192,11 +196,11 @@ export function guardFindings(
       if (support.kind === 'no_match' && !claim) {
         if (!isVerified(f.queryId)) {
           verificationCandidates.push({ ...f });
-          block('unsupported_exclusion', `The cited business facts do not support this exclusion: ${support.message}.`);
+          block('unsupported_exclusion', SUPPORT_REASON.no_match);
           continue;
         }
       } else if (support.kind !== 'supported') {
-        block('unsupported_exclusion', `The cited business facts do not support this exclusion: ${support.message}.`);
+        block('unsupported_exclusion', SUPPORT_REASON[support.kind]);
         continue;
       } else if (claim) {
         block('unsupported_claim', 'Exclusion explanation contained unverifiable numbers or savings claims.');

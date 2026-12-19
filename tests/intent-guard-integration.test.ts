@@ -135,11 +135,19 @@ describe('guard integration', () => {
 
   it('a sound keep with unsafe prose gets a neutral fallback, not a downgrade, and is not an intervention', () => {
     const i = input();
-    const r = guardFindings(i, keeps(i, { q1: f('q1', 'keep', { reason: 'Brings 12 leads.', factIds: ['q1', 'f1'] }) }));
+    const r = guardFindings(i, keeps(i, { q1: f('q1', 'keep', { reason: 'Brings 12 leads.', factIds: ['q1', 'f1', 'a1', 'p1'] }) }));
     expect(final(r, 'q1').decision).toBe('keep');
     expect(final(r, 'q1').reason).toMatch(/withheld/);
     expect(r.redactedQueryIds).toEqual(['q1']);
     expect(r.interventions).toEqual([]);
+  });
+
+  it('unsafe prose with a business fact but no linked ad/page still downgrades', () => {
+    const i = input();
+    const r = guardFindings(i, keeps(i, { q1: f('q1', 'keep', { reason: 'Brings 12 leads.', factIds: ['q1', 'f1'] }) }));
+    expect(final(r, 'q1').decision).toBe('investigate');
+    expect(r.interventions).toEqual([{ queryId: 'q1', code: 'unsupported_claim' }]);
+    expect(r.redactedQueryIds).toEqual([]);
   });
 
   it('fails closed with an empty interventions list on malformed output', () => {

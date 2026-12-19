@@ -271,7 +271,7 @@ describe('prose fallback for rejected model prose', () => {
   const three = (f: Finding) => [fnd('q1', 'keep'), fnd('q2', 'keep'), f];
 
   it('keeps a non-executable decision with a neutral fallback when evidence is adequate', () => {
-    for (const [decision, factIds] of [['keep', ['q3', 'f1']], ['wait', ['q3', 'f1']], ['mismatch', ['q3', 'f1', 'a1', 'p1']]] as const) {
+    for (const [decision, factIds] of [['keep', ['q3', 'f1', 'a1', 'p1']], ['wait', ['q3', 'f1', 'a1', 'p1']], ['mismatch', ['q3', 'f1', 'a1', 'p1']]] as const) {
       const i = wc();
       const r = guardFindings(i, three(fnd('q3', decision, { reason: bad, question: 'Did it cost $9?', factIds: [...factIds] })));
       const f = r.findings[2];
@@ -287,7 +287,7 @@ describe('prose fallback for rejected model prose', () => {
   });
 
   it('downgrades when evidence is not adequate', () => {
-    for (const [decision, factIds] of [['keep', ['q3']], ['keep', ['f1']], ['wait', ['q3', 'a1']], ['mismatch', ['q3', 'f1', 'a1']], ['mismatch', ['q3', 'f1', 'p1']]] as const) {
+    for (const [decision, factIds] of [['keep', ['q3']], ['keep', ['f1', 'a1', 'p1']], ['keep', ['q3', 'f1']], ['wait', ['q3', 'f1']], ['keep', ['q3', 'f1', 'a1']], ['keep', ['q3', 'f1', 'p1']], ['wait', ['q3', 'a1', 'p1']], ['wait', ['q3', 'a1']], ['mismatch', ['q3', 'f1', 'a1']], ['mismatch', ['q3', 'f1', 'p1']]] as const) {
       const i = wc();
       const r = guardFindings(i, three(fnd('q3', decision, { reason: bad, factIds: [...factIds] })));
       expect(isInv(r.findings[2]), `${decision} ${factIds}`).toBe(true);
@@ -335,6 +335,7 @@ describe('verification candidates', () => {
     expect(r.verificationCandidates.map((f) => f.queryId)).toEqual(['q3']);
     expect(r.findings[2].decision).toBe('investigate');
     expect(r.interventions).toEqual([{ queryId: 'q3', code: 'unsupported_exclusion' }]);
+    expect(r.blocked[0].reason).not.toMatch(/\bq\d|\bf\d|\ba1\b|\bp1\b/);
   });
 
   it('a verified id restores the exclusion without an intervention', () => {
@@ -369,6 +370,8 @@ describe('verification candidates', () => {
     contra.business.facts.push({ id: 'f2', text: 'We offer plumbing courses.' });
     cases.push(['contradiction', contra, withQ2(contra, fnd('q2', 'exclude'))]);
     for (const [name, inp, rw, ex] of cases) {
+      const blockedIds = guardFindings(inp, rw, ex ?? [], v).blocked.map((b) => b.reason).join(' ');
+      expect(blockedIds, name).not.toMatch(/\bq\d\b|\bf\d\b|\bp1\b|\ba1\b/);
       const r = guardFindings(inp, rw, ex ?? [], v);
       const f = r.findings.find((x) => x.decision === 'exclude');
       expect(f, name).toBeUndefined();

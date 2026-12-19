@@ -222,14 +222,38 @@ const DISCONTINUED = [
 const STILL_AVAILABLE =
   /\b(?:still|but|however|except|although|though|while|whereas|relaunch\w*|reintroduc\w*|return\w*|back|again|will|soon|planned|plans|upcoming|being|going|about|scheduled|before|until|partly|partially|some|certain)\b/;
 
-/** A sentence that clearly says something is no longer sold. It is not an affirmation. Mixed or future statements stay positive. */
+const NEGATION = /\b(?:not|never|no|none|cannot|neither|nor)\b|n['’]t\b/;
+const DISC_WORD = /^(?:discontinu|retire|cease|phase)/;
+const NEGATED_DISCONTINUATION = /\b(?:not|never|n['’]t)\s+(?:\w+\s+){0,2}?(?:discontinued|retired|ceased|phased out)\b/;
+const CLAUSE_SPLIT = /,|;|\band\b|\bbut\b|\bwhile\b|\bwhereas\b/;
+
+/** A clause that clearly says something is no longer sold. Negated, mixed or future wording is not. */
 function discontinued(text: string): boolean {
   const t = text.toLowerCase();
-  return DISCONTINUED.some((r) => r.test(t)) && !STILL_AVAILABLE.test(t);
+  return DISCONTINUED.some((r) => r.test(t)) && !NEGATION.test(t) && !STILL_AVAILABLE.test(t);
 }
 
+/**
+ * Tokens of a positive assertion, or null if there is none. Clauses that clearly
+ * say something was discontinued are dropped; the rest of the sentence still
+ * counts, so "X was discontinued and Y is available" keeps affirming Y. A
+ * negated discontinuation ("never discontinued X") affirms that X is still sold.
+ */
 function isPositive(text: string): string[] | null {
-  if (discontinued(text)) return null;
+  const lower = text.toLowerCase();
+  if (NEGATED_DISCONTINUATION.test(lower)) {
+    const toks = rawTokens(text).filter((t) => !MARKERS.has(t) && !DISC_WORD.test(t));
+    return toks.some((t) => t === 'only' || t === 'exclusively' || t === 'solely') ? null : toks.map(canon);
+  }
+  if (DISCONTINUED.some((r) => r.test(lower)) && !STILL_AVAILABLE.test(lower)) {
+    const kept = lower.split(CLAUSE_SPLIT).filter((c) => c.trim() && !discontinued(c));
+    if (kept.length === 0) return null;
+    return isPositiveClauses(kept.join(' , '));
+  }
+  return isPositiveClauses(text);
+}
+
+function isPositiveClauses(text: string): string[] | null {
   const toks = rawTokens(text);
   if (toks.some((t) => MARKERS.has(t) || t === 'only' || t === 'exclusively' || t === 'solely')) return null;
   return toks.map(canon);
