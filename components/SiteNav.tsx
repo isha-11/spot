@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ThemeToggle } from './ThemeToggle';
 import { SpotMark } from '../ui/mascot/SpotMascot';
 
 const LINKS = [
@@ -26,6 +27,7 @@ export function SiteNav() {
           </Link>
         ))}
       </nav>
+      <ThemeToggle />
     </div>
   );
 }
