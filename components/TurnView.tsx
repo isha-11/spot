@@ -7,6 +7,7 @@ import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
 import { IntentRow } from './IntentRow';
 import { buildRows, canDecide, groupRows, isAlreadyBlocked, usd, type IntentAudit } from './intent-view';
+import { StorySwitcher } from './StorySwitcher';
 import { ReviewUpdate, type UpdatePhase } from './ReviewUpdate';
 import { compareReviews, latestOwnerFact, type Clarification } from './review-change';
 import { useTurnRefresh } from './useTurnRefresh';
@@ -237,6 +238,10 @@ export function TurnView({ turnId }: { turnId: string }) {
         <p className={s.fine}>No search review is attached to this turn.</p>
       ) : null}
       {audit && !audit.findings && settled ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
+
+      {settled && audit && business && !readOnly && !outdated && !clarification && !starting ? (
+        <StorySwitcher key={`${turnId}:${business.id}`} businessId={business.id} />
+      ) : null}
 
       {settled && audit && business ? (
         <section className={s.context} aria-labelledby="ctx-h">
