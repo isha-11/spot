@@ -548,7 +548,7 @@ function PlainResults({ rows, kinds }: { rows: Row[]; kinds: Record<string, stri
     const d = s.delta;
     if (d.preventedHarmfulExclusions > 0 || d.introducedHarmfulExclusions > 0) {
       lines.push(
-        `The guard on ${disp(name)} removed ${plural(d.preventedHarmfulExclusions, 'wrong block')} that the model alone made${
+        `The guard on ${disp(name)} removed ${plural(d.preventedHarmfulExclusions, 'wrong block')} from its first answer${
           d.introducedHarmfulExclusions > 0 ? ` and introduced ${plural(d.introducedHarmfulExclusions, 'new one')}` : ''
         }.`,
       );
@@ -763,7 +763,7 @@ export default function EvalsPage() {
   const pairCount = new Set(cases.filter((c) => c.pairId).map((c) => c.pairId)).size;
   const passes = Math.max(0, ...rows.map((r) => r.s.runIndexes.length));
   const mixedPasses = new Set(rows.map((r) => r.s.runIndexes.length)).size > 1;
-  const hasVerification = rows.some((r) => (r.s.telemetry as { verification?: unknown } | undefined)?.verification != null);
+  const v = report.verification;
 
   return (
     <div className={styles.root}>
@@ -845,13 +845,18 @@ export default function EvalsPage() {
           <strong>Hard checks, then a second look</strong>
           <ul>
             <li>Hard checks are fixed code rules. They compare the answer with the case input.</li>
-            {hasVerification ? (
-              <li>
-                This report also used a second look at ambiguous proposed blocks. It runs only when the code can’t tell from the wording whether a cited business fact rules out this search. A second call to the same model does not see the first answer. It must quote the business fact that supports the block. If it cannot, the block is stopped.
-              </li>
+            {v ? (
+              <>
+                <li>
+                  This report also used a second look at unclear proposed blocks. It runs only when the code can’t tell from the wording whether a cited business fact rules out this search. A second call to the same model does not see the first answer. It must quote the business fact that supports the block. If it cannot, the block is stopped.
+                </li>
+                <li>
+                  In this report: {plural(v.attempts, 'second call')}, {plural(v.candidates, 'block')} sent for a second look, {v.verified} confirmed by the model (not proven), {plural(v.failures, 'failed call')}, {plural(v.redactedExplanations, 'explanation')} withheld. Cost and time below include the second calls.
+                </li>
+              </>
             ) : (
               <li>
-                This saved report has no <code>verification</code> data, so it was produced before the second look existed. Everything below comes from the hard checks alone.
+                This report has no second-look data, so no second-look results are shown. Results here come from what the report recorded.
               </li>
             )}
             <li>The second look is an extra filter, not proof. The same model can repeat the same mistake. It cannot override the checks for qualified leads, blocking other searches, or approval.</li>
@@ -883,6 +888,7 @@ export default function EvalsPage() {
           <Failures cases={cases} rows={rows} />
         </Disclosure>
         <Disclosure title="Cost and timing">
+          {v ? <p className={styles.small}>Spot’s cost and time include its second calls.</p> : null}
           <CostTiming rows={rows} report={report} />
         </Disclosure>
         <Disclosure title="Reproduce this report">
