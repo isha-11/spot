@@ -194,3 +194,39 @@ describe('contradiction is judged per support hit', () => {
     expect(issue(['Does not sell refurbished units.', yes], 'refurbished units', ['f0'])).toMatch(/f1/);
   });
 });
+
+describe('stability against unrelated rows', () => {
+  const fact = 'Does not offer online courses.';
+  const unrelatedQueries = ['online plumbing course', 'online course pricing', 'online booking', 'online quote'];
+  const unrelatedFacts = ['Offers online booking.', 'Online quotes are free.', 'Online support is available.', 'Pays online invoices.'];
+
+  function withExtras(queryText: string, extraQueries: string[], extraFacts: string[]) {
+    const b = build([fact, ...extraFacts], queryText);
+    const input = b.input;
+    extraQueries.forEach((t, i) =>
+      input.queries.push({ id: `x${i}`, text: t, adGroupId: 'g', adId: 'a', clicks: 1, costCents: 1, qualifiedLeads: 0, daysObserved: 1 }),
+    );
+    return exclusionIssue(input, b.f(['f0']));
+  }
+
+  it('does not support in-person courses from an online-courses exclusion, however common online is', () => {
+    expect(withExtras('in person course', [], [])).not.toBeNull();
+    expect(withExtras('in person course', unrelatedQueries, unrelatedFacts)).not.toBeNull();
+    expect(withExtras('in person course', unrelatedQueries, [])).not.toBeNull();
+    expect(withExtras('in person course', [], unrelatedFacts)).not.toBeNull();
+  });
+
+  it('keeps supporting the online-course query regardless of other rows', () => {
+    expect(withExtras('online course', [], [])).toBeNull();
+    expect(withExtras('online course', unrelatedQueries, unrelatedFacts)).toBeNull();
+    expect(withExtras('online course', ['online course', 'online course', 'online course'], unrelatedFacts)).toBeNull();
+  });
+
+  it('duplicate or unrelated queries never change the verdict', () => {
+    for (const q of ['free plumbing course', 'in person course', 'online course']) {
+      const base = withExtras(q, [], []) === null;
+      expect(withExtras(q, [q, q, q], []) === null, q).toBe(base);
+      expect(withExtras(q, ['leaking faucet', 'water heater', 'drain'], ['We repair sinks.', 'We fix drains.', 'We install heaters.']) === null, q).toBe(base);
+    }
+  });
+});

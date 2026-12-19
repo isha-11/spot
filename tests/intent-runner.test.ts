@@ -5,7 +5,7 @@ import { closeDb, query, withTransaction } from '../lib/db';
 import { appendEvent, readEvents } from '../lib/events';
 import { newTurnId } from '../lib/ids';
 import type { Finding, IntentInput } from '../lib/intent/contracts';
-import { showcaseInput } from '../lib/intent/showcase';
+import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
 import { insertAudit, loadAudit } from '../lib/intent/store';
 import type { CompleteRequest, CompleteResponse } from '../lib/llm';
 import { MockAdsClient } from '../lib/mock-ads-client';
@@ -74,9 +74,10 @@ describe.runIf(dbAvailable)('intent runner', () => {
     process.env.DATABASE_URL = withDatabase(TEST_DATABASE_URL, dbName);
     await runMigrations();
     input = showcaseInput();
-    zero = input.queries.find((q) => q.qualifiedLeads === 0)!;
+    const supported = showcaseFindings().find((f) => f.decision === 'exclude')!;
+    zero = input.queries.find((q) => q.id === supported.queryId)!;
     lead = input.queries.find((q) => q.qualifiedLeads > 0)!;
-    fact = input.business.facts[0]!.id;
+    fact = supported.factIds.find((id) => input.business.facts.some((x) => x.id === id))!;
   });
 
   afterAll(async () => {
