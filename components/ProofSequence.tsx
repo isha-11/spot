@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useBelow, useReveal, type RevealState } from './useReveal';
 import styles from '../ui/styles/proof-sequence.module.css';
 
@@ -71,7 +72,7 @@ function BarPanel({ p, stacked, group }: { p: ProofPanel; stacked: boolean; grou
   );
 }
 
-export function ProofSequence() {
+export function ProofSequence({ children }: { children: ReactNode }) {
   const stacked = useBelow(52);
   const bars = useReveal<HTMLDivElement>({ enabled: !stacked });
 
@@ -80,6 +81,7 @@ export function ProofSequence() {
       <section className={styles.section} aria-labelledby="proof-bars-h">
         <p className={styles.eyebrow}>Evaluation</p>
         <h2 id="proof-bars-h" className={styles.h2}>How often did Spot get it right?</h2>
+        {children}
         <p className={styles.lede}>Spot beat the unguided model on simulated ad searches and fell behind on Amazon product matches.</p>
         <div ref={bars.ref} className={styles.panels}>
           {PROOF_PANELS.map((p) => (

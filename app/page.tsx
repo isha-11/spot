@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { AuditReplay } from '../components/AuditReplay';
+import { EvaluationTrace } from '../components/EvaluationTrace';
 import { ProofSequence } from '../components/ProofSequence';
 import { ReceiptDemo } from '../components/ReceiptDemo';
 import { RightCustomerWrongPage } from '../components/RightCustomerWrongPage';
@@ -38,6 +40,7 @@ export default function HomePage() {
       </section>
 
       <ReceiptDemo />
+      <AuditReplay />
 
       <section className={s.pickWrap} aria-labelledby="pick-h">
         <h2 id="pick-h" className={s.pickH}>
@@ -63,7 +66,9 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-      <ProofSequence />
+      <ProofSequence>
+        <EvaluationTrace />
+      </ProofSequence>
     </div>
   );
 }
