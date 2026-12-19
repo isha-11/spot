@@ -1,0 +1,563 @@
+.guide {
+  --burnt: #a8431f;
+  --burnt-soft: #d85c32;
+  --rule: #cfc9b6;
+  --paper: #fffdf8;
+  max-width: 70rem;
+  margin: 0 auto;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.masthead {
+  padding: 2.5rem 0 2rem;
+  border-bottom: 2px solid var(--ink);
+}
+.kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--burnt);
+}
+.title {
+  max-width: 22ch;
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+.dek {
+  max-width: 42rem;
+  margin: 0 0 1.5rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.ctaNote {
+  max-width: 28rem;
+  margin: 0;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  gap: 3rem;
+  padding-top: 2rem;
+}
+
+.toc {
+  position: sticky;
+  top: 1.25rem;
+  align-self: start;
+  border-top: 2px solid var(--ink);
+  padding-top: 0.75rem;
+}
+.tocHead {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tocList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: toc;
+}
+.tocList li {
+  counter-increment: toc;
+  border-bottom: 1px solid var(--line);
+}
+.tocList a {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.tocList a::before {
+  content: counter(toc, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+  color: var(--burnt);
+  font-size: 0.9rem;
+}
+.tocList a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article {
+  min-width: 0;
+}
+
+.section {
+  scroll-margin-top: 1rem;
+  padding: 2.25rem 0 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+.section:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.num {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--burnt);
+}
+.h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.lede {
+  max-width: 44rem;
+  margin: 0 0 1.5rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+.article p {
+  max-width: 44rem;
+}
+.fine {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.aside {
+  max-width: 44rem;
+  margin: 1.5rem 0 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--burnt-soft);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 3rem;
+}
+.pair > div {
+  border-top: 1px solid var(--ink);
+  padding-top: 0.75rem;
+}
+.list {
+  max-width: 44rem;
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+.list li {
+  margin-bottom: 0.6rem;
+}
+.list li::marker {
+  color: var(--burnt-soft);
+}
+
+.defs {
+  margin: 0;
+  max-width: 48rem;
+}
+.defs > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+.defs > div:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.defs dt {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.defs dd {
+  margin: 0;
+}
+
+.actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 48rem;
+  counter-reset: act;
+}
+.actions li {
+  counter-increment: act;
+  position: relative;
+  padding: 1rem 0 1rem 3rem;
+  border-top: 1px solid var(--rule);
+}
+.actions li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.actions li::before {
+  content: counter(act);
+  position: absolute;
+  left: 0;
+  top: 0.9rem;
+  font-family: Georgia, serif;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--burnt-soft);
+}
+.actions p {
+  margin: 0;
+}
+
+.trace {
+  margin: 0 0 2rem;
+  padding: 0;
+}
+.traceCap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.75rem;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: 1.1rem;
+}
+.tag {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--burnt);
+  border: 1px solid currentColor;
+  padding: 0.1rem 0.55rem;
+  border-radius: 2px;
+}
+.tagGreen {
+  color: var(--accent);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.step {
+  position: relative;
+  padding: 1rem;
+  border-left: 1px solid var(--rule);
+  min-width: 0;
+}
+.step:first-child {
+  border-left: none;
+}
+.step:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  right: -0.7rem;
+  top: 0.9rem;
+  z-index: 1;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.verdict {
+  background: #fbeee6;
+  box-shadow: inset 0 4px 0 var(--burnt-soft);
+}
+.verdictGreen {
+  background: #e9f1ec;
+  box-shadow: inset 0 4px 0 var(--accent);
+}
+.stepLabel {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mono {
+  margin: 0 0 0.4rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stepHead {
+  margin: 0 0 0.35rem;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.stepNote {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.verdict .stepNote {
+  color: var(--ink);
+}
+
+.procedure {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 48rem;
+  counter-reset: proc;
+}
+.procedure li {
+  counter-increment: proc;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+.procedure li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.procedure li::before {
+  content: counter(proc);
+  grid-row: 1 / span 2;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--burnt-soft);
+}
+.procedure p {
+  margin: 0;
+  grid-column: 2;
+}
+
+.callout {
+  max-width: 48rem;
+  margin: 0 0 1.75rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--burnt-soft);
+}
+.callout p {
+  margin: 0;
+}
+.callout p + p {
+  margin-top: 0.5rem;
+}
+.calloutFig {
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+.table th,
+.table td {
+  padding: 1rem 1rem 1rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  background: none;
+  font-weight: 400;
+}
+.table thead th {
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.table tbody th {
+  width: 15rem;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.spotRow th,
+.spotRow td {
+  background: #e9f1ec;
+  padding-left: 0.75rem;
+}
+.spotRow th {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.closer {
+  margin-top: 1rem;
+  padding: 2rem 0 1rem;
+  border-top: 2px solid var(--ink);
+}
+.closerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.textLink {
+  font-weight: 600;
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .step:nth-child(3) {
+    border-left: none;
+  }
+  .step:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
+  .step:nth-child(2)::after {
+    display: none;
+  }
+}
+
+@media (max-width: 52rem) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .toc {
+    position: static;
+    border-top: none;
+    border-bottom: 1px solid var(--ink);
+    padding: 0 0 0.25rem;
+  }
+  .tocList {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+  .tocList li {
+    border-bottom: none;
+    flex: 0 0 auto;
+  }
+  .tocList a {
+    white-space: nowrap;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .defs > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step,
+  .step:nth-child(3) {
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
+  .step:first-child {
+    border-top: none;
+  }
+  .step:not(:last-child)::after {
+    content: '↓';
+    right: auto;
+    left: auto;
+    top: auto;
+    bottom: -0.7rem;
+    right: 1rem;
+    display: grid;
+  }
+  .step:nth-child(2)::after {
+    display: grid;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .table,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+  .table tr {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .table th,
+  .table td {
+    border: none;
+    padding: 0.25rem 0;
+  }
+  .table tbody th {
+    width: 100%;
+  }
+  .table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .spotRow th,
+  .spotRow td {
+    padding-left: 0.75rem;
+  }
+  .spotRow {
+    background: #e9f1ec;
+  }
+  .spotRow th,
+  .spotRow td {
+    background: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .actions li {
+    padding-left: 2.25rem;
+  }
+}
