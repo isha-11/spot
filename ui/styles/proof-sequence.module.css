@@ -28,11 +28,11 @@
 .log::before, .log::after { content: ''; position: absolute; left: 2.05rem; top: 1.8rem; bottom: 1.8rem; width: 2px; margin-left: -1px; }
 .log::before { background: #1f3a2e; }
 .log::after { background: #7ff0c4; transform-origin: top; }
-.row { position: relative; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.9rem; row-gap: 0.1rem; align-items: center; padding: 0.55rem 0; }
-.row[data-gate] { margin: 0.3rem 0; padding: 0.55rem 0; border-top: 1.5px dashed #ffc46b; border-bottom: 1.5px dashed #ffc46b; }
+.logRow { position: relative; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.9rem; row-gap: 0.1rem; align-items: center; padding: 0.55rem 0; }
+.logRow[data-gate] { margin: 0.3rem 0; padding: 0.55rem 0; border-top: 1.5px dashed #ffc46b; border-bottom: 1.5px dashed #ffc46b; }
 .node { grid-row: 1 / span 2; align-self: start; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; color: #7ff0c4; background: #0a1210; border: 1.5px solid #7ff0c4; z-index: 1; }
 .node svg { width: 1.2rem; height: 1.2rem; }
-.row[data-gate] .node { color: #ffc46b; border-color: #ffc46b; }
+.logRow[data-gate] .node { color: #ffc46b; border-color: #ffc46b; }
 .name { font-size: 0.85rem; font-weight: 700; color: #7ff0c4; }
 .num { color: #8fa89c; margin-right: 0.15rem; }
 .rec { display: grid; gap: 0.1rem; font-size: 0.85rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; grid-column: 2; }
@@ -54,12 +54,12 @@
 @media (min-width: 52rem) {
   .log { padding: 0.6rem 1.4rem 0.9rem; }
   .log::before, .log::after { left: 2.5rem; }
-  .row { grid-template-columns: 2.2rem 11rem minmax(0, 1fr); align-items: center; padding: 0.6rem 0; }
+  .logRow { grid-template-columns: 2.2rem 11rem minmax(0, 1fr); align-items: center; padding: 0.6rem 0; }
   .node { grid-row: auto; align-self: center; }
   .rec { grid-column: 3; }
   .gateNote { grid-column: 3; }
   .name { grid-column: 2; }
-  .row[data-gate] { grid-template-rows: auto auto; }
+  .logRow[data-gate] { grid-template-rows: auto auto; }
 }
 
 /* bars */
