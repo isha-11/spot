@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Metadata } from 'next';
 import { formatMs, formatPct, formatUsd } from '../../components/format';
 import type { IntentReport, ReportCase } from '../../eval/intent/cli';
-import type { SystemSummary, ViewSummary } from '../../eval/intent/score';
+import { SUPPORTS, summarizeReportChanges, type InterventionSummary, type Support, type SystemSummary, type ViewSummary } from '../../eval/intent/score';
 import styles from './evals.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -12,20 +12,32 @@ export const metadata: Metadata = { title: 'Intent evals · Spot' };
 
 const RESULTS = join(process.cwd(), 'eval', 'intent', 'results');
 
+function candidateFiles(): string[] {
+  let live: string[] = [];
+  try {
+    live = readdirSync(RESULTS).filter((f) => /^dev-live.*\.json$/.test(f));
+  } catch {
+    return ['dev.json'];
+  }
+  return [...live, 'dev.json'];
+}
+
 function loadReport(): { report: IntentReport; file: string } | null {
-  for (const file of ['dev-live.json', 'dev.json']) {
+  let best: { report: IntentReport; file: string } | null = null;
+  for (const file of candidateFiles()) {
     const path = join(RESULTS, file);
     if (!existsSync(path)) continue;
     try {
       const parsed = JSON.parse(readFileSync(path, 'utf8')) as IntentReport;
       if (parsed?.schema === 1 && parsed.suite === 'dev' && parsed.summary?.systems && Array.isArray(parsed.cases)) {
-        return { report: parsed, file };
+        // newest live report wins, any live report beats the offline one
+        if (!best || (parsed.generatedAt ?? '') > (best.report.generatedAt ?? '')) best = { report: parsed, file };
       }
     } catch {
       continue;
     }
   }
-  return null;
+  return best;
 }
 
 const ratio = (v: number | null) => formatPct(v);
@@ -143,6 +155,115 @@ function RawVsFinal({ rows }: { rows: Row[] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+const SUPPORT_LABEL: Record<Support, string> = {
+  verified: 'Verified from input',
+  directional: 'Directionally compatible, not proven',
+  unreviewed: 'Unreviewed',
+  contradicted: 'Contradicted by input',
+  unattributed: 'No guard code',
+};
+
+function interventionsOf(s: SystemSummary, cases: ReportCase[], name: string): { iv: InterventionSummary; derived: boolean } {
+  if (s.interventions) return { iv: s.interventions, derived: false };
+  return { iv: summarizeReportChanges(cases, name), derived: true };
+}
+
+function Interventions({ rows, cases, kinds }: { rows: Row[]; cases: ReportCase[]; kinds: Record<string, string> }) {
+  const guarded = rows.filter((r) => kinds[r.name] === 'guarded-llm');
+  if (guarded.length === 0) return <p className={styles.sub}>No system in this report has a guard that changed decisions.</p>;
+  return (
+    <>
+      {guarded.map(({ name, s }) => {
+        const { iv, derived } = interventionsOf(s, cases, name);
+        const codes = Object.entries(iv.byCode).sort(([a], [b]) => a.localeCompare(b));
+        return (
+          <section key={name} aria-label={`Interventions for ${name}`}>
+            <h3>{name}: {iv.changed} decision{iv.changed === 1 ? '' : 's'} changed by the guard</h3>
+            <div className={styles.tableWrap}>
+              <table>
+                <caption className="sr-only">Outcome of guard changes for {name}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Support for the guard reason</th>
+                    <th scope="col">Changes</th>
+                    <th scope="col">Beneficial</th>
+                    <th scope="col">Harmful</th>
+                    <th scope="col">Wrong to wrong</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SUPPORTS.map((k) => {
+                    const t = iv.bySupport[k];
+                    return (
+                      <tr key={k}>
+                        <th scope="row">{SUPPORT_LABEL[k]}</th>
+                        <td className="num">{t.changes}</td>
+                        <td className="num">{t.beneficial}</td>
+                        <td className="num">{t.harmful > 0 ? <span className={styles.bad}>{t.harmful}</span> : t.harmful}</td>
+                        <td className="num">{t.wrongToWrong}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <th scope="row">All changes</th>
+                    <td className="num">{iv.changed}</td>
+                    <td className="num">{iv.beneficial}</td>
+                    <td className="num">{iv.harmful}</td>
+                    <td className="num">{iv.wrongToWrong}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {codes.length > 0 ? (
+              <div className={styles.tableWrap}>
+                <table>
+                  <caption className="sr-only">Guard reason codes for {name}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Reason code</th>
+                      <th scope="col">Changes</th>
+                      <th scope="col">Beneficial</th>
+                      <th scope="col">Harmful</th>
+                      <th scope="col">Wrong to wrong</th>
+                      <th scope="col">Verified</th>
+                      <th scope="col">Directional</th>
+                      <th scope="col">Unreviewed</th>
+                      <th scope="col">Contradicted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {codes.map(([code, t]) => (
+                      <tr key={code}>
+                        <th scope="row">{code}</th>
+                        <td className="num">{t.changes}</td>
+                        <td className="num">{t.beneficial}</td>
+                        <td className="num">{t.harmful}</td>
+                        <td className="num">{t.wrongToWrong}</td>
+                        <td className="num">{t.verified}</td>
+                        <td className="num">{t.directional}</td>
+                        <td className="num">{t.unreviewed}</td>
+                        <td className="num">{t.contradicted}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            <p className={styles.sub}>
+              {derived
+                ? 'This report predates guard reason codes, so every change is unattributed. Counts are from the saved raw and final decisions.'
+                : `${iv.attributedChanges} of ${iv.changed} changes carry a guard code${iv.orphanCodes > 0 ? `; ${iv.orphanCodes} code(s) named a query the guard did not change` : ''}.`}
+            </p>
+          </section>
+        );
+      })}
+      <p className={styles.sub}>
+        Beneficial: final matches the label and raw did not. Harmful: raw matched and final does not. Wrong to wrong: neither matches. Only <strong>verified</strong> means the case input confirms the guard&apos;s stated premise. A change whose outcome matches the label is not shown to be right for the right reason, and semantic codes stay unreviewed until someone checks the raw finding by hand.
+      </p>
+    </>
   );
 }
 
@@ -367,6 +488,12 @@ export default function EvalsPage() {
         {llm.length === 0 ? ' This report has no model runs yet, so no guard effect is shown.' : ''}
       </p>
       <RawVsFinal rows={rows} />
+
+      <h2>What the guard changed</h2>
+      <p className={styles.sub}>
+        Each decision the code guard altered between raw and final, split by whether the change helped, hurt, or left a wrong answer wrong, and by how well the guard&apos;s own reason holds up.
+      </p>
+      <Interventions rows={rows} cases={cases} kinds={Object.fromEntries(report.systems.map((x) => [x.name, x.kind]))} />
 
       <h2>Failures</h2>
       <p className={styles.sub}>Queries where the final answer differed from the expected label in at least one run.</p>
