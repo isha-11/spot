@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import type { Finding, IntentInput } from '../lib/intent/contracts';
+import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
+import { exclusionIssue } from '../lib/intent/support';
+
+const OWNER =
+  'The business owner answered the question "Does Northwind sell refurbished commercial espresso machines?" with: No. Northwind never sells refurbished equipment.';
+
+function build(facts: string[], queryText: string, extra: Partial<IntentInput> = {}): { input: IntentInput; f: (ids?: string[]) => Finding } {
+  const input: IntentInput = {
+    business: {
+      id: 'b',
+      version: 1,
+      name: 'Acme',
+      salesCycleDays: 30,
+      facts: facts.map((text, i) => ({ id: `f${i}`, text })),
+    },
+    asOf: '2026-01-10',
+    queries: [{ id: 'q', text: queryText, adGroupId: 'g', adId: 'a', clicks: 10, costCents: 1000, qualifiedLeads: 0, daysObserved: 20 }],
+    ads: [{ id: 'a', headline: 'Acme', description: '', pageId: 'p' }],
+    pages: [{ id: 'p', title: 'Acme', body: '' }],
+    ...extra,
+  };
+  return {
+    input,
+    f: (ids = facts.map((_, i) => `f${i}`)) => ({ queryId: 'q', decision: 'exclude', reason: 'Because 42 clicks wasted.', factIds: ids }),
+  };
+}
+const issue = (facts: string[], q: string, ids?: string[]) => {
+  const b = build(facts, q);
+  return exclusionIssue(b.input, b.f(ids));
+};
+
+describe('showcase', () => {
+  it('supports the four showcase exclusions', () => {
+    const input = showcaseInput();
+    const ex = showcaseFindings().filter((f) => f.decision === 'exclude');
+    expect(ex).toHaveLength(4);
+    for (const f of ex) expect(exclusionIssue(input, f), f.queryId).toBeNull();
+  });
+
+  it('does not support exclusions of the keep, mismatch or wait queries', () => {
+    const input = showcaseInput();
+    for (const f of showcaseFindings().filter((x) => x.decision !== 'exclude')) {
+      const forced: Finding = { ...f, decision: 'exclude', factIds: [...f.factIds, 'f_no_residential', 'f_no_training', 'f_no_jobs'] };
+      expect(exclusionIssue(input, forced), f.queryId).not.toBeNull();
+    }
+  });
+
+  it('returns null for findings that are not exclusions', () => {
+    expect(exclusionIssue(showcaseInput(), showcaseFindings()[0]!)).toBeNull();
+  });
+
+  it('supports the refurbished query only after the owner clarification', () => {
+    const input = showcaseInput();
+    const f: Finding = { queryId: 'q_refurbished_commercial_machine', decision: 'exclude', reason: 'x', factIds: ['f_product'] };
+    expect(exclusionIssue(input, f)).not.toBeNull();
+    input.business.facts.push({ id: 'f_owner', text: OWNER });
+    expect(exclusionIssue(input, { ...f, factIds: ['f_product', 'f_owner'] })).toBeNull();
+    expect(exclusionIssue(input, { ...f, factIds: ['f_product'] })).not.toBeNull();
+    for (const id of ['q_commercial_espresso_machine', 'q_commercial_machine_free_installation', 'q_espresso_machine_financing', 'q_commercial_machine_lease']) {
+      expect(exclusionIssue(input, { queryId: id, decision: 'exclude', reason: 'x', factIds: [id, 'f_owner'] }), id).not.toBeNull();
+    }
+  });
+});
+
+describe('clarifications', () => {
+  const q = 'Does Acme sell refurbished units?';
+  it('bare No negates the question object', () => {
+    const f = `The business owner answered the question "${q}" with: No.`;
+    expect(issue([f], 'refurbished units')).toBeNull();
+    expect(issue([f], 'new units')).not.toBeNull();
+  });
+  it('Yes never supports', () => {
+    expect(issue([`The business owner answered the question "${q}" with: Yes.`], 'refurbished units')).not.toBeNull();
+    expect(issue([`The business owner answered the question "${q}" with: Yes. We sell refurbished units.`], 'refurbished units')).not.toBeNull();
+  });
+  it('No with a positive or hedged remainder does not support', () => {
+    expect(issue([`The business owner answered the question "${q}" with: No. We sell refurbished units via partners.`], 'refurbished units')).not.toBeNull();
+    expect(issue([`The business owner answered the question "${q}" with: No, but sometimes.`], 'refurbished units')).not.toBeNull();
+  });
+  it('a negated question is not flipped', () => {
+    const f = 'The business owner answered the question "Does Acme avoid refurbished units?" with: No.';
+    expect(issue([f], 'refurbished units')).not.toBeNull();
+    const g = 'The business owner answered the question "Does Acme only sell refurbished units?" with: No.';
+    expect(issue([g], 'refurbished units')).not.toBeNull();
+  });
+});
+
+describe('negation', () => {
+  it('requires a cited business fact', () => {
+    expect(issue(['Does not sell home units.'], 'home units', [])).not.toBeNull();
+    expect(issue(['Does not sell home units.'], 'home units', ['q', 'a', 'p'])).not.toBeNull();
+    expect(issue(['Does not sell home units.'], 'home units', ['nope'])).not.toBeNull();
+  });
+  it('supports an explicit negation of the queried thing, ignoring the reason', () => {
+    expect(issue(["Doesn't sell residential units."], 'home units')).toBeNull();
+    expect(issue(['We never offer barista training or courses.'], 'barista training')).toBeNull();
+  });
+  it('rejects positive descriptions of the customer base', () => {
+    expect(issue(['Sells units to cafes and restaurants.'], 'home units')).not.toBeNull();
+    expect(issue(['Serves B2B customers.'], 'nonprofit crm')).not.toBeNull();
+  });
+  it('rejects unrelated negations and partial alternatives', () => {
+    expect(issue(['Does not sell used cars.'], 'used units')).not.toBeNull();
+    expect(issue(['Does not offer barista training.'], 'barista jobs')).not.toBeNull();
+    expect(issue(['Does not offer free trials.'], 'free units')).not.toBeNull();
+  });
+  it('rejects generic attribute negations such as no setup fee', () => {
+    expect(issue(['No setup fee.'], 'free setup')).not.toBeNull();
+    expect(issue(['Does not charge a deposit or contract fee.'], 'deposit units')).not.toBeNull();
+  });
+  it('rejects hedged or limited negations', () => {
+    for (const t of [
+      'Does not typically sell refurbished units.',
+      'Never sells refurbished units except at trade shows.',
+      'Does not currently sell refurbished units.',
+      'Does not sell refurbished units, but may later.',
+      'Does not only sell refurbished units.',
+    ]) {
+      expect(issue([t], 'refurbished units'), t).not.toBeNull();
+    }
+  });
+  it('B2B CRM with no explicit restriction cannot exclude nonprofits', () => {
+    const facts = ['Sells CRM software to B2B sales teams.', 'Targets mid-market B2B companies.'];
+    expect(issue(facts, 'crm for nonprofit')).not.toBeNull();
+    expect(issue(facts, 'nonprofit crm')).not.toBeNull();
+  });
+  it('an explicit nonprofit negation does support', () => {
+    expect(issue(['Does not sell to nonprofits.'], 'crm for nonprofit')).toBeNull();
+  });
+});
+
+describe('exclusive boundaries', () => {
+  it('supports a contrast of an exclusive boundary', () => {
+    expect(issue(['Sells only commercial equipment.'], 'home units')).toBeNull();
+    expect(issue(['Sells only new units.'], 'refurbished units')).toBeNull();
+    expect(issue(['Sells and installs only in the United States.'], 'units installation canada')).toBeNull();
+  });
+  it('does not support when the query is on the allowed side or unrelated', () => {
+    expect(issue(['Sells only commercial equipment.'], 'commercial units')).not.toBeNull();
+    expect(issue(['Sells only commercial equipment.'], 'units financing')).not.toBeNull();
+    expect(issue(['Sells and installs only in the United States.'], 'units texas')).not.toBeNull();
+  });
+  it('hedged boundaries do not support', () => {
+    expect(issue(['Mostly sells only commercial equipment.'], 'home units')).not.toBeNull();
+    expect(issue(['Sells only commercial equipment unless asked.'], 'home units')).not.toBeNull();
+  });
+});
+
+describe('contradictory and misleading evidence', () => {
+  it('a positive fact on the same topic blocks support', () => {
+    const facts = ['Does not sell refurbished units.', 'Sells refurbished units through certified partners.'];
+    expect(issue(facts, 'refurbished units')).not.toBeNull();
+  });
+  it('an ad or page affirming the query blocks support', () => {
+    const b = build(['Does not sell refurbished units.'], 'refurbished units', {
+      pages: [{ id: 'p', title: 'Acme', body: 'Shop refurbished units today.' }],
+    });
+    expect(exclusionIssue(b.input, b.f())).toMatch(/affirm/);
+  });
+  it('an unrelated positive fact does not block support', () => {
+    expect(issue(['Does not sell refurbished units.', 'Offers free shipping on new units.'], 'refurbished units')).toBeNull();
+  });
+  it('a negation about another topic cannot ride on a supportive uncited fact', () => {
+    expect(issue(['Does not sell home units.', 'Does not offer training.'], 'home units', ['f1'])).not.toBeNull();
+  });
+  it('unknown query is reported', () => {
+    const b = build(['Does not sell home units.'], 'home units');
+    expect(exclusionIssue(b.input, { ...b.f(), queryId: 'zzz' })).toMatch(/unknown query/);
+  });
+});
