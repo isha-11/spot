@@ -181,25 +181,39 @@ function statementsOf(sentence: string, ctx: Ctx): Statement[] {
 
 const CLARIFICATION = /answered the question\s+["“](.+?)["”]\s+with:\s*(.*)$/is;
 
-function factStatements(text: string, ctx: Ctx): Statement[] {
+/** One assertion of a fact: its exclusion statements and, if any, its positive text. */
+interface Unit {
+  stmts: Statement[];
+  positive: string | null;
+}
+
+function sentenceUnits(text: string, ctx: Ctx): Unit[] {
+  return sentences(text).map((s) => ({ stmts: statementsOf(s, ctx), positive: s }));
+}
+
+/**
+ * Splits a fact into units. The question of an owner clarification is never a
+ * positive assertion itself: it only becomes one through a bare "Yes", and it
+ * only becomes an exclusion through a bare "No".
+ */
+function factUnits(text: string, ctx: Ctx): Unit[] {
   const m = CLARIFICATION.exec(text.trim());
-  if (!m) return sentences(text).flatMap((s) => statementsOf(s, ctx));
+  if (!m) return sentenceUnits(text, ctx);
   const question = m[1]!;
   const answer = m[2]!.trim();
   const yn = /^(yes|no)\b[\s,.!:-]*/i.exec(answer);
-  if (!yn) return sentences(answer).flatMap((s) => statementsOf(s, ctx));
+  if (!yn) return sentenceUnits(answer, ctx);
   const rest = answer.slice(yn[0].length);
-  if (yn[1]!.toLowerCase() === 'yes') return sentences(rest).flatMap((s) => statementsOf(s, ctx));
-  const out = sentences(rest).flatMap((s) => statementsOf(s, ctx));
-  if (out.length > 0) return out;
+  const units = sentenceUnits(rest, ctx);
   const restToks = rawTokens(rest);
-  const bare = restToks.every((t) => STOP.has(t) || MARKERS.has(t));
-  if (!bare || restToks.some((t) => HEDGES.has(t))) return [];
+  const bare = restToks.every((t) => STOP.has(t) || MARKERS.has(t)) && !restToks.some((t) => HEDGES.has(t));
+  if (!bare) return units;
+  if (yn[1]!.toLowerCase() === 'yes') return [...units, { stmts: [], positive: question }];
   const qt = rawTokens(question);
-  if (!/^(does|do|did|is|are|will|can)$/.test(qt[0] ?? '')) return [];
-  if (qt.some((t) => MARKERS.has(t) || t === 'only' || HEDGES.has(t))) return [];
-  const alts = alternatives(qt.slice(1), ctx, true);
-  return alts.length > 0 ? [{ kind: 'negation', alts }] : [];
+  const ok =
+    /^(does|do|did|is|are|will|can)$/.test(qt[0] ?? '') && !qt.some((t) => MARKERS.has(t) || t === 'only' || HEDGES.has(t));
+  const alts = ok ? alternatives(qt.slice(1), ctx, true) : [];
+  return [...units, { stmts: alts.length > 0 ? [{ kind: 'negation' as const, alts }] : [], positive: null }];
 }
 
 function matches(st: Statement, query: Set<string>): string[] | null {
@@ -216,23 +230,39 @@ function matches(st: Statement, query: Set<string>): string[] | null {
   return null;
 }
 
-/** Positive text about the query that shares a term with the supporting match. */
-function contradicts(input: IntentInput, f: Finding, matched: Set<string>, ctx: Ctx, skip: Set<string>): string | null {
+function isPositive(text: string): string[] | null {
+  const toks = rawTokens(text);
+  if (toks.some((t) => MARKERS.has(t) || t === 'only' || t === 'exclusively' || t === 'solely')) return null;
+  return toks.map(canon);
+}
+
+/**
+ * One support hit: the exclusion statement of one unit of one fact, with the
+ * terms it matched. Contradiction is judged per hit against every other
+ * positive assertion (other facts, other sentences of the same fact, the
+ * query's ad and page), never against the union of all hits.
+ */
+interface Hit {
+  factId: string;
+  unit: number;
+  matched: string[];
+}
+
+function contradiction(input: IntentInput, f: Finding, units: Map<string, Unit[]>, hit: Hit): string | null {
   const q = input.queries.find((x) => x.id === f.queryId)!;
   const ad = input.ads.find((a) => a.id === q.adId);
   const page = ad ? input.pages.find((p) => p.id === ad.pageId) : undefined;
-  const sources: Array<[string, string]> = [
-    ...input.business.facts.filter((x) => !skip.has(x.id)).map((x): [string, string] => [x.id, x.text]),
-    ...(ad ? ([[ad.id, `${ad.headline}. ${ad.description}`]] as Array<[string, string]>) : []),
-    ...(page ? ([[page.id, `${page.title}. ${page.body}`]] as Array<[string, string]>) : []),
-  ];
-  for (const [id, text] of sources) {
-    for (const s of sentences(text)) {
-      const toks = rawTokens(s);
-      if (toks.some((t) => MARKERS.has(t) || t === 'only' || t === 'exclusively' || t === 'solely')) continue;
-      const have = new Set(toks.map(canon));
-      if (matched.size > 0 && [...matched].every((t) => have.has(t))) return id;
-    }
+  const texts: Array<[string, string]> = [];
+  for (const [id, us] of units) {
+    us.forEach((u, i) => {
+      if (u.positive !== null && !(id === hit.factId && i === hit.unit)) texts.push([id, u.positive]);
+    });
+  }
+  if (ad) for (const s of sentences(`${ad.headline}. ${ad.description}`)) texts.push([ad.id, s]);
+  if (page) for (const s of sentences(`${page.title}. ${page.body}`)) texts.push([page.id, s]);
+  for (const [id, text] of texts) {
+    const have = isPositive(text);
+    if (have && hit.matched.every((t) => have.includes(t))) return id;
   }
   return null;
 }
@@ -243,25 +273,26 @@ export function exclusionIssue(input: IntentInput, f: Finding): string | null {
   const q = input.queries.find((x) => x.id === f.queryId);
   if (!q) return `unknown query ${f.queryId}`;
   const ctx = context(input);
-  const facts = f.factIds.flatMap((id) => input.business.facts.filter((x) => x.id === id));
-  if (facts.length === 0) return 'no business fact cited for exclusion';
+  const units = new Map<string, Unit[]>();
+  for (const fact of input.business.facts) units.set(fact.id, factUnits(fact.text, ctx));
+  const cited = new Set(f.factIds);
+  if (!input.business.facts.some((x) => cited.has(x.id))) return 'no business fact cited for exclusion';
   const query = new Set(rawTokens(q.text).map(canon));
 
-  const supporting: string[] = [];
-  const matched = new Set<string>();
-  for (const fact of facts) {
-    for (const st of factStatements(fact.text, ctx)) {
-      const hit = matches(st, query);
-      if (hit) {
-        supporting.push(fact.id);
-        for (const t of hit) matched.add(t);
+  const hits: Hit[] = [];
+  for (const fact of input.business.facts) {
+    if (!cited.has(fact.id)) continue;
+    units.get(fact.id)!.forEach((u, i) => {
+      for (const st of u.stmts) {
+        const matched = matches(st, query);
+        if (matched) hits.push({ factId: fact.id, unit: i, matched });
       }
-    }
+    });
   }
-  if (supporting.length === 0) {
-    return 'cited business facts do not explicitly exclude this query';
+  if (hits.length === 0) return 'cited business facts do not explicitly exclude this query';
+  for (const h of hits) {
+    const other = contradiction(input, f, units, h);
+    if (other) return `${other} appears to affirm this query, contradicting ${h.factId}`;
   }
-  const other = contradicts(input, f, matched, ctx, new Set(supporting));
-  if (other) return `${other} appears to affirm this query, contradicting the exclusion`;
   return null;
 }
