@@ -114,4 +114,58 @@ describe('interpret', () => {
     const r = await interpret(input(), { mode: 'spot', model: 'm', complete: mock(content).complete });
     expect(r.findings[0].reason).toBe('Saves 40 percent.');
   });
+
+  describe('prompt contract (counterfactual, payload and prompt only)', () => {
+    const systems = async () => {
+      const a = mock(good), b = mock(good);
+      await interpret(input(), { mode: 'raw', model: 'm', complete: a.complete });
+      await interpret(input(), { mode: 'spot', model: 'm', complete: b.complete });
+      return { raw: a.calls[0].messages[0].content as string, spot: b.calls[0].messages[0].content as string };
+    };
+
+    it('keeps the raw control prompt free of the spot-only guidance', async () => {
+      const { raw, spot } = await systems();
+      expect(raw).not.toMatch(/material unresolved need|broken promise|neither support nor rule out/i);
+      expect(raw).toContain('Do not write digits, numerical figures or savings claims in reason or question.');
+      expect(raw.split('\n\n')).toHaveLength(3);
+      expect(spot).toMatch(/material unresolved need or a broken promise/);
+    });
+
+    it('tells spot that a missing segment is unknown, not excluded', async () => {
+      const { spot } = await systems();
+      expect(spot).toMatch(/never mentions? is unknown, not excluded|never mention is unknown, not excluded/);
+      expect(spot).toMatch(/explicitly rules it out/);
+      expect(spot).toMatch(/investigate/);
+    });
+
+    it('does not make absent query wording or optimisation a mismatch', async () => {
+      const { spot } = await systems();
+      expect(spot).toMatch(/does not repeat the query wording/);
+      expect(spot).toMatch(/optimisation is possible/);
+    });
+
+    it('asks for specific reasons and words instead of digits for cited identifiers', async () => {
+      const { spot } = await systems();
+      expect(spot).toMatch(/Make reason specific/);
+      expect(spot).toMatch(/say it in words/);
+      expect(spot).toMatch(/never compute or estimate a figure/i);
+    });
+
+    it('does not hardcode benchmark ids, names or numbers in the spot prompt', async () => {
+      const { spot } = await systems();
+      for (const word of ['c001', 'c002', 'Ledgerly', 'Northpeak', 'CoolBreeze', 'Relaybase', 'restaurant', 'tablet', 'laptop', 'sleeve']) {
+        expect(spot.toLowerCase()).not.toContain(word.toLowerCase());
+      }
+    });
+
+    it('sends the same payload for a counterfactual input with an unrelated segment fact', async () => {
+      const alt = input();
+      alt.business.facts = [{ id: 'f1', text: 'We repair sinks only' }, { id: 'f2', text: 'Commercial kitchens are an active customer segment' }];
+      const a = mock(good), b = mock(good);
+      await interpret(alt, { mode: 'raw', model: 'm', complete: a.complete });
+      await interpret(alt, { mode: 'spot', model: 'm', complete: b.complete });
+      expect(a.calls[0].messages[1]).toEqual(b.calls[0].messages[1]);
+      expect(JSON.parse(b.calls[0].messages[1].content as string).trusted.business.facts).toHaveLength(2);
+    });
+  });
 });
