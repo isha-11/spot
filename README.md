@@ -4,7 +4,37 @@
 
 Spot decides, per search query, whether a paid-search click is wrong traffic or right traffic sent to the wrong destination. A model classifies intent from business facts, the query, the ad and the landing page, and for some exclusions makes a second check. Code guards the output, computes the numbers and applies changes. A person approves or rejects each proposed exclusion, and only then does an exact ad-group negative keyword reach the account.
 
-Details: `docs/intent.md`.
+## Live demo
+
+**[Open the live demo: https://isha-11.github.io/spot-demo/](https://isha-11.github.io/spot-demo/)**
+
+These are prepared examples. Decisions are simulated in your browser. No account or model credits needed. This is not the full backend (see [Static demo vs full local backend](#static-demo-vs-full-local-backend)).
+
+A 60-second path:
+
+1. Click **Try the demo**.
+2. Open the **Ask the owner** item.
+3. Answer **No** for refurbished machines.
+4. Click **Go to this search**, then **View evidence and impact**.
+5. In **Preview a block**, enter `free` in **Phrase to test**. You will see the free installation leads it would also catch, while the exact preview stays unchanged.
+6. Click **Approve block** on the refurbished search to see the simulated confirmation.
+
+Returning visitor? Click **Reset story** first.
+
+Offline reviews of how Spot behaves, with the failures included: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md). Scores and caveats are in [Evaluation](#evaluation) and [Limits](#limits).
+
+### Static demo vs full local backend
+
+| | Live demo (GitHub Pages) | Full local backend |
+|---|---|---|
+| Runs | Static files, scripted stories | Next.js app, worker, Postgres, Mock Ads API |
+| State | Private to your browser, not shared | Postgres, per visitor cookie |
+| Model calls | None | Yes, if you configure a provider |
+| How to run | Open the link | [Run it locally](#run-it-locally) |
+
+How the Pages build works: [`docs/pages.md`](docs/pages.md).
+
+Details on intent: `docs/intent.md`.
 
 ## How it works
 
@@ -73,7 +103,9 @@ For real audits set the same values on **both** the web app and the worker (they
 - `DEMO_DAILY_CAP_USD`, `DEMO_AUDITS_PER_HOUR`: demo caps, enforced by the web app when an audit is requested.
 - `SPEND_CAP_USD`: global cap, enforced only by the legacy eval CLI.
 
-### The public demo
+### Local / self-hosted sandbox
+
+This is the server-backed demo you run yourself, not the GitHub Pages site (see [`docs/pages.md`](docs/pages.md) for that one).
 
 - The landing page shows a pre-audited showcase account (Northwind Coffee). Reading it costs nothing. `/stories` lists the demo stories (`northwind`, `northpeak`, `coolbreeze`).
 - `POST /api/demo/sandbox` creates a per-visitor sandbox account for a story, tied to an HttpOnly cookie, with that story's audit replayed into it. Each story gets its own separate sandbox account per visitor. No model is called. Accounts, turns, proposals and decisions are scoped to that visitor; other visitors' ids look absent (404).
@@ -110,8 +142,8 @@ The legacy v0/v1 harness (`npm run eval`, protocol in `docs/eval-protocol.md`) i
 - **Simulated matching.** Negative-match effects use an offline approximation of Google Ads rules, not Google's serving behaviour (`docs/negative-matching.md`).
 - **Mock Ads API.** Accounts are fake, state is in memory, it runs as a single replica and loses sandboxes on restart. It injects faults on purpose (429, 401, 500, partial batch, slow reads); real APIs fail in more ways.
 - **Scope.** Only exact ad-group negatives are executable. Budgets, bids, copy, landing pages and pausing are out of scope.
-- **Demo caps are blunt.** They are checked when an audit is requested and count recorded turn cost, so concurrent audits can overshoot, and an unpriced model counts as $0. The daily cap is one global UTC counter (a reset does not refund it). The hourly limit is per cookie, so clearing cookies makes a new visitor.
-- **No authentication.** Visitors are identified by a cookie only.
+- **Sandbox caps are blunt.** In the local/self-hosted sandbox they are checked when an audit is requested and count recorded turn cost, so concurrent audits can overshoot, and an unpriced model counts as $0. The daily cap is one global UTC counter (a reset does not refund it). The hourly limit is per cookie, so clearing cookies makes a new visitor.
+- **No authentication.** In the local/self-hosted backend, visitors are identified by a cookie only. The Pages demo has no accounts at all.
 - **Showcase is a replay.** Its model is `showcase-replay`; it is not a live model run, though its findings pass the same guard.
 
 ## Scripts
