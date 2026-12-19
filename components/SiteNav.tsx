@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { SpotMark } from './SpotMascot';
 
 const LINKS = [
+  { href: '/stories', label: 'Demo stories' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/evals', label: 'Evaluations' },
 ];

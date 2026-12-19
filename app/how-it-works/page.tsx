@@ -71,7 +71,9 @@ export default function HowItWorksPage() {
         </p>
         <div className={s.cta}>
           <TryButton label="Try the demo" />
-          <p className={s.ctaNote}>Practice account only. Nothing to connect or upload.</p>
+          <p className={s.ctaNote}>
+            Practice account only. Nothing to connect or upload. <Link href="/stories">Browse demo stories</Link>.
+          </p>
         </div>
       </header>
 
