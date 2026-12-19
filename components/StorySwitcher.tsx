@@ -116,7 +116,7 @@ export function StorySwitcher({ businessId }: { businessId: string }) {
         </p>
       ) : null}
       {open ? (
-        <p className={s.reassure}>Each story keeps its own saved progress. Switching never starts a paid review.</p>
+        <p className={s.reassure}>Switching opens the last saved review for each business.</p>
       ) : null}
     </section>
   );

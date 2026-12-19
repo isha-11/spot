@@ -42,8 +42,8 @@ export default function StoriesPage() {
         ))}
       </ul>
       <p className={s.note}>
-        These are prepared walkthroughs, not live results. They show no scores. Scores appear only after you run a live review
-        inside an audit, and opening or switching stories never starts one. Each story keeps its own saved progress.
+        These are prepared walkthroughs with fictional data, not live results, and they show no scores. Switching opens the last
+        saved review for each business.
       </p>
     </div>
   );

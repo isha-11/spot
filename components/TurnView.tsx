@@ -239,7 +239,7 @@ export function TurnView({ turnId }: { turnId: string }) {
       ) : null}
       {audit && !audit.findings && settled ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
 
-      {settled && audit && business && !readOnly && !outdated && !clarification && !starting ? (
+      {!!turn && !navigating && !working && audit && business && !readOnly && !outdated && !starting ? (
         <StorySwitcher key={`${turnId}:${business.id}`} businessId={business.id} />
       ) : null}
 
