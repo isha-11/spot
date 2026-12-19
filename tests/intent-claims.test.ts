@@ -139,6 +139,16 @@ describe('claimIssue sales cycle', () => {
     expect(issue('q1', 'A 2 week sales cycle is typical.')).toBeNull();
     expect(issue('q3', '3 days observed is well under the 14-day sales cycle.')).toBeNull();
   });
+  it('keeps cycle and observed durations apart', () => {
+    expect(issue('q1', 'The 21-day sales cycle is long.')).toMatch(/^reason: /);
+    expect(issue('q1', 'A sales cycle of 21 days applies.')).toMatch(/^reason: /);
+    expect(issue('q1', 'A 3 week sales cycle applies.')).toMatch(/^reason: /);
+    expect(issue('q1', 'Observed 14 days exceeds the 21-day sales cycle.')).toMatch(/^reason: /);
+    expect(issue('q1', 'Observed 21 days exceeds the 14-day sales cycle, so it is mature.')).toBeNull();
+    expect(issue('q1', '21 days observed exceeds the 14-day sales cycle, so the data is mature.')).toBeNull();
+    expect(issue('q1', 'The 14-day sales cycle is shorter than the 21 days observed.')).toBeNull();
+    expect(issue('q1', 'The 14-day sales cycle is shorter than the 3 weeks observed.')).toBeNull();
+  });
   it('rejects wrong or confused cycle claims', () => {
     expect(issue('q1', 'The 10-day sales cycle is long.')).toMatch(/^reason: /);
     expect(issue('q1', '14 days observed so far, within the sales cycle.')).toMatch(/^reason: /);
