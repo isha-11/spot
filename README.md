@@ -75,8 +75,8 @@ For real audits set the same values on **both** the web app and the worker (they
 
 ### The public demo
 
-- The landing page shows a pre-audited showcase account (Northwind Coffee). Reading it costs nothing.
-- `POST /api/demo/sandbox` creates a per-visitor sandbox account, tied to an HttpOnly cookie, with the showcase audit replayed into it. No model is called. Accounts, turns, proposals and decisions are scoped to that visitor; other visitors' ids look absent (404).
+- The landing page shows a pre-audited showcase account (Northwind Coffee). Reading it costs nothing. `/stories` lists the demo stories (`northwind`, `northpeak`, `coolbreeze`).
+- `POST /api/demo/sandbox` creates a per-visitor sandbox account for a story, tied to an HttpOnly cookie, with that story's audit replayed into it. Each story gets its own separate sandbox account per visitor. No model is called. Accounts, turns, proposals and decisions are scoped to that visitor; other visitors' ids look absent (404).
 - Live audits are capped by `DEMO_AUDITS_PER_HOUR` per visitor and `DEMO_DAILY_CAP_USD` across all visitors; over a cap `POST /api/audits` returns 429 `demo_cap`. `GET /api/demo/status` reports the budget.
 - `POST /api/demo/reset` with `x-reset-secret`, or `npx tsx scripts/reset-demo.ts`, wipes sandboxes, resets the mock API and reseeds the showcase. Eval results are kept.
 
@@ -92,7 +92,13 @@ npx tsx eval/intent/cli.ts --live --runs 3 --model <priced-model> --cost-cap 1  
 npx tsx eval/intent/cli.ts --suite sealed --live --confirm-sealed-once --runs 1  # sealed, once only
 ```
 
-Flags, systems, outputs and the sealed lock are in `docs/intent-scoring.md`; the cases and label rules in `eval/intent/README.md`; baselines in `docs/intent-baselines.md`; collateral simulation in `docs/negative-matching.md`. Committed numbers, if any, are in `eval/intent/results/` (`dev.json` is the offline baseline run). No live or sealed result is published here, so this README states none.
+Flags, systems, outputs and the sealed lock are in `docs/intent-scoring.md`; the cases and label rules in `eval/intent/README.md`; baselines in `docs/intent-baselines.md`; collateral simulation in `docs/negative-matching.md`. Committed reports are in `eval/intent/results/` (`dev.json` is the offline baseline run) and `eval/esci/results/`:
+
+- [`eval/intent/results/dev-live-verified.json`](eval/intent/results/dev-live-verified.json): 108/111 on the synthetic dev suite, 37 queries repeated 3 times, with zero wrong blocks. Dev is synthetic and not held out.
+- [`eval/intent/results/probes-live-verified.json`](eval/intent/results/probes-live-verified.json): 17/18 on the probes. The one miss is a service-area conflict.
+- [`eval/esci/results/train-v1.json`](eval/esci/results/train-v1.json): an external Amazon ESCI train-v1 diagnostic. The final system got 169/250 against 183/250 unguided. 14/125 exact matches are excluded, and 71/125 irrelevant items were caught. It uses titles only, a synthetic single-product shop and 500 sampled rows. Substitute and complement results are descriptive.
+
+These scores are not comparable with each other, and they make no real-world claim. The sealed suite remains unused. Failure reviews: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md).
 
 The legacy v0/v1 harness (`npm run eval`, protocol in `docs/eval-protocol.md`) is kept as the regression baseline and is not the product benchmark.
 
