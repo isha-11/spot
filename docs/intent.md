@@ -22,7 +22,7 @@ Code checks structure: schema, id existence, one finding per query, citation ids
 Is a paid-search click wrong traffic, or right traffic sent to the wrong destination? Per query the decision is one of `exclude | keep | mismatch | investigate | wait`.
 
 ## Division of labour
-- LLM: classifies intent. Output is a `Finding` per query citing fact/query/ad/page ids, plus a missing-context `question` when it says `investigate`. It is told to emit no numbers; the guard checks prose for ungrounded ones.
+- LLM: classifies intent. Output is a `Finding` per query citing fact/query/ad/page ids, plus a missing-context `question` when it says `investigate`. It is told to avoid repeating metrics, prices and sales-cycle durations and to make no savings claims; sizes and schedules cited from the input are allowed. The guard checks prose for ungrounded numbers.
 - LLM, second step: for exclusions the guard could not match lexically, one optional confirmation call (see above).
 - Code: computes metrics, safety, collateral and grouped review. Thresholds live in code only, not in contracts.
 - Executable action: only exact ad-group negatives, after human approval and revalidation against current state.
