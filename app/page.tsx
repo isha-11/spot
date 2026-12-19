@@ -127,7 +127,9 @@ export default function HomePage() {
               How it works
             </Link>
           </div>
-          <p className={s.fine}>Fictional data. No account needed.</p>
+          <p className={s.fine}>
+            Fictional data. No account needed. <Link href="/stories">Choose another demo story</Link>.
+          </p>
         </div>
 
         <figure className={s.receiptWrap}>
