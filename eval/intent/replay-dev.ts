@@ -90,31 +90,44 @@ function parseFindings(v: unknown, label: string): Finding[] {
   });
 }
 
-/** The trace stores the model request, not the case, so check the request payload against the case file. */
+/**
+ * Mirror of the user payload built in lib/intent/interpret.ts (not exported there). Kept here only,
+ * so replay can prove the trace was produced from exactly this case. Keep in sync with buildPayload.
+ */
+function expectedPayload(input: IntentCase['input']): string {
+  const ads = new Map(input.ads.map((a) => [a.id, a]));
+  const pages = new Map(input.pages.map((p) => [p.id, p]));
+  return JSON.stringify({
+    trusted: {
+      business: { name: input.business.name, salesCycleDays: input.business.salesCycleDays, facts: input.business.facts },
+      asOf: input.asOf,
+    },
+    untrusted: {
+      queries: input.queries.map((q) => {
+        const ad = ads.get(q.adId);
+        const page = ad ? pages.get(ad.pageId) : undefined;
+        return {
+          id: q.id,
+          text: q.text,
+          adId: q.adId,
+          pageId: ad?.pageId,
+          clicks: q.clicks,
+          costCents: q.costCents,
+          qualifiedLeads: q.qualifiedLeads,
+          daysObserved: q.daysObserved,
+          ad: ad && { headline: ad.headline, description: ad.description },
+          page: page && { title: page.title, body: page.body },
+        };
+      }),
+    },
+  });
+}
+
+/** The trace stores the model request, not the case: its user message must equal the case's payload exactly. */
 function checkInput(t: TraceLike, c: IntentCase, label: string): void {
   const user = t.request?.messages?.find((m) => m.role === 'user')?.content;
   if (typeof user !== 'string') fail(`${label}: trace has no request payload to verify input`);
-  let p: unknown;
-  try {
-    p = JSON.parse(user);
-  } catch {
-    return fail(`${label}: request payload is not JSON`);
-  }
-  const trusted = isObj(p) && isObj(p.trusted) ? p.trusted : null;
-  const untrusted = isObj(p) && isObj(p.untrusted) ? p.untrusted : null;
-  const queries = untrusted && Array.isArray(untrusted.queries) ? untrusted.queries : null;
-  if (!trusted || !queries) fail(`${label}: request payload has unexpected shape`);
-  const business = isObj(trusted.business) ? trusted.business : {};
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  if (trusted.asOf !== c.input.asOf || business.name !== c.input.business.name || !same(business.facts, c.input.business.facts)) {
-    fail(`${label}: trace business input differs from case ${c.id}`);
-  }
-  const want = c.input.queries.map((q) => ({ id: q.id, text: q.text, adId: q.adId, clicks: q.clicks, costCents: q.costCents, qualifiedLeads: q.qualifiedLeads, daysObserved: q.daysObserved }));
-  const got = queries.map((q) => {
-    const o = isObj(q) ? q : {};
-    return { id: o.id, text: o.text, adId: o.adId, clicks: o.clicks, costCents: o.costCents, qualifiedLeads: o.qualifiedLeads, daysObserved: o.daysObserved };
-  });
-  if (!same(want, got)) fail(`${label}: trace query input differs from case ${c.id}`);
+  if (user !== expectedPayload(c.input)) fail(`${label}: trace model input differs from case ${c.id}`);
 }
 
 function emptyTally(): Tally {
