@@ -763,6 +763,7 @@ export default function EvalsPage() {
   const pairCount = new Set(cases.filter((c) => c.pairId).map((c) => c.pairId)).size;
   const passes = Math.max(0, ...rows.map((r) => r.s.runIndexes.length));
   const mixedPasses = new Set(rows.map((r) => r.s.runIndexes.length)).size > 1;
+  const hasVerification = rows.some((r) => (r.s.telemetry as { verification?: unknown } | undefined)?.verification != null);
 
   return (
     <div className={styles.root}>
@@ -832,7 +833,7 @@ export default function EvalsPage() {
       <Section id="systems" eyebrow="Method" title="What each system does">
         <p className={styles.body}>
           Systems come in three kinds: a simple rule with no AI, an AI model on its own, and the AI model followed by a code guard that re-checks its answers against the case before they count.
-          “Raw” means what the system first produced; “final” is what would reach the account after any guard.
+          “Raw” means what the system first produced. “Final” is what a person sees after any guard, before any manual approval. It does not go to the ad account on its own.
         </p>
       </Section>
       <Section id="guard" eyebrow="The safeguard" title="What the guard changed">
@@ -840,6 +841,23 @@ export default function EvalsPage() {
           The guard is ordinary code that checks the model&apos;s answer against the case input and overrides it when the evidence does not support the answer.
           {llm.length === 0 ? ' This report has no model runs yet, so no guard effect is shown.' : ' Below, raw is the model alone and final is after the guard.'}
         </p>
+        <div className={styles.callout} role="note">
+          <strong>Hard checks, then a second look</strong>
+          <ul>
+            <li>Hard checks are fixed code rules. They compare the answer with the case input.</li>
+            {hasVerification ? (
+              <li>
+                This report also used a second look at ambiguous proposed blocks. It runs only when the evidence the model cited does not match the business facts word for word. A second call to the same model does not see the first judgement. It must quote the business evidence that supports the block. If it cannot, the block is not kept as a block.
+              </li>
+            ) : (
+              <li>
+                This saved report has no <code>verification</code> data, so it was produced before the second look existed. Everything below comes from the hard checks alone.
+              </li>
+            )}
+            <li>The second look is an extra filter, not proof. The same model can repeat the same mistake. It cannot override the lead, collateral or approval checks.</li>
+            <li>The wording of a rejected block may be withheld. That does not change the recommendation.</li>
+          </ul>
+        </div>
         <Disclosure title="Raw versus final, per system">
           <RawVsFinal rows={rows} kinds={kinds} />
         </Disclosure>

@@ -17,6 +17,7 @@ const SECTIONS = [
   { id: 'who', label: 'Who it is for' },
   { id: 'examples', label: 'Examples' },
   { id: 'inout', label: 'In and out' },
+  { id: 'checks', label: 'Checks' },
   { id: 'demo', label: 'Try the demo' },
   { id: 'compare', label: 'Alternatives' },
   { id: 'limits', label: 'Limits' },
@@ -202,6 +203,28 @@ export default function HowItWorksPage() {
                 </dl>
               </div>
             </div>
+          </Section>
+
+          <Section id="checks" title="How Spot checks itself">
+            <ul className={s.list}>
+              <li>
+                <b>Hard checks.</b> Fixed code compares each answer with your facts and numbers. A block with leads behind it, or
+                with no cited evidence, does not pass.
+              </li>
+              <li>
+                <b>A second look, only for ambiguous blocks.</b> If the evidence cited for a proposed block does not match your
+                facts word for word, the same model is asked again. It does not see its first answer, and it must quote your
+                business facts. No quote, no block.
+              </li>
+              <li>
+                <b>What it cannot do.</b> The second look never overrides the lead, collateral or approval checks. It is not
+                proof: the same model can make the same mistake twice.
+              </li>
+              <li>
+                <b>What you see.</b> The final answer is what you see before you approve anything. It reaches the account only
+                if you approve. If a block is rejected, the wording behind it may be withheld. The recommendation stays the same.
+              </li>
+            </ul>
           </Section>
 
           <Section id="demo" title="Try the demo">
