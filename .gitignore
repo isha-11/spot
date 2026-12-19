@@ -24,3 +24,7 @@ eval/esci/data/
 eval/esci/private/
 eval/esci/**/private/
 eval/esci/raw/
+
+# GitHub Pages static export
+out/
+.pages-stage-*/
