@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { TryButton } from '../../components/TryButton';
 import { showcaseFindings, showcaseInput } from '../../lib/intent/showcase';
-import s from './guide.module.css';
+import s from '../../ui/styles/how-it-works.module.css';
 
 export const metadata: Metadata = {
   title: 'How Spot works · Spot',

@@ -31,6 +31,8 @@
     "app/**/*.tsx",
     "components/**/*.ts",
     "components/**/*.tsx",
+    "ui/**/*.ts",
+    "ui/**/*.tsx",
     "lib/**/*.ts",
     "services/**/*.ts",
     "worker/**/*.ts",
