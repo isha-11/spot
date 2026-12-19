@@ -76,3 +76,8 @@
 .foot { margin-top:2.5rem; border-top:1px solid var(--line); padding-top:1rem; }
 .paper :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
 @media (prefers-reduced-motion:reduce) { .paper * { transition:none !important; scroll-behavior:auto !important; } }
+.ctxLine { margin:0 0 .5rem; font-size:1.05rem; }
+.details { margin:.25rem 0 0; }
+.details summary { cursor:pointer; color:var(--forest); text-decoration:underline; min-height:2.75rem; display:flex; align-items:center; }
+.scope { margin:0; font-size:.9rem; color:var(--mute); }
+.group > .explain { margin-top:.5rem; }

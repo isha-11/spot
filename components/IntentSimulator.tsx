@@ -12,9 +12,9 @@ export function IntentSimulator({ audit, initial }: { audit: IntentAudit; initia
 
   return (
     <section className={s.sim} aria-labelledby={`${id}-h`}>
-      <h4 className={s.subhead} id={`${id}-h`}>Try a block before deciding</h4>
+      <h4 className={s.subhead} id={`${id}-h`}>Preview a block</h4>
       <p className={s.fine}>
-        A what-if only. Nothing is sent to an ad account and no money is spent. Compare two ways to block:
+        A preview only. Nothing is sent to an ad account and no money is spent. The preview checks the whole campaign, so it shows more than an approval would change: approving a block applies only to this exact search in its group of ads.
       </p>
       <ul className={s.matchKey}>
         <li><b>Exact</b> blocks only this precise search.</li>
@@ -42,7 +42,7 @@ function SimCard({ kind, title, sim }: { kind: string; title: string; sim: Retur
       </p>
       {sim.collateral.length > 0 ? (
         <div className={s.collateral} role="status">
-          <strong>Collateral: also catches searches that brought leads</strong>
+          <strong>This would also block searches that brought leads</strong>
           <ul>
             {sim.collateral.map((c) => (
               <li key={c.id}>“{c.text}” · {c.qualifiedLeads} {c.qualifiedLeads === 1 ? 'lead' : 'leads'} · {usd(c.costCents)}</li>
@@ -50,7 +50,7 @@ function SimCard({ kind, title, sim }: { kind: string; title: string; sim: Retur
           </ul>
         </div>
       ) : (
-        <p className={s.fine}>No collateral on searches with qualified leads.</p>
+        <p className={s.fine}>No searches with qualified leads would be blocked by mistake.</p>
       )}
       {sim.result.alreadyBlockedIds.length > 0 ? (
         <p className={s.fine}>{sim.result.alreadyBlockedIds.length} already blocked by existing negatives.</p>

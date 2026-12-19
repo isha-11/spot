@@ -6,6 +6,8 @@ import { IntentSimulator } from './IntentSimulator';
 import { canDecide, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
 import s from './intent.module.css';
 
+const DECISION_WORD: Record<string, string> = { approve: 'approved', reject: 'rejected', edit: 'edited' };
+
 type Props = {
   row: RowView;
   audit: IntentAudit;
@@ -72,7 +74,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
         </p>
       ) : null}
       {row.decisionRecord ? (
-        <p className={s.fine}>You chose {row.decisionRecord.action}{row.decisionRecord.note ? `: “${row.decisionRecord.note}”` : ''}</p>
+        <p className={s.fine}>Your decision: {DECISION_WORD[row.decisionRecord.action] ?? row.decisionRecord.action}{row.decisionRecord.note ? `. Note: “${row.decisionRecord.note}”` : ''}</p>
       ) : null}
 
       {row.decision === 'investigate' && row.question ? (
@@ -90,21 +92,16 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
 
       {canDecide(row, readOnly) ? (
         <div className={s.decide} role="group" aria-labelledby={`${idp}-t`}>
-          <div className={s.explain} id={`${idp}-ex`}>
-            <p><b>Approve</b> asks the ad account to add “{row.text}” as an <b>exact-match</b> negative keyword in this ad group. Your ad then stops showing for exactly this search, and Spot checks the account afterwards to confirm.</p>
-            <p><b>Reject</b> only says “not now”. The search keeps running and nothing changes. It is not a block.</p>
-          </div>
-          <label htmlFor={`${idp}-n`} className={s.label}>Note (optional)</label>
-          <input id={`${idp}-n`} className={s.input} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
+          <p className={s.scope}>Only this exact search in this group of ads.</p>
           <div className={s.actions}>
-            <button type="button" className={s.btn} aria-describedby={`${idp}-ex`} onClick={() => decide('approve')} disabled={busy}>Approve</button>
-            <button type="button" className={s.btnGhost} aria-describedby={`${idp}-ex`} onClick={() => decide('reject')} disabled={busy}>Reject</button>
+            <button type="button" className={s.btn} onClick={() => decide('approve')} disabled={busy}>Approve block</button>
+            <button type="button" className={s.btnGhost} onClick={() => decide('reject')} disabled={busy}>Reject</button>
           </div>
         </div>
       ) : null}
 
       <button type="button" className={s.link} aria-expanded={open} aria-controls={`${idp}-more`} onClick={() => setOpen(!open)}>
-        {open ? 'Hide details' : 'Show evidence, ad, page and what-if'}
+        {open ? 'Hide evidence and impact' : 'View evidence and impact'}
       </button>
       {open ? (
         <div id={`${idp}-more`} className={s.more}>
@@ -126,6 +123,12 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
           ) : null}
           {row.ad ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? ` — ${row.ad.description}` : ''}</p> : null}
           {row.page ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? ` — ${row.page.body}` : ''}</p> : null}
+          {canDecide(row, readOnly) ? (
+            <>
+              <label htmlFor={`${idp}-n`} className={s.label}>Note for your decision (optional)</label>
+              <input id={`${idp}-n`} className={s.input} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
+            </>
+          ) : null}
           <IntentSimulator audit={audit} initial={row.text} />
         </div>
       ) : null}

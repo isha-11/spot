@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
 import { IntentRow } from './IntentRow';
-import { buildRows, canDecide, groupRows, leadsLabel, usd, type IntentAudit } from './intent-view';
+import { buildRows, canDecide, groupRows, usd, type IntentAudit } from './intent-view';
 import { useTurnRefresh } from './useTurnRefresh';
 import s from './intent.module.css';
 
@@ -69,7 +69,6 @@ export function TurnView({ turnId }: { turnId: string }) {
   );
   const waiting = rows.filter((r) => canDecide(r, readOnly)).length;
   const questions = rows.filter((r) => r.decision === 'investigate' && r.question).length;
-  const shown = filter === 'all' ? groups : groups.filter((g) => g.decision === filter);
   const totals = useMemo(() => {
     const q = audit?.input.queries ?? [];
     return {
@@ -94,23 +93,35 @@ export function TurnView({ turnId }: { turnId: string }) {
   const working = turn && (turn.status === 'queued' || turn.status === 'running');
 
   const business = audit?.input.business;
-  const nextStep = waiting > 0
-    ? `${waiting} ${waiting === 1 ? 'change is' : 'changes are'} waiting for your approval. Nothing is applied until you approve it.`
-    : questions > 0 && !readOnly
-      ? `Spot has ${questions} ${questions === 1 ? 'question' : 'questions'} for you. Answer ${questions === 1 ? 'it' : 'them'} and Spot will review again.`
-      : 'Nothing needs your approval right now. Read the findings below.';
+  const name = business?.name ?? turn?.accountId ?? null;
+  const failed = turn?.status === 'failed';
+  const nextStep = working
+    ? 'Spot is still reviewing. This page updates by itself.'
+    : failed
+      ? 'This review failed. You can start another below.'
+      : !audit?.findings
+        ? 'No findings yet. Nothing to approve.'
+        : waiting > 0
+          ? `${waiting} ${waiting === 1 ? 'change is' : 'changes are'} waiting for your approval. Nothing is applied until you approve it.`
+          : questions > 0 && !readOnly
+            ? `Spot has ${questions} ${questions === 1 ? 'question' : 'questions'} for you. Your answer starts a new review.`
+            : 'Nothing needs your approval right now.';
+  const activeFilter = groups.some((g) => g.decision === filter) ? filter : 'all';
+  const shown = activeFilter === 'all' ? groups : groups.filter((g) => g.decision === activeFilter);
+
+  useEffect(() => {
+    if (filter !== 'all' && !groups.some((g) => g.decision === filter)) setFilter('all');
+  }, [filter, groups]);
 
   return (
     <div className={s.paper}>
       <header className={s.hero}>
-        <p className={s.eyebrow}>Search review · <Link href="/how-it-works" className={s.inlineLink}>How Spot works</Link></p>
-        <h1 className={s.title}>Which searches are worth paying for?</h1>
-        {turn ? (
-          <p className={s.lede}>
-            Spot read every search that triggered {business?.name ?? turn.accountId}’s ads, compared it with what the business sells, and sorted each one into a clear next move.
-          </p>
+        <p className={s.eyebrow}>{name ? `${name} · ` : ''}Search review · <Link href="/how-it-works" className={s.inlineLink}>How Spot works</Link></p>
+        <h1 className={s.title}>{name ? `Review ${name}’s searches` : 'Review searches'}</h1>
+        {audit?.findings && !working ? (
+          <p className={s.lede}>Each search below has a recommended next move. Nothing changes until you approve.</p>
         ) : null}
-        <p className={s.demo}>Demo data: the business and every number here are made up. No real money is spent and nothing touches a real ad account.</p>
+        <p className={s.demo}>Demo: made-up business and numbers. No real spend.</p>
         {readOnly ? <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p> : null}
       </header>
 
@@ -129,14 +140,16 @@ export function TurnView({ turnId }: { turnId: string }) {
         <section className={s.context} aria-labelledby="ctx-h">
           <div>
             <h2 className={s.ctxTitle} id="ctx-h">About {business.name}</h2>
-            {business.facts.length > 0 ? (
-              <ul className={s.facts}>
-                {business.facts.map((f) => <li key={f.id}>{f.text}</li>)}
-              </ul>
-            ) : (
-              <p className={s.fine}>No business facts were provided.</p>
-            )}
-            <p className={s.fine}>A <b>qualified lead</b> is a visitor who did what the business actually wants, such as asking for a quote. A click alone does not count.</p>
+            <p className={s.ctxLine}>{business.facts[0]?.text ?? 'No business facts were provided.'}</p>
+            <details className={s.details}>
+              <summary>View business details</summary>
+              {business.facts.length > 1 ? (
+                <ul className={s.facts}>
+                  {business.facts.slice(1).map((f) => <li key={f.id}>{f.text}</li>)}
+                </ul>
+              ) : null}
+              <p className={s.fine}>A <b>qualified lead</b> is a visitor who took a real step, such as asking for a quote. A click alone does not count.</p>
+            </details>
           </div>
           <div className={s.next}>
             <h2 className={s.ctxTitle}>Your next step</h2>
@@ -146,18 +159,17 @@ export function TurnView({ turnId }: { turnId: string }) {
               <div><dt>Spent so far</dt><dd>{usd(totals.cost)}</dd></div>
               <div><dt>Qualified leads</dt><dd>{totals.leads}</dd></div>
             </dl>
-            <p className={s.fine}>Totals are {leadsLabel(totals.leads)} so far across all searches.</p>
           </div>
         </section>
       ) : null}
 
       {groups.length > 0 ? (
         <nav className={s.filters} aria-label="Filter searches by recommendation">
-          <button type="button" className={s.chip} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+          <button type="button" className={s.chip} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>
             All <span className={s.chipCount}>{rows.length}</span>
           </button>
           {groups.map((g) => (
-            <button key={g.decision} type="button" className={s.chip} aria-pressed={filter === g.decision} onClick={() => setFilter(g.decision)}>
+            <button key={g.decision} type="button" className={s.chip} aria-pressed={activeFilter === g.decision} onClick={() => setFilter(g.decision)}>
               {g.short} <span className={s.chipCount}>{g.rows.length}</span>
             </button>
           ))}
@@ -170,6 +182,12 @@ export function TurnView({ turnId }: { turnId: string }) {
             {g.title} <span className={s.count}>{g.rows.length}</span>
           </h2>
           <p className={s.fine}>{g.blurb} <span className={s.consequence}>{g.consequence}</span></p>
+          {g.decision === 'exclude' && g.rows.some((r) => canDecide(r, readOnly)) ? (
+            <div className={s.explain}>
+              <p><b>Approve block</b> asks the ad account to stop showing your ad for that one exact search, in its group of ads. Spot then checks the account to confirm.</p>
+              <p><b>Reject</b> means not now. The search keeps running and nothing changes. It is not a block.</p>
+            </div>
+          ) : null}
           <ul className={s.list}>
             {g.rows.map((r) => (
               <IntentRow
@@ -189,7 +207,7 @@ export function TurnView({ turnId }: { turnId: string }) {
 
       {turn ? (
         <footer className={s.foot}>
-          <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting}>
+          <button type="button" className={s.btn} onClick={reAudit} disabled={readOnly || starting || !!working}>
             {starting ? 'Starting' : 'Review again'}
           </button>
           {actionError ? <p className={s.error} role="alert">{actionError}</p> : null}
