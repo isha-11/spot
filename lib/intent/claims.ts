@@ -100,12 +100,43 @@ function tokenize(clause: string): Tok[] {
       else if (/\p{N}/u.test(part)) {
         const g = /^(\d+(?:\.\d+)?)(\p{L}+)$/u.exec(part);
         if (g) out.push({ t: 'n', v: Number(g[1]), glued: g[2] });
-        else out.push({ t: 'id', s: part });
+        else out.push({ t: 'id', s: part.replace(/['’]s$/, '') });
       } else out.push({ t: 'w', s: part.replace(/['’]s$/, '') });
     }
   }
   return out;
 }
+
+const CYCLE_BEFORE = new Set(['sales', 'sale', 'buying', 'purchase', 'typical', 'average', 'usual', 'long', 'cycle', 'a', 'the', 'our', 'business', 'length', 'of', 'is', 'was', 'at', 'to', 'about', 'around', 'roughly', 'only', 'just']);
+
+/** True when the number at toks[i] is a duration that directly modifies "cycle" (e.g. "3-day sales cycle", "cycle of 3 days"). */
+function cycleAdjacent(toks: Tok[], i: number): boolean {
+  const tk = toks[i] as Extract<Tok, { t: 'n' }>;
+  let j = i + 1;
+  if (!tk.glued) {
+    if (!unitOf(word(toks[j]) ?? '')) return false;
+    j++;
+  }
+  const after: string[] = [];
+  for (; j < toks.length && after.length < 3; j++) {
+    const w = word(toks[j]);
+    if (!w) break;
+    after.push(w);
+  }
+  if (after.length > 0 && OBSERVATION_WORD.test(after[0])) return false;
+  for (const w of after) {
+    if (w === 'cycle') return true;
+    if (!['sales', 'sale', 'buying', 'purchase', 'typical', 'average'].includes(w)) break;
+  }
+  for (let k = i - 1, n = 0; k >= 0 && n < 5; k--, n++) {
+    const w = word(toks[k]);
+    if (!w || !CYCLE_BEFORE.has(w)) return false;
+    if (w === 'cycle') return true;
+  }
+  return false;
+}
+
+const OBSERVATION_WORD = /^(observed|observation|observations|data|tracked|recorded|window|so|far|since|past|last)$/;
 
 const word = (t: Tok | undefined): string | undefined => (t && t.t === 'w' ? t.s : undefined);
 
@@ -236,11 +267,16 @@ function checkNumber(
         ? null
         : `cost claim in ${label} does not match this query's recorded cost in currency units`;
     case 'weeks':
+      if (cycleAdjacent(toks, i)) {
+        return v !== null && v * 7 === input.business.salesCycleDays ? null : `sales cycle claim in ${label} does not match the business sales cycle`;
+      }
       if (q !== undefined && v !== null && v * 7 === q.daysObserved) return null;
       return `duration claim in ${label} does not match observed days`;
     case 'days': {
+      if (cycleAdjacent(toks, i)) {
+        return v === input.business.salesCycleDays ? null : `sales cycle claim in ${label} does not match the business sales cycle`;
+      }
       if (q !== undefined && v === q.daysObserved) return null;
-      if (/\bcycle\b/i.test(clause) && v === input.business.salesCycleDays) return null;
       if (!OBSERVATION.test(clause) && grounded(seen, v, nb.prev, nb.next ?? tk.glued)) return null;
       return `days claim in ${label} does not match observed days or cited text`;
     }
@@ -254,9 +290,16 @@ function checkNumber(
   }
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Matches one exact source id (optionally possessive), never as part of a longer token. */
+function refPattern(id: string): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}_-])${escapeRe(id)}(?:['’]s)?(?![\\p{L}\\p{N}_-])`, 'giu');
+}
+
 function checkClause(
   clause: string, q: IntentInput['queries'][number] | undefined, input: IntentInput, seen: Seen[],
-  ids: Set<string>, ground: string,
+  ids: Set<string>, ground: string, refs: string[],
 ): string | null {
   const c = norm(clause);
   const quoted = `"${clause.length > 60 ? clause.slice(0, 60) + '…' : clause}"`;
@@ -272,6 +315,7 @@ function checkClause(
     if (!ground.replace(/\s+/g, '').includes(m.replace(/\s+/g, ''))) return `ungrounded 24/7 claim in ${quoted}`;
   }
   text = text.replace(/24\s*[/x×]\s*7/g, ' ').split(input.asOf).join(' ');
+  for (const id of refs) text = text.replace(refPattern(norm(id)), ' ');
   const toks = tokenize(text);
   if (VAGUE_MULTIPLE.test(text) && METRIC_CONTEXT.test(text) && !/\b(no|zero)\b/.test(text)) {
     return `vague numerical claim in ${quoted}`;
@@ -309,11 +353,12 @@ export function claimIssue(input: IntentInput, f: Finding): string | null {
   for (const id of [f.queryId, ...f.factIds]) for (const t of sourceText(input, id)) texts.add(t);
   for (const t of texts) indexSource(t, seen, ids, raw);
   const ground = raw.join(' \n ');
+  const refs = [f.queryId, ...f.factIds].filter((id, k, a) => a.indexOf(id) === k && /\p{L}/u.test(id) && sourceText(input, id).length > 0);
   const parts: Array<['reason' | 'question', string | undefined]> = [['reason', f.reason], ['question', f.question]];
   for (const [label, text] of parts) {
     if (!text) continue;
     for (const clause of clausesOf(text.normalize('NFKC'))) {
-      const bad = checkClause(clause, q, input, seen, ids, ground);
+      const bad = checkClause(clause, q, input, seen, ids, ground, refs);
       if (bad) return `${label}: ${bad}`;
     }
   }

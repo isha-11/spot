@@ -43,6 +43,7 @@ const SCHEMA_RULES = [...SCHEMA_LINES, NO_NUMBERS_RULE].join('\n');
 const SPOT_SCHEMA_RULES = [
   ...SCHEMA_LINES,
   '- You may repeat an identifier, size, schedule or other literal exactly as it appears in the cited business facts, query, ad or page, such as a model name, a measurement or opening hours. Never invent, estimate, compute or round a number, and never make savings, ROI, guarantee or refund claims. Do not restate spend, click or lead metrics; they are shown separately.',
+  '- Write reason and question in plain language for the advertiser. Refer to things by what they are, such as the business fact about repairs, the ad headline or the landing page. Never put internal ids (query, fact, ad or page ids) in reason or question; ids belong only in factIds.',
   '- Make reason specific: name the exact fact, ad text or page text it rests on and what it does or does not cover. Cite only the ids you actually relied on. For investigate, the question must ask for the one missing fact.',
 ].join('\n');
 
