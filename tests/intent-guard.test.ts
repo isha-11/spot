@@ -4,7 +4,7 @@ import { auditFingerprint, exclusionFor, guardFindings } from '../lib/intent/gua
 import type { Negative } from '../lib/intent/matching';
 
 const base = (): IntentInput => ({
-  business: { id: 'biz', version: 1, name: 'Acme Plumbing', salesCycleDays: 7, facts: [{ id: 'f1', text: 'We repair sinks only' }] },
+  business: { id: 'biz', version: 1, name: 'Acme Plumbing', salesCycleDays: 7, facts: [{ id: 'f1', text: 'We repair sinks only. We do not offer plumbing courses.' }] },
   asOf: '2026-01-10',
   queries: [
     { id: 'q1', text: 'sink repair', adGroupId: 'ag1', adId: 'a1', clicks: 3, costCents: 300, qualifiedLeads: 0, daysObserved: 2 },
@@ -108,7 +108,8 @@ describe('guardFindings', () => {
   it('same text in a different ad group is not impacted', () => {
     const i = base();
     i.queries.push({ ...i.queries[1], id: 'q3', adGroupId: 'ag2' });
-    const r = guardFindings(i, [fnd('q1', 'keep'), fnd('q2', 'exclude'), fnd('q3', 'keep')]);
+    i.queries.push({ ...i.queries[0], id: 'q4', text: 'leaking faucet fix' }, { ...i.queries[0], id: 'q5', text: 'water heater install' });
+    const r = guardFindings(i, [fnd('q1', 'keep'), fnd('q2', 'exclude'), fnd('q3', 'keep'), fnd('q4', 'keep'), fnd('q5', 'keep')]);
     expect(r.findings[1].decision).toBe('exclude');
   });
 
