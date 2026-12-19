@@ -136,7 +136,7 @@ export function buildRows(
 
 export const ALREADY_BLOCKED_REASON = 'This search is already blocked by an existing negative keyword.';
 
-export function isAlreadyBlocked(row: RowView): boolean {
+export function isAlreadyBlocked(row: Pick<RowView, 'decision' | 'blockedReason'>): boolean {
   return row.decision === 'investigate' && row.blockedReason === ALREADY_BLOCKED_REASON;
 }
 
