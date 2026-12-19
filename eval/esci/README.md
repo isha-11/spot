@@ -96,7 +96,7 @@ Expected sha256, independently checked:
 
 The sampler refuses to overwrite existing output.
 
-### 3. Run and score (upcoming scripts)
+### 3. Run and score
 
 ```sh
 npx tsx eval/esci/run.ts --samples "$D/out/samples.jsonl" --predictions "$D/predictions.jsonl" --live --cost-cap 1 --concurrency 8
@@ -109,5 +109,6 @@ npx tsx eval/esci/score.ts --labels "$D/out/labels.jsonl" --predictions "$D/pred
 
 - Only E and I are scored as actions: E should be keep, I should be exclude.
 - S and C are descriptive only and are not scored as actions.
-- Coverage is the share of rows where an arm returns a keep or exclude decision. Decisions that are not keep or exclude count as not covered, and this rule was set before any run.
-- The denominator is all sampled rows for the label, including failures, errors, and uncovered rows. Failures count as misses.
+- Coverage is the share of the 250 E and I rows where an arm returns a keep or exclude decision. S and C rows are excluded from coverage. Any other output counts as not covered, and this was declared before any run.
+- Denominators include failures, errors, and uncovered rows, which count as misses. E false-exclusion rate uses 125 E rows. I recall uses 125 I rows. E→keep and I→exclude strict accuracy uses all 250 E and I rows.
+- Paired gains and losses are computed on the E and I rows only, comparing Spot final vs raw `llm`, and Spot final vs Spot guided.
