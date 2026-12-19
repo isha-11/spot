@@ -27,6 +27,8 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
   const idp = `r-${row.queryId}`;
   const already = isAlreadyBlocked(row);
   const outcome = outcomeView(row.proposal, row.ledger);
+  const adCited = row.adId !== null && row.citations.some((c) => c.id === row.adId);
+  const pageCited = row.pageId !== null && row.citations.some((c) => c.id === row.pageId);
 
   async function decide(action: 'approve' | 'reject') {
     if (!row.proposal) return;
@@ -114,8 +116,8 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
               </ul>
             </>
           ) : null}
-          {row.ad ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? ` — ${row.ad.description}` : ''}</p> : null}
-          {row.page ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? ` — ${row.page.body}` : ''}</p> : null}
+          {row.ad && !adCited ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? ` — ${row.ad.description}` : ''}</p> : null}
+          {row.page && !pageCited ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? ` — ${row.page.body}` : ''}</p> : null}
           {canDecide(row, readOnly) && !STATIC_DEMO ? (
             <>
               <label htmlFor={`${idp}-n`} className={s.label}>Note for your decision (optional)</label>

@@ -60,6 +60,8 @@ export type RowView = {
   qualifiedLeads: number;
   daysObserved: number;
   citations: Citation[];
+  adId: string | null;
+  pageId: string | null;
   ad: { headline: string; description: string } | null;
   page: { title: string; body: string } | null;
   blockedReason: string | null;
@@ -124,6 +126,8 @@ export function buildRows(
       qualifiedLeads: q.qualifiedLeads,
       daysObserved: q.daysObserved,
       citations: f ? resolveCitations(input, f.factIds) : [],
+      adId: ad?.id ?? null,
+      pageId: page?.id ?? null,
       ad: ad ? { headline: ad.headline, description: ad.description } : null,
       page: page ? { title: page.title, body: page.body } : null,
       blockedReason: blocked.get(q.id) ?? null,

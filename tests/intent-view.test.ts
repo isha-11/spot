@@ -28,6 +28,13 @@ const proposal = (state: Proposal['state'], keyword = 'free plumbing', adGroupId
 const ledger = (outcome: LedgerEntry['outcome']) => ({ proposalId: 'p', outcome, error: null }) as unknown as LedgerEntry;
 
 describe('intent view', () => {
+  it('exposes the referenced ad and page ids so cited ones are not shown twice', () => {
+    const [row] = buildRows(audit, [], [], []);
+    expect(row.adId).toBe('a1');
+    expect(row.pageId).toBe('p1');
+    expect(row.citations.map((c) => c.id)).toEqual(expect.arrayContaining([row.adId, row.pageId]));
+  });
+
   it('groups by decision and leaves unreviewed rows visible', () => {
     const groups = groupRows(buildRows(audit, [], [], []));
     expect(groups.map((g) => g.decision)).toEqual(['exclude', 'keep', 'unreviewed']);
