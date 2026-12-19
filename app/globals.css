@@ -38,6 +38,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-weight: 700; text-decoration: none; color: var(--ink); font-size: 1.4rem; letter-spacing: -0.01em; }
 .site-nav { display: flex; gap: 0.25rem; }
 .site-nav a { color: var(--ink); text-decoration: none; padding: 0.35rem 0.7rem; border-bottom: 2px solid transparent; font-size: 0.95rem; }
+@media (max-width: 26rem) {
+  .site-header-inner { padding-inline: 1rem; flex-wrap: nowrap; gap: 0.5rem; }
+  .brand { font-size: 1.2rem; }
+  .site-nav { gap: 0; }
+  .site-nav a { padding: 0.35rem 0.4rem; font-size: 0.85rem; white-space: nowrap; }
+}
 .site-nav a:hover { border-bottom-color: var(--line); }
 .site-nav a[aria-current='page'] { border-bottom-color: var(--orange); font-weight: 700; }
 .page { max-width: 90rem; margin: 0 auto; padding: 1.5rem; }

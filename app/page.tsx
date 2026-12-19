@@ -113,14 +113,13 @@ export default function HomePage() {
     <div className={s.wrap}>
       <section className={s.hero} aria-labelledby="hero-h">
         <div className={s.heroText}>
-          <p className={s.eyebrow}>For anyone who pays for search clicks</p>
+          <p className={s.eyebrow}>Search ad review</p>
           <h1 id="hero-h" className={s.title}>
-            Which of your searches are worth paying for?
+            Which searches are worth paying for?
           </h1>
           <p className={s.sub}>
-            With pay per click ads, you pay every time someone clicks, whether or not they could ever buy from you. Spot
-            compares each search that triggered your ad with what you sell, what your ad promises and what the page
-            delivers. Then it tells you which clicks to stop buying, which to keep and which to fix, with the evidence.
+            You pay when someone clicks your search ad. Spot checks what they typed against what you sell, the ad they saw
+            and the page they reached. See which searches to block, which to keep and where the page needs work.
           </p>
           <div className={s.ctaRow}>
             <TryButton label="Try the demo" />
@@ -128,7 +127,7 @@ export default function HomePage() {
               How it works
             </Link>
           </div>
-          <p className={s.fine}>Uses a fictional coffee company. No account, nothing to connect.</p>
+          <p className={s.fine}>Fictional data. No account needed.</p>
         </div>
 
         <figure className={s.receiptWrap}>
@@ -242,29 +241,29 @@ export default function HomePage() {
 
         <div className={s.audit}>
           <div className={s.listCard} id="audit-list">
-            <table className={s.table}>
+            <table className={s.table} role="table">
               <caption className="sr-only">Search terms with spend, qualified leads and Spot’s decision</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Search</th>
-                  <th scope="col" className={s.num}>Spent</th>
-                  <th scope="col" className={s.num}>Leads</th>
-                  <th scope="col">Decision</th>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Search</th>
+                  <th role="columnheader" scope="col" className={s.num}>Spent</th>
+                  <th role="columnheader" scope="col" className={s.num}>Leads</th>
+                  <th role="columnheader" scope="col">Decision</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {shown.map(({ f, q }) => {
                   const on = q.id === sel?.q.id;
                   return (
-                    <tr key={q.id} className={on ? s.rowOn : undefined}>
-                      <td>
+                    <tr key={q.id} role="row" className={on ? s.rowOn : undefined}>
+                      <td role="cell">
                         <button type="button" className={s.termBtn} onClick={() => choose(q.id)} aria-pressed={on}>
                           {q.text}
                         </button>
                       </td>
-                      <td className={s.num}>{usd(q.costCents)}</td>
-                      <td className={s.num}>{q.qualifiedLeads}</td>
-                      <td>
+                      <td role="cell" data-label="Spent" className={s.num}>{usd(q.costCents)}</td>
+                      <td role="cell" data-label="Leads" className={s.num}>{q.qualifiedLeads}</td>
+                      <td role="cell" className={s.decisionCell}>
                         <span className={`${s.verdict} ${s[`v_${f.decision}`]}`}>{VERDICT[f.decision]}</span>
                       </td>
                     </tr>
