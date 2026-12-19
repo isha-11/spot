@@ -123,7 +123,7 @@ function cycleAdjacent(toks: Tok[], i: number): boolean {
     if (!w) break;
     after.push(w);
   }
-  if (after.some((w) => OBSERVATION_WORD.test(w))) return false;
+  if (after.length > 0 && OBSERVATION_WORD.test(after[0])) return false;
   for (const w of after) {
     if (w === 'cycle') return true;
     if (!['sales', 'sale', 'buying', 'purchase', 'typical', 'average'].includes(w)) break;
@@ -267,12 +267,16 @@ function checkNumber(
         ? null
         : `cost claim in ${label} does not match this query's recorded cost in currency units`;
     case 'weeks':
+      if (cycleAdjacent(toks, i)) {
+        return v !== null && v * 7 === input.business.salesCycleDays ? null : `sales cycle claim in ${label} does not match the business sales cycle`;
+      }
       if (q !== undefined && v !== null && v * 7 === q.daysObserved) return null;
-      if (v !== null && v * 7 === input.business.salesCycleDays && cycleAdjacent(toks, i)) return null;
       return `duration claim in ${label} does not match observed days`;
     case 'days': {
+      if (cycleAdjacent(toks, i)) {
+        return v === input.business.salesCycleDays ? null : `sales cycle claim in ${label} does not match the business sales cycle`;
+      }
       if (q !== undefined && v === q.daysObserved) return null;
-      if (v === input.business.salesCycleDays && cycleAdjacent(toks, i)) return null;
       if (!OBSERVATION.test(clause) && grounded(seen, v, nb.prev, nb.next ?? tk.glued)) return null;
       return `days claim in ${label} does not match observed days or cited text`;
     }
