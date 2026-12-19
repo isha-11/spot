@@ -9,7 +9,14 @@ npm ci
 npm run build:pages
 ```
 
-Output goes to `out/` (git-ignored). Publish only the contents of `out/` to the Pages repo/branch.
+Output goes to `out/` (git-ignored).
+
+## Publishing
+
+- Always publish only the contents of `out/`, never the repo root, to the separate public repo `isha-11/spot-demo`, branch `main`.
+- Never run `git init` (or keep a `.git`) inside `out/`: every build deletes and recreates `out/`. Copy its contents into a separate checkout of `isha-11/spot-demo` and commit there.
+- Keep `out/.nojekyll` in what you publish so GitHub Pages serves `_next/` as is.
+- What becomes public is compiled, minified JS, CSS, HTML and the one eval report. The private source repo, its history, `.env` files, other reports and traces are not published.
 
 ## How it works
 
@@ -28,7 +35,11 @@ Output goes to `out/` (git-ignored). Publish only the contents of `out/` to the 
 
 `/`, `/evals/`, `/how-it-works/`, `/stories/`, `/t/<turnId>/` for the five ids above, `/404.html`.
 
+## Static behavior
+
+The shipped site has no server and makes no live API calls. The UI runs a local browser simulation: turns, proposals and decisions are computed client-side with scripted choices (the demo stories and their yes/no outcomes), and nothing is sent to or stored on a server. No database, mock ads service, LLM provider or account is involved.
+
 ## Caveats
 
-- `next/link` and Next assets honor `basePath`. Raw `fetch('/api/...')` calls and plain `<a href="/...">` do not. In static mode the UI must not call `/api`; that is the static-mode work done separately. Until it lands, `/t/*` pages will show their API error state.
 - Turn ids outside the five listed are 404 on Pages.
+- State lives in the visitor's browser only and is not shared between visitors.
