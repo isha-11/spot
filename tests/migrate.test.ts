@@ -86,6 +86,28 @@ describe.runIf(dbAvailable)('migrations', () => {
 
       await pool.query(`INSERT INTO turns (id, account_id) VALUES ('turn_x', 'showcase')`);
 
+      // Rebuild the pre-004 shape with real data, then re-apply: rows survive as northwind.
+      await pool.query(`DROP INDEX intent_accounts_visitor_story_key`);
+      await pool.query(`ALTER TABLE intent_accounts DROP CONSTRAINT intent_accounts_story_check`);
+      await pool.query(`ALTER TABLE intent_accounts DROP COLUMN story`);
+      await pool.query(`ALTER TABLE intent_accounts ADD CONSTRAINT intent_accounts_visitor_id_key UNIQUE (visitor_id)`);
+      await pool.query(`INSERT INTO intent_accounts (account_id, visitor_id, input) VALUES ('sbx_legacy', 'v_legacy', '{"k":1}')`);
+      await runMigrations({ databaseUrl: testUrl });
+      await runMigrations({ databaseUrl: testUrl });
+      const legacy = await pool.query(`SELECT account_id, story, input FROM intent_accounts`);
+      expect(legacy.rows).toEqual([{ account_id: 'sbx_legacy', story: 'northwind', input: { k: 1 } }]);
+      await pool.query(`INSERT INTO intent_accounts (account_id, visitor_id, story) VALUES ('sbx_legacy_2', 'v_legacy', 'northpeak')`);
+      await expect(
+        pool.query(`INSERT INTO intent_accounts (account_id, visitor_id, story) VALUES ('sbx_legacy_3', 'v_legacy', 'northpeak')`),
+      ).rejects.toThrow(/duplicate key/);
+      await expect(
+        pool.query(`INSERT INTO intent_accounts (account_id, visitor_id, story) VALUES ('sbx_legacy_4', 'v_legacy', 'bogus')`),
+      ).rejects.toThrow(/check/);
+      const uniques = await pool.query(
+        `SELECT indexname FROM pg_indexes WHERE tablename = 'intent_accounts' AND indexdef LIKE '%UNIQUE%' ORDER BY indexname`,
+      );
+      expect(uniques.rows.map((r) => r.indexname)).toEqual(['intent_accounts_pkey', 'intent_accounts_visitor_story_key']);
+
       await runMigrations({ databaseUrl: testUrl, reset: true });
       const afterReset = await pool.query<{ count: number }>('SELECT count(*)::int AS count FROM turns');
       expect(afterReset.rows[0]!.count).toBe(0);
