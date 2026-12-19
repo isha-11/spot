@@ -5,10 +5,10 @@ import { useMemo, useRef, useState } from 'react';
 import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
 import { matchesNegative, simulateNegatives, type Negative, type NegativeMatchType } from '../lib/intent/matching';
 import type { Decision } from '../lib/intent/contracts';
-import { SpotMascot } from '../components/SpotMascot';
+import { SpotMascot } from '../ui/mascot/SpotMascot';
 import { TryButton } from '../components/TryButton';
 import { VERDICT, VERDICT_MEANING } from '../components/verdicts';
-import s from './page.module.css';
+import s from '../ui/styles/home.module.css';
 
 const usd = (cents: number) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });

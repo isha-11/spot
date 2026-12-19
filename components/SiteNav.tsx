@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SpotMark } from './SpotMascot';
+import { SpotMark } from '../ui/mascot/SpotMascot';
 
 const LINKS = [
   { href: '/stories', label: 'Demo stories' },

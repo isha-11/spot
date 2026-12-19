@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { formatMs, formatPct, formatUsd } from '../../components/format';
 import type { IntentReport, ReportCase, ReportQuery } from '../../eval/intent/cli';
 import { SUPPORTS, summarizeReportChanges, type InterventionSummary, type Support, type SystemSummary, type ViewSummary } from '../../eval/intent/score';
-import styles from './evals.module.css';
+import styles from '../../ui/styles/evals.module.css';
 
 export const dynamic = 'force-dynamic';
 

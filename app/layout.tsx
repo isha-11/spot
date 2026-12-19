@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SiteNav } from '../components/SiteNav';
-import './globals.css';
+import '../ui/styles/global.css';
 
 export const metadata: Metadata = {
   title: 'Spot: which searches are worth paying for?',

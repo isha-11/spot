@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { leadsLabel, simulatePhrase, usd, type IntentAudit } from './intent-view';
-import s from './intent.module.css';
+import s from '../ui/styles/intent.module.css';
 
 export function IntentSimulator({ audit, initial }: { audit: IntentAudit; initial: string }) {
   const id = useId();
