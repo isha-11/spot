@@ -17,6 +17,76 @@ export type IntentRun = {
   error?: string;
   costUsd: number;
   latencyMs: number;
+  /**
+   * One entry per decision the guard changed, as reported by the guard itself.
+   * Absent on runs recorded before the guard reported interventions. That is
+   * not the same as an empty list: absent means attribution is unknown.
+   */
+  interventions?: Intervention[];
+};
+
+export type Intervention = { queryId: string; code: string };
+
+export const INTERVENTION_CODES = [
+  'unsupported_exclusion',
+  'protected_leads',
+  'collateral',
+  'already_blocked',
+  'invalid_syntax',
+  'unsupported_claim',
+  'missing_citation',
+  'missing_destination_evidence',
+] as const;
+
+/** What happened to the label-match of a query whose decision the guard changed. */
+export type ChangeOutcome = 'beneficial' | 'harmful' | 'wrongToWrong';
+
+/**
+ * How far the case input backs a guard reason code for one change. Outcome
+ * matching the label is never evidence that the code was the right reason.
+ * verified: the code's mechanical premise holds in the case input.
+ * directional: the label points the same way, the premise is NOT proven.
+ * unreviewed: semantic or unchecked, needs a human.
+ * contradicted: the case input contradicts the code.
+ * unattributed: the guard gave no code for this change.
+ */
+export type Support = 'verified' | 'directional' | 'unreviewed' | 'contradicted' | 'unattributed';
+
+export const SUPPORTS: Support[] = ['verified', 'directional', 'unreviewed', 'contradicted', 'unattributed'];
+
+export type Change = {
+  queryId: string;
+  before: Decision;
+  after: Decision;
+  expected: Decision;
+  outcome: ChangeOutcome;
+  codes: string[];
+  codeSupport: Record<string, Support>;
+  support: Support;
+};
+
+export type ChangeTally = { changes: number; beneficial: number; harmful: number; wrongToWrong: number };
+
+export type CodeTally = ChangeTally & { verified: number; directional: number; unreviewed: number; contradicted: number };
+
+export type InterventionSummary = {
+  /** slots where raw and final were both scored */
+  comparedSlots: number;
+  /** slots in that set whose run carried an interventions list */
+  attributedSlots: number;
+  changed: number;
+  beneficial: number;
+  harmful: number;
+  wrongToWrong: number;
+  /** changes with at least one guard code */
+  attributedChanges: number;
+  unattributedChanges: number;
+  /** codes naming a query whose decision did not change, or an unknown query */
+  orphanCodes: number;
+  /** changes grouped by their conservative support level */
+  bySupport: Record<Support, ChangeTally>;
+  /** one count per (change, code) pair */
+  byCode: Record<string, CodeTally>;
 };
 
 export type View = 'raw' | 'final';
@@ -83,6 +153,7 @@ export type SystemSummary = {
   runIndexes: number[];
   raw: ViewSummary;
   final: ViewSummary;
+  interventions: InterventionSummary;
   telemetry: {
     runs: number;
     invalidTelemetryRuns: number;
@@ -136,6 +207,8 @@ type Slot = {
   runIndex: number;
   /** validated findings by query id, null when missing/failed/malformed */
   views: Record<View, Map<string, Finding> | null>;
+  /** the single run behind this slot, undefined when missing or duplicated */
+  run?: IntentRun;
 };
 
 function validate(c: IntentCase, run: IntentRun | undefined, view: View, dup: boolean): Map<string, Finding> | null {
@@ -152,6 +225,153 @@ function validate(c: IntentCase, run: IntentRun | undefined, view: View, dup: bo
   }
   if (checkFindings(c.input, parsed).length > 0) return null;
   return new Map(parsed.map((f) => [f.queryId, f]));
+}
+
+const emptyTally = (): ChangeTally => ({ changes: 0, beneficial: 0, harmful: 0, wrongToWrong: 0 });
+const emptyCodeTally = (): CodeTally => ({ ...emptyTally(), verified: 0, directional: 0, unreviewed: 0, contradicted: 0 });
+
+export function emptyInterventionSummary(): InterventionSummary {
+  return {
+    comparedSlots: 0,
+    attributedSlots: 0,
+    changed: 0,
+    beneficial: 0,
+    harmful: 0,
+    wrongToWrong: 0,
+    attributedChanges: 0,
+    unattributedChanges: 0,
+    orphanCodes: 0,
+    bySupport: Object.fromEntries(SUPPORTS.map((k) => [k, emptyTally()])) as Record<Support, ChangeTally>,
+    byCode: {},
+  };
+}
+
+export function changeOutcome(before: Decision, after: Decision, expected: Decision): ChangeOutcome | null {
+  if (before === after) return null;
+  if (after === expected) return 'beneficial';
+  if (before === expected) return 'harmful';
+  return 'wrongToWrong';
+}
+
+function codeSupport(code: string, c: IntentCase, ch: { queryId: string; before: Decision; after: Decision; expected: Decision }): Support {
+  const q = c.input.queries.find((x) => x.id === ch.queryId);
+  if (!q) return 'contradicted';
+  switch (code) {
+    case 'protected_leads':
+      return ch.before === 'exclude' && q.qualifiedLeads > 0 ? 'verified' : 'contradicted';
+    case 'collateral': {
+      if (ch.before !== 'exclude') return 'contradicted';
+      const rows: QueryRow[] = c.input.queries.map((x) => ({
+        id: x.id, text: x.text, adGroupId: x.adGroupId, campaignId: 'campaign', costCents: x.costCents, qualifiedLeads: x.qualifiedLeads,
+      }));
+      const sim = simulateNegatives(rows, [{ text: q.text, matchType: 'exact', scope: 'adGroup', scopeId: q.adGroupId }]);
+      return sim.affectedIds.some((id) => id !== q.id) ? 'verified' : 'contradicted';
+    }
+    case 'unsupported_exclusion':
+      return ch.before === 'exclude' && ch.after === 'investigate' && ch.expected === 'investigate' ? 'directional' : 'unreviewed';
+    default:
+      return 'unreviewed';
+  }
+}
+
+/** Conservative: any contradicted code wins, then the strongest remaining. */
+function combine(levels: Support[]): Support {
+  if (levels.length === 0) return 'unattributed';
+  for (const k of ['contradicted', 'verified', 'directional'] as const) if (levels.includes(k)) return k;
+  return 'unreviewed';
+}
+
+function changesFor(c: IntentCase, raw: Map<string, Finding>, fin: Map<string, Finding>, interventions: Intervention[] | undefined): { changes: Change[]; orphans: number } {
+  const codesBy = new Map<string, Set<string>>();
+  for (const iv of Array.isArray(interventions) ? interventions : []) {
+    if (!iv || typeof iv.queryId !== 'string' || typeof iv.code !== 'string') continue;
+    codesBy.set(iv.queryId, (codesBy.get(iv.queryId) ?? new Set()).add(iv.code));
+  }
+  const changes: Change[] = [];
+  const changedIds = new Set<string>();
+  for (const e of c.expected) {
+    const before = raw.get(e.queryId)?.decision;
+    const after = fin.get(e.queryId)?.decision;
+    if (!before || !after) continue;
+    const outcome = changeOutcome(before, after, e.decision);
+    if (!outcome) continue;
+    changedIds.add(e.queryId);
+    const codes = [...(codesBy.get(e.queryId) ?? [])].sort();
+    const base = { queryId: e.queryId, before, after, expected: e.decision };
+    const codeSupportMap = Object.fromEntries(codes.map((k) => [k, codeSupport(k, c, base)]));
+    changes.push({ ...base, outcome, codes, codeSupport: codeSupportMap, support: combine(Object.values(codeSupportMap)) });
+  }
+  let orphans = 0;
+  for (const [id, set] of codesBy) if (!changedIds.has(id)) orphans += set.size;
+  return { changes, orphans };
+}
+
+/** Per-change detail for one run, or null when either view is not scoreable. Dev tooling only. */
+export function runChanges(c: IntentCase, run: IntentRun): Change[] | null {
+  const raw = validate(c, run, 'raw', false);
+  const fin = validate(c, run, 'final', false);
+  if (!raw || !fin) return null;
+  return changesFor(c, raw, fin, run.interventions).changes;
+}
+
+function tally(t: ChangeTally, o: ChangeOutcome): void {
+  t.changes++;
+  t[o]++;
+}
+
+function summarizeInterventions(slots: Slot[]): InterventionSummary {
+  const out = emptyInterventionSummary();
+  for (const s of slots) {
+    const raw = s.views.raw;
+    const fin = s.views.final;
+    if (!raw || !fin) continue;
+    out.comparedSlots++;
+    if (Array.isArray(s.run?.interventions)) out.attributedSlots++;
+    const { changes, orphans } = changesFor(s.c, raw, fin, s.run?.interventions);
+    out.orphanCodes += orphans;
+    for (const ch of changes) {
+      out.changed++;
+      out[ch.outcome]++;
+      if (ch.codes.length > 0) out.attributedChanges++;
+      else out.unattributedChanges++;
+      tally(out.bySupport[ch.support], ch.outcome);
+      for (const k of ch.codes) {
+        const t = (out.byCode[k] ??= emptyCodeTally());
+        tally(t, ch.outcome);
+        const lvl = ch.codeSupport[k];
+        if (lvl !== 'unattributed') t[lvl]++;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Before-versus-after counts from a saved report's per-query decisions. Old
+ * reports hold no guard codes, so every change is unattributed.
+ */
+export function summarizeReportChanges(
+  cases: Array<{ queries: Array<{ expected: Decision; predictions: Record<string, Array<{ raw: Decision | null; final: Decision | null }>> }> }>,
+  system: string,
+): InterventionSummary {
+  const out = emptyInterventionSummary();
+  const runCount = Math.max(0, ...cases.flatMap((c) => c.queries.map((q) => q.predictions[system]?.length ?? 0)));
+  for (let i = 0; i < runCount; i++) {
+    out.comparedSlots += cases.length;
+    for (const c of cases) {
+      for (const q of c.queries) {
+        const p = q.predictions[system]?.[i];
+        if (!p || p.raw === null || p.final === null) continue;
+        const outcome = changeOutcome(p.raw, p.final, q.expected);
+        if (!outcome) continue;
+        out.changed++;
+        out[outcome]++;
+        out.unattributedChanges++;
+        tally(out.bySupport.unattributed, outcome);
+      }
+    }
+  }
+  return out;
 }
 
 type Collateral = { affectedQueries: number; lostCostCents: number; lostLeads: number; queriesWithLostLeads: number };
@@ -397,6 +617,7 @@ export function summarizeIntent(cases: IntentCase[], runs: IntentRun[]): IntentS
           c,
           runIndex: ri,
           views: { raw: validate(c, run, 'raw', dup), final: validate(c, run, 'final', dup) },
+          ...(dup || !run ? {} : { run }),
         });
       }
     }
@@ -443,6 +664,7 @@ export function summarizeIntent(cases: IntentCase[], runs: IntentRun[]): IntentS
       runIndexes,
       raw,
       final,
+      interventions: summarizeInterventions(slots),
       telemetry: {
         runs: sruns.length,
         invalidTelemetryRuns: invalidTel,
