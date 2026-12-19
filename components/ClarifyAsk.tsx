@@ -77,7 +77,7 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit, onOpen }: P
       <div className={s.ask}>
         <p className={s.label} id={`${idp}-a`}>{question}</p>
         <p className={s.fine} id={`${idp}-ah`}>
-          This is a prepared walkthrough. Choose an answer to move to the next prepared review. Nothing is sent anywhere, no live model reviews it, and it does not change an ad account.
+          Choose an answer to see how the recommendation changes. Both outcomes are prepared examples.
         </p>
         {!busy ? (
           <div className={c.choices} role="group" aria-labelledby={`${idp}-a`}>

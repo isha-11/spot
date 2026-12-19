@@ -270,7 +270,7 @@ export default function HowItWorksPage() {
                   <>
                     <li>In this walkthrough, the read-back and any “Confirmed” label are simulated in this browser only. No ad account exists and nothing was written.</li>
                     <li>
-                      Your Yes or No choice opens the next prepared review. No model is called and nothing is sent anywhere.
+                      Your Yes or No choice opens the next prepared review. No model is called.
                       “Reset story” returns the story to its start.
                     </li>
                   </>
