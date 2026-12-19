@@ -49,6 +49,12 @@ describe('esci score', () => {
     expect(r.systems.spot.cost.totalUsd).toBeCloseTo(0.4);
     expect(r.systems.spot.latencyMs).toEqual({ p50: 104, p95: 109 });
     expect(JSON.stringify(r)).not.toContain('E-0');
+    const scope = r.scope.join('\n');
+    expect(scope).toContain('Scoring is offline; this is not a sealed evaluation or a live advertising experiment.');
+    expect(scope).not.toContain('not live inference');
+    expect(scope).toContain('forced single-product shop');
+    expect(scope).toContain('title only');
+    expect(scope).toContain('pretraining');
     expect(r.inputs.labelsSha256).toMatch(/^[0-9a-f]{64}$/);
   });
 

@@ -26,7 +26,9 @@ const PredictionRow = z.strictObject({
 });
 
 export const SCOPE_LIMITS = [
-  'Diagnostic on a balanced 500-row proxy sample from the Amazon ESCI train split (125 each of E, S, C, I); it is not the sealed evaluation and not live inference.',
+  'Diagnostic on a balanced 500-row proxy sample from the Amazon ESCI train split (125 each of E, S, C, I). Scoring is offline; this is not a sealed evaluation or a live advertising experiment.',
+  'Each row is framed as a forced single-product shop, and systems see the product title only, so results do not reflect real catalogs, multi-product shops, or richer product data.',
+  'The ESCI train split may overlap with model pretraining data, so model results (raw, guided, spot) may be inflated by contamination.',
   'The proxy maps E (exact) to keep and I (irrelevant) to exclude; it is not Spot ad-account audit performance.',
   'Strict E/I accuracy counts only keep on E and exclude on I as correct; abstentions (mismatch, investigate, wait) and failures (null) are never correct and stay in the denominator.',
   'S (substitute) and C (complement) have no defined correct decision here; their results are descriptive counts and exclusion rates only.',
