@@ -12,3 +12,15 @@ traces/
 .DS_Store
 
 *.tsbuildinfo
+
+# eval/esci external inputs, caches, private data (aggregate JSON allowed)
+eval/esci/**/*.jsonl
+eval/esci/**/*.parquet
+eval/esci/**/__pycache__/
+eval/esci/**/*.pyc
+eval/esci/**/.venv/
+eval/esci/**/venv/
+eval/esci/data/
+eval/esci/private/
+eval/esci/**/private/
+eval/esci/raw/
