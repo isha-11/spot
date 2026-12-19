@@ -37,6 +37,40 @@ Compared within the same run, per query:
 - `preventedLostLeads`, `preventedLostCostCents`: raw minus final collateral, summed per slot over slots where both views are scored. A slot whose final (or raw) view failed contributes nothing, so a failed final is never counted as prevented lost leads or cost.
 - `harmfulExclusionCountChange`, `decisionAccuracyChange`, `excludePrecisionChange`, `wasteRecallChange`: final minus raw, `null` when either side is null.
 
+## Intervention attribution (guard changes, before vs after)
+
+`summary.systems[name].interventions` explains the final-versus-raw delta change by change. A **change** is a query, in a slot where raw and final are both scored, whose decision differs between the two views. Outcome against the label:
+
+- `beneficial`: final matches the label, raw did not.
+- `harmful`: raw matched the label, final does not.
+- `wrongToWrong`: neither matches. This is not an improvement and not a regression, and it is counted on its own.
+
+Guard reasons come from the run: `IntentRun.interventions?: Array<{ queryId, code }>`, one per decision the guard changed. Codes: `unsupported_exclusion`, `protected_leads`, `collateral`, `already_blocked`, `invalid_syntax`, `unsupported_claim`, `missing_citation`, `missing_destination_evidence`. The field is optional. The CLI reads it with a narrow `'interventions' in guardResult` check, so a guard that does not report it still runs. A run **without** the field is unknown, not "no interventions": all its changes count as `unattributedChanges`. A code naming a query that did not change (or is not in the case) is counted in `orphanCodes` and never in a change.
+
+Each (change, code) pair gets a support level, and the change takes the conservative combination (any `contradicted` wins, then `verified`, `directional`, `unreviewed`; no code is `unattributed`):
+
+| level | meaning |
+| --- | --- |
+| `verified` | the code's mechanical premise holds in the case input: `protected_leads` needs raw `exclude` and `qualifiedLeads > 0`; `collateral` needs raw `exclude` and the exact ad-group negative to hit another row |
+| `directional` | `unsupported_exclusion`, `exclude` to `investigate`, and the label is `investigate`. Compatible with the label, **not proven**: nobody has checked that the evidence really was thin |
+| `unreviewed` | everything else: semantic codes (`unsupported_claim`, `missing_citation`, `missing_destination_evidence`), `invalid_syntax`, `already_blocked`, and `unsupported_exclusion` with any other label |
+| `contradicted` | the input contradicts the code, for example `protected_leads` on a query with no leads |
+| `unattributed` | the guard gave no code |
+
+The scorer never claims a change was right for the right reason because the outcome matches the label. `bySupport.verified` is the conservative directly-supported subset; everything else needs a human. `byCode` holds per-code counts: changes, outcomes, and how many of its pairs were verified, directional, unreviewed or contradicted.
+
+Only counts enter the summary, so the sealed report gains no per-query content. Per-query codes are written to the per-query report (`predictions[system][i].codes`) for dev only.
+
+### Independent review sheet (dev only)
+
+Each run with a trace directory also writes `interventions-review.json` next to the traces (default `eval/intent/traces/<timestamp>/`, gitignored). One item per change: query text, raw and final decision, expected decision and `expectedWhy`, the raw finding's reason and question, the cited business facts with their text, the guard codes, and the mechanical support. `review.verdict` starts at `unreviewed`; set it by hand to `guard-reason-correct`, `guard-reason-wrong`, `right-outcome-wrong-reason` or `unclear`. It holds labels and model text, so it is never written for the sealed suite and never goes into a report. If you pass `--trace-dir` somewhere outside the gitignored folder, keep it out of git yourself.
+
+### Old reports
+
+A report saved before this field has no `interventions` in its summary. `/evals` derives before/after counts from the saved per-query decisions (all unattributed) and says so. `summarizeReportChanges(cases, system)` does the same offline. Nothing rewrites old reports.
+
+To avoid clobbering the saved comparison, a live dev run now refuses to write the default `dev-live.json` when it already exists. Pass `--out <file>` (for example `eval/intent/results/dev-live-guard-codes.json`) or `--overwrite`. `/evals` shows the newest report among `dev-live*.json`, falling back to `dev.json`.
+
 ## Limits
 
 Exact matching is the approximation in `docs/negative-matching.md`. Scores say nothing about real Google Ads behaviour.
@@ -48,10 +82,10 @@ npx tsx eval/intent/cli.ts                       # offline dev: threshold and di
 npx tsx eval/intent/cli.ts --live --runs 3 --model openai/gpt-4o-mini --cost-cap 1
 ```
 
-Flags: `--live`, `--runs N` (1 to 10, live only), `--model <id>`, `--cost-cap <usd>` (default 1), `--out`, `--trace-dir`.
+Flags: `--live`, `--runs N` (1 to 10, live only), `--model <id>`, `--cost-cap <usd>` (default 1), `--out`, `--trace-dir`, `--overwrite`.
 
 - Dev is 20 cases; the split lives in `SEALED_IDS` and `DEV_IDS` and matches `eval/intent/README.md`. Dev loading reads only dev files.
 - Systems: `threshold` and `dictionary` (offline, raw equals final), plus with `--live` `llm-raw` (raw prompt, raw equals final) and `spot` (Spot prompt; raw is the model output, final is `guardFindings` output). Models see only `case.input`, never labels, category or pair id.
 - `--live` needs a real `LLM_PROVIDER` and the model must have a known price in `lib/llm/pricing.ts`, otherwise it refuses before any call. Before each call the projected cost (input length plus the largest output seen, or 4096 tokens) is checked against the cap; if it would exceed, the call is skipped and every remaining slot fails closed. Cost per call is the larger of the provider-reported cost and the cost from the price table.
-- Output: `eval/intent/results/dev.json` offline, `dev-live.json` live, containing the summary plus per-query decisions (no reasons, no prompts). Live runs also write one trace per call under `eval/intent/traces/<timestamp>/` (gitignored: prompts and raw responses). `/evals` renders `dev-live.json` if present, else `dev.json`.
+- Output: `eval/intent/results/dev.json` offline, `dev-live.json` live, containing the summary plus per-query decisions (no reasons, no prompts). Live runs also write one trace per call under `eval/intent/traces/<timestamp>/` (gitignored: prompts and raw responses). `/evals` renders the newest `dev-live*.json`, else `dev.json`.
 - Sealed (14 cases): `--suite sealed --live --confirm-sealed-once`, `--runs` must be 1. A `results/sealed.lock.json` is created (exclusively) before any call; if it or `sealed.json` exists the run is refused. The sealed report holds the summary only: no per-query content and no traces.

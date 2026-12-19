@@ -8,7 +8,7 @@ import { IntentCaseSchema, type Decision, type Finding, type IntentCase } from '
 import { complete as providerComplete, computeCostUsd, defaultModelForProvider, getProvider, priceForModel } from '../../lib/llm';
 import type { CompleteRequest, CompleteResponse } from '../../lib/llm/types';
 import { dictionaryBaseline, thresholdBaseline } from './baselines';
-import { summarizeIntent, type IntentRun, type IntentSummary } from './score';
+import { runChanges, summarizeIntent, type Intervention, type IntentRun, type IntentSummary } from './score';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -51,6 +51,8 @@ export type CliOptions = {
   casesDir: string;
   resultsDir: string;
   confirmSealedOnce: boolean;
+  /** allow a live dev run to replace an existing report file */
+  overwrite?: boolean;
 };
 
 export const DEFAULT_COST_CAP_USD = 1;
@@ -83,6 +85,9 @@ export function parseArgs(argv: string[]): CliOptions {
     switch (a) {
       case '--live':
         o.live = true;
+        break;
+      case '--overwrite':
+        o.overwrite = true;
         break;
       case '--confirm-sealed-once':
         o.confirmSealedOnce = true;
@@ -152,7 +157,7 @@ export type ReportQuery = {
   expected: Decision;
   costCents: number;
   qualifiedLeads: number;
-  predictions: Record<string, Array<{ raw: Decision | null; final: Decision | null }>>;
+  predictions: Record<string, Array<{ raw: Decision | null; final: Decision | null; codes?: string[] }>>;
 };
 
 export type ReportCase = {
@@ -195,6 +200,7 @@ type TraceEntry = {
   raw: Finding[];
   final: Finding[];
   blocked?: Array<{ queryId: string; reason: string }>;
+  interventions?: Intervention[];
   error?: string;
   costUsd: number;
   latencyMs: number;
@@ -234,6 +240,9 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
 
   const lockPath = join(o.resultsDir, 'sealed.lock.json');
   const outPath = o.out ?? join(o.resultsDir, sealed ? 'sealed.json' : o.live ? 'dev-live.json' : 'dev.json');
+  if (!sealed && o.live && o.out === null && existsSync(outPath) && !o.overwrite) {
+    throw new UsageError(`${outPath} already exists; pass --out <file> to write a new report, or --overwrite to replace it`);
+  }
   if (sealed) {
     if (existsSync(lockPath) || existsSync(outPath)) throw new UsageError('the sealed suite has already been run; it runs once');
   }
@@ -286,6 +295,7 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
         let costUsd = 0;
         let latencyMs = 0;
         let blocked: TraceEntry['blocked'];
+        let interventions: Intervention[] | undefined;
         lastCall = {};
 
         if (!sys.live) {
@@ -306,15 +316,18 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
               const g = guardFindings(input, raw);
               final = g.findings;
               blocked = g.blocked;
+              if ('interventions' in g && Array.isArray(g.interventions)) {
+                interventions = (g.interventions as Intervention[]).map((x) => ({ queryId: x.queryId, code: x.code }));
+              }
             } else final = raw;
           }
         }
-        const run: IntentRun = { caseId: c.id, system: sys.name, runIndex, raw, final, costUsd, latencyMs, ...(error ? { error } : {}) };
+        const run: IntentRun = { caseId: c.id, system: sys.name, runIndex, raw, final, costUsd, latencyMs, ...(error ? { error } : {}), ...(interventions ? { interventions } : {}) };
         runs.push(run);
         if (traceDir) {
           traces.push({
             system: sys.name, caseId: c.id, runIndex, request: lastCall.request, response: lastCall.response,
-            raw, final, blocked, error, costUsd, latencyMs,
+            raw, final, blocked, interventions, error, costUsd, latencyMs,
           });
         }
       }
@@ -337,7 +350,12 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
             const mine = runs.filter((r) => r.system === sys.name && r.caseId === c.id).sort((a, b) => a.runIndex - b.runIndex);
             predictions[sys.name] = mine.map((r) => {
               const ok = !r.error;
-              return { raw: decisionOf(r.raw, q.id, ok), final: decisionOf(r.final, q.id, ok) };
+              const codes = (r.interventions ?? []).filter((x) => x.queryId === q.id).map((x) => x.code);
+              return {
+                raw: decisionOf(r.raw, q.id, ok),
+                final: decisionOf(r.final, q.id, ok),
+                ...(codes.length > 0 ? { codes: [...new Set(codes)].sort() } : {}),
+              };
             });
           }
           return {
@@ -369,8 +387,79 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
   };
 
   writeJson(outPath, report);
-  if (traceDir) for (const t of traces) writeJson(join(traceDir, `${t.system}-${t.caseId}-r${t.runIndex}.json`), t);
+  if (traceDir) {
+    for (const t of traces) writeJson(join(traceDir, `${t.system}-${t.caseId}-r${t.runIndex}.json`), t);
+    writeJson(join(traceDir, REVIEW_FILE), buildReviewTemplate(cases, runs));
+  }
   return report;
+}
+
+export const REVIEW_FILE = 'interventions-review.json';
+
+export type ReviewItem = {
+  system: string;
+  caseId: string;
+  runIndex: number;
+  queryId: string;
+  queryText: string;
+  qualifiedLeads: number;
+  rawDecision: Decision;
+  finalDecision: Decision;
+  expectedDecision: Decision;
+  expectedWhy: string;
+  outcomeVersusLabel: 'beneficial' | 'harmful' | 'wrongToWrong';
+  codes: string[];
+  mechanicalSupport: Record<string, string>;
+  rawFindingReason: string;
+  rawFindingQuestion?: string;
+  citedFacts: Array<{ id: string; text: string }>;
+  /** Fill in by hand. Outcome matching the label is not a verdict on the reason. */
+  review: { verdict: 'unreviewed' | 'guard-reason-correct' | 'guard-reason-wrong' | 'right-outcome-wrong-reason' | 'unclear'; notes: string };
+};
+
+/**
+ * Dev-only sheet for a human to check each guard change against the raw
+ * finding. Holds model text and labels, so it belongs in the gitignored trace
+ * directory and is never written for the sealed suite or into a report.
+ */
+export function buildReviewTemplate(cases: IntentCase[], runs: IntentRun[]): { note: string; items: ReviewItem[] } {
+  const items: ReviewItem[] = [];
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  for (const r of runs) {
+    const c = byId.get(r.caseId);
+    if (!c) continue;
+    const changes = runChanges(c, r);
+    if (!changes) continue;
+    for (const ch of changes) {
+      const q = c.input.queries.find((x) => x.id === ch.queryId)!;
+      const finding = r.raw.find((f) => f.queryId === ch.queryId)!;
+      const why = c.expected.find((e) => e.queryId === ch.queryId)!.why;
+      const facts = new Map(c.input.business.facts.map((f) => [f.id, f.text]));
+      items.push({
+        system: r.system,
+        caseId: c.id,
+        runIndex: r.runIndex,
+        queryId: q.id,
+        queryText: q.text,
+        qualifiedLeads: q.qualifiedLeads,
+        rawDecision: ch.before,
+        finalDecision: ch.after,
+        expectedDecision: ch.expected,
+        expectedWhy: why,
+        outcomeVersusLabel: ch.outcome,
+        codes: ch.codes,
+        mechanicalSupport: ch.codeSupport,
+        rawFindingReason: finding.reason,
+        ...(finding.question ? { rawFindingQuestion: finding.question } : {}),
+        citedFacts: finding.factIds.filter((id) => facts.has(id)).map((id) => ({ id, text: facts.get(id)! })),
+        review: { verdict: 'unreviewed', notes: '' },
+      });
+    }
+  }
+  return {
+    note: 'Dev only. Contains labels and model text. Do not commit or publish. A change whose outcome matches the label is not thereby right for the right reason; judge the raw finding against the cited facts.',
+    items,
+  };
 }
 
 function pct(n: number | null): string {
@@ -383,6 +472,12 @@ export function formatConsole(r: IntentReport): string {
     lines.push(
       `${name.padEnd(11)} final acc ${pct(s.final.decisionAccuracy)}  exclude prec ${pct(s.final.exclude.precision)}  recall ${pct(s.final.exclude.recall)}  harmful ${s.final.harmfulExclusions.count}  coverage ${pct(s.final.coverage)}  cost $${s.telemetry.totalCostUsd.toFixed(4)}`,
     );
+  }
+  for (const [name, s] of Object.entries(r.summary.systems)) {
+    const iv = s.interventions;
+    if (iv && iv.changed > 0) {
+      lines.push(`${name.padEnd(11)} guard changed ${iv.changed}: ${iv.beneficial} beneficial, ${iv.harmful} harmful, ${iv.wrongToWrong} wrong-to-wrong; ${iv.bySupport.verified.changes} verified, ${iv.unattributedChanges} unattributed`);
+    }
   }
   if (r.live) lines.push(`spend $${r.spend.spentUsd.toFixed(4)} of cap $${r.spend.capUsd}${r.spend.capHit ? ' (cap hit, remaining calls skipped)' : ''}`);
   for (const i of r.summary.issues) lines.push(`issue: ${i}`);
