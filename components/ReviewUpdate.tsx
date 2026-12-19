@@ -90,7 +90,9 @@ export function ReviewUpdate(p: Props) {
               : 'What changed after your answer'}
       </h2>
 
-      {c ? (
+      {c && phase === 'completed' && p.change ? (
+        search ? <p className={u.searchLine}>Search: <b>“{search}”</b></p> : null
+      ) : c ? (
         <blockquote className={u.answer}>
           {search ? <p className={u.meta}>Search: <b>“{search}”</b></p> : null}
           <p className={u.meta}>Spot asked: {c.question}</p>
@@ -190,12 +192,6 @@ function Outcome(p: Props & { change: ReviewChange }) {
               <>Still <span className={u.to}>{t.toLabel}</span></>
             )}
           </p>
-          <p className={u.lead}>
-            {t.changed
-              ? 'The recommendation changed in this review.'
-              : 'The recommendation stayed the same in this review.'}
-          </p>
-          {t.reason ? <p className={u.reason}><span className={u.label}>Why</span> {t.reason}</p> : null}
           {t.alreadyBlocked ? (
             <p className={u.held}>{ALREADY_BLOCKED_NOTE}</p>
           ) : t.blockedReason ? (
@@ -205,13 +201,33 @@ function Outcome(p: Props & { change: ReviewChange }) {
             <p className={u.reason}><span className={u.label}>New question</span> {t.question}</p>
           ) : null}
           <p className={u.next}><b>Next:</b> {t.alreadyBlocked ? 'Nothing to do. No new block is needed.' : nextActionFor(t.to as Decision | null, p.readOnly, t.proposalState)}</p>
-          {jump(t.queryId, 'Go to this search')}
+          <div className={u.targetLinks}>
+            {jump(t.queryId, 'Go to this search')}
+            {c ? <Link className={u.link} href={`/t/${encodeURIComponent(c.previousTurnId)}`}>View the previous review</Link> : null}
+          </div>
         </div>
       ) : (
         <p className={u.lead}>The search you answered about is not part of this review.</p>
       )}
 
-      <div className={u.rest}>
+      <details className={u.rest}>
+        <summary className={u.summary}>
+          Details{change.others.length > 0 ? `: ${change.others.length} other ${change.others.length === 1 ? 'recommendation differs' : 'recommendations differ'}` : ''}
+        </summary>
+        {t ? (
+          <>
+            <p className={u.lead}>
+              {t.changed ? 'The recommendation changed in this review.' : 'The recommendation stayed the same in this review.'}
+            </p>
+            {t.reason ? <p className={u.reason}><span className={u.label}>Why</span> {t.reason}</p> : null}
+          </>
+        ) : null}
+        {c ? (
+          <blockquote className={u.answer}>
+            <p className={u.meta}>Spot asked: {c.question}</p>
+            <p className={u.said}>You answered: {c.answer}</p>
+          </blockquote>
+        ) : null}
         {change.others.length > 0 ? (
           <>
             <h3 className={u.sub}>Other recommendations that differ from the earlier review</h3>
@@ -241,10 +257,7 @@ function Outcome(p: Props & { change: ReviewChange }) {
           {change.changeCount === 0 ? ' No recommendations changed.' : ''}
         </p>
         <p className={u.fine}>Answering changed only what Spot knows about the business. It made no change to your ad account.</p>
-        {c ? (
-          <Link className={u.link} href={`/t/${encodeURIComponent(c.previousTurnId)}`}>View the previous review</Link>
-        ) : null}
-      </div>
+      </details>
     </div>
   );
 }

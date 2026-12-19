@@ -41,3 +41,12 @@
 .list { list-style:none; margin:0 0 .4rem; padding:0; display:grid; gap:.3rem; font-size:.95rem; }
 .q { overflow-wrap:anywhere; }
 @media (max-width:40rem) { .panel { padding:1rem; } .title { font-size:1.35rem; } }
+
+.searchLine { margin:0 0 .6rem; overflow-wrap:anywhere; }
+.targetLinks { display:flex; flex-wrap:wrap; align-items:center; gap:0 1.25rem; }
+.rest { border:1px solid var(--line); border-radius:14px; padding:0 .9rem .6rem; }
+.summary { cursor:pointer; min-height:2.75rem; display:flex; align-items:center; font-weight:600; color:var(--accent); overflow-wrap:anywhere; }
+.summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.rest .answer { margin:.4rem 0 .6rem; }
+.verdict { overflow-wrap:anywhere; }
+@media (max-width:40rem) { .verdict { font-size:1.3rem; } .target { padding:.7rem .8rem; } .outcome { gap:.6rem; } }
