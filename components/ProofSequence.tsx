@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useBelow, useReveal, type RevealState } from './useReveal';
+import { buildTrace } from './proof-trace';
 import styles from '../ui/styles/proof-sequence.module.css';
 
 const FAILURE_REVIEW = 'https://github.com/isha-11/spot/blob/main/eval/esci/failure-review.md';
@@ -58,11 +59,19 @@ function IconApproval() {
     </svg>
   );
 }
-function IconWrite() {
+function IconCollateral() {
   return (
     <svg {...ICON}>
-      <path d="M5 8h22M5 16h13M5 24h9" />
-      <path d="m20 23 3 3 6-7" />
+      <circle cx="12" cy="16" r="8" />
+      <circle cx="21" cy="16" r="8" />
+    </svg>
+  );
+}
+function IconScope() {
+  return (
+    <svg {...ICON}>
+      <path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" />
+      <circle cx="16" cy="16" r="4" />
     </svg>
   );
 }
@@ -75,24 +84,40 @@ function IconReadback() {
   );
 }
 
-const STEPS: { icon: ReactNode; title: string; body: string }[] = [
-  { icon: <IconEvidence />, title: 'Check the evidence', body: 'Would the block also catch a buyer?' },
-  { icon: <IconApproval />, title: 'Ask for approval', body: 'A person must approve the exact search.' },
-  { icon: <IconWrite />, title: 'Recheck and apply', body: 'If still safe, block only that search in one ad group.' },
-  { icon: <IconReadback />, title: 'Verify the change', body: 'Read the account back before reporting success.' },
-];
+const TRACE = buildTrace();
+const SCOPE = `${TRACE.scope.adGroupId} · ${TRACE.scope.matchType}`;
 
-function Step({ step, i, stacked, group }: { step: (typeof STEPS)[number]; i: number; stacked: boolean; group: RevealState }) {
-  const own = useReveal<HTMLLIElement>({ enabled: stacked });
-  return (
-    <li ref={own.ref} data-reveal={stacked ? own.state : group} className={styles.step} style={{ ['--i' as string]: i }}>
-      <span className={styles.node}>{step.icon}</span>
-      <span className={styles.stepNum}>Step {i + 1}</span>
-      <h3 className={styles.h3}>{step.title}</h3>
-      <p className={styles.body}>{step.body}</p>
-    </li>
-  );
-}
+const ROWS: { icon: ReactNode; name: string; lines: ReactNode[]; gate?: boolean }[] = [
+  {
+    icon: <IconEvidence />,
+    name: 'Classify',
+    lines: [
+      <>“{TRACE.query}” <i>→</i> commercial buyers only</>,
+      <><b>exclude</b> · cites <code>{TRACE.fact.id}</code></>,
+    ],
+  },
+  {
+    icon: <IconCollateral />,
+    name: 'Check scope',
+    lines: [<>{SCOPE} · <b>{TRACE.searches} search</b> · <b>{TRACE.pastQualifiedLeads} past qualified leads</b></>],
+  },
+  {
+    icon: <IconApproval />,
+    name: 'Human decides',
+    gate: true,
+    lines: [<>waits for a person <i>→</i> if approved</>],
+  },
+  {
+    icon: <IconScope />,
+    name: 'Revalidate',
+    lines: [<>one exact negative, one ad group · drift stops the write</>],
+  },
+  {
+    icon: <IconReadback />,
+    name: 'Read back',
+    lines: [<>shows <code>{TRACE.scope.adGroupId}</code> · exact · “{TRACE.scope.keyword}”</>],
+  },
+];
 
 function BarPanel({ p, stacked, group }: { p: ProofPanel; stacked: boolean; group: RevealState }) {
   const own = useReveal<HTMLElement>({ enabled: stacked });
@@ -131,22 +156,44 @@ function BarPanel({ p, stacked, group }: { p: ProofPanel; stacked: boolean; grou
 
 export function ProofSequence() {
   const stacked = useBelow(52);
-  const flow = useReveal<HTMLOListElement>({ enabled: !stacked });
   const bars = useReveal<HTMLDivElement>({ enabled: !stacked });
+  const trace = useReveal<HTMLOListElement>();
 
   return (
     <div className={styles.root}>
       <section className={styles.section} aria-labelledby="proof-flow-h">
         <p className={styles.eyebrow}>Guardrails</p>
-        <h2 id="proof-flow-h" className={styles.h2}>Before a block goes through</h2>
-        <ol ref={flow.ref} className={styles.flow}>
-          {STEPS.map((s, i) => (
-            <Step key={s.title} step={s} i={i} stacked={stacked} group={flow.state} />
-          ))}
-        </ol>
-        <p className={styles.sim}>
-          <strong>Simulated workflow.</strong> No live ad account is connected.
+        <h2 id="proof-flow-h" className={styles.h2}>From search query to confirmed block</h2>
+        <div className={styles.term}>
+          <p className={styles.termBar}>
+            <span>Durable turn log · Northwind Coffee</span>
+            <span className={styles.tag}>illustrative · synthetic · not live telemetry</span>
+          </p>
+          <ol ref={trace.ref} data-reveal={trace.state} className={styles.log}>
+            {ROWS.map((r, i) => (
+              <li key={r.name} className={styles.row} data-gate={r.gate ? '' : undefined}>
+                <span className={styles.node} aria-hidden="true">{r.icon}</span>
+                <span className={styles.name}><span className={styles.num}>{i + 1}</span> {r.name}</span>
+                <span className={styles.rec}>
+                  {r.lines.map((l, j) => <span key={j} className={styles.recLine}>{l}</span>)}
+                </span>
+                {r.gate ? <span className={styles.gateNote}>approval boundary · no approve control on this page</span> : null}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className={styles.durable}>
+          If a worker dies mid-audit, its replacement replays the saved model response instead of calling the model again, and a
+          retried write reuses the same idempotency key.{' '}
+          <Link href="/how-it-works" className={styles.link}>How it works</Link>
         </p>
+        <details className={styles.inspect}>
+          <summary>Inspect example records</summary>
+          <pre className={styles.pre} tabIndex={0}>{JSON.stringify({
+            proposal: { type: 'add_negative_keyword', target: { accountId: '<accountId>', ...TRACE.scope } },
+            readBack: { ...TRACE.scope, id: '<id>' },
+          }, null, 2)}</pre>
+        </details>
       </section>
 
       <section className={styles.section} aria-labelledby="proof-bars-h">
