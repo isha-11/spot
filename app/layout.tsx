@@ -9,9 +9,14 @@ export const metadata: Metadata = {
     'Spot compares each search that triggered your ad with what you sell, what the ad promises and what the page says, then shows the evidence.',
 };
 
+const PREPAINT = `try{var t=localStorage.getItem('spot-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
+      </head>
       <body>
         <a className="skip" href="#main">
           Skip to content
