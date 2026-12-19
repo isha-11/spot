@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { TurnEvent } from '../lib/types';
-import { clientGet } from './api';
+import { clientGet, STATIC_DEMO } from './api';
 import { RELEVANT_REFETCH_EVENTS } from './format';
 
 /** Calls onRelevant (debounced) on relevant turn events. SSE first, polling fallback. */
@@ -11,6 +11,7 @@ export function useTurnRefresh(turnId: string, onRelevant: () => void): void {
   cb.current = onRelevant;
 
   useEffect(() => {
+    if (STATIC_DEMO) return;
     let closed = false;
     let es: EventSource | null = null;
     let poll: ReturnType<typeof setInterval> | null = null;

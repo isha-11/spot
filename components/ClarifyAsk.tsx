@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { checkClarification, type ScopeFact } from './clarify-scope';
+import { checkClarification, isRefurbishedQuestion, NARROW_NO, NARROW_YES, type ScopeFact } from './clarify-scope';
+import { STATIC_DEMO } from './api';
 import s from '../ui/styles/intent.module.css';
 import c from '../ui/styles/clarify.module.css';
 
@@ -27,6 +28,7 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit, onOpen }: P
   const heading = useRef<HTMLParagraphElement>(null);
   const uid = useId();
   const check = useMemo(() => checkClarification(question, answer, facts), [question, answer, facts]);
+  const choiceOnly = STATIC_DEMO && isRefurbishedQuestion(question) && checkClarification(question, 'yes', facts).kind === 'simple';
   const busy = phase !== 'idle';
   const locked = readOnly || busy;
   const showCheck = review && check.kind !== 'ok' && !busy;
@@ -70,11 +72,37 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit, onOpen }: P
   const errId = `${idp}-err`;
   const headId = `${uid}-t`;
 
+  if (choiceOnly) {
+    return (
+      <div className={s.ask}>
+        <p className={s.label} id={`${idp}-a`}>{question}</p>
+        <p className={s.fine} id={`${idp}-ah`}>
+          Choose an answer to see how the recommendation changes. Both outcomes are prepared examples.
+        </p>
+        {!busy ? (
+          <div className={c.choices} role="group" aria-labelledby={`${idp}-a`}>
+            <button type="button" className={s.btn} onClick={() => void send(NARROW_YES)} disabled={locked}>{NARROW_YES}</button>
+            <button type="button" className={s.btnGhost} onClick={() => void send(NARROW_NO)} disabled={locked}>{NARROW_NO}</button>
+          </div>
+        ) : (
+          <div className={c.saving} role="status">
+            <span className={c.spinner} aria-hidden="true" />
+            Opening the prepared review…
+            <p>Your answer: “{sent}”</p>
+          </div>
+        )}
+        {error ? <p className={s.error} id={`${idp}-err`} role="alert">{error} Try again.</p> : null}
+      </div>
+    );
+  }
+
   return (
     <div className={s.ask}>
       <label htmlFor={`${idp}-a`} className={s.label}>{question}</label>
       <p className={s.fine} id={`${idp}-ah`}>
-        Sending your answer starts a new review of these searches with your answer included. It does not change your ad account.
+        {STATIC_DEMO
+          ? 'This is a prepared walkthrough. Your answer is simulated in this browser only, no live model reviews it, and it does not change an ad account.'
+          : 'Sending your answer starts a new review of these searches with your answer included. It does not change your ad account.'}
       </p>
       <textarea
         id={`${idp}-a`}
