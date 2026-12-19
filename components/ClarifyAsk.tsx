@@ -1,11 +1,11 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { checkClarification, type ScopeFact } from './clarify-scope';
 import s from './intent.module.css';
 import c from './clarify.module.css';
 
-export type SubmitResult = { ok: true } | { ok: false; error: string };
+export type SubmitResult = { ok: true; turnId: string } | { ok: false; error: string };
 
 type Props = {
   idp: string;
@@ -13,30 +13,46 @@ type Props = {
   facts: ScopeFact[];
   readOnly: boolean;
   submit: (answer: string) => Promise<SubmitResult>;
+  onOpen: (turnId: string) => void;
 };
 
-export function ClarifyAsk({ idp, question, facts, readOnly, submit }: Props) {
+export function ClarifyAsk({ idp, question, facts, readOnly, submit, onOpen }: Props) {
   const [answer, setAnswer] = useState('');
   const [review, setReview] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'idle' | 'saving' | 'opening'>('idle');
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const heading = useRef<HTMLParagraphElement>(null);
   const uid = useId();
   const check = useMemo(() => checkClarification(question, answer, facts), [question, answer, facts]);
-  const saving = sent !== null;
-  const locked = readOnly || saving;
+  const busy = phase !== 'idle';
+  const locked = readOnly || busy;
+  const showCheck = review && check.kind !== 'ok' && !busy;
+
+  useEffect(() => {
+    if (!showCheck) return;
+    heading.current?.focus();
+    heading.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [showCheck]);
 
   async function send(text: string) {
     const value = text.trim();
-    if (inFlight.current || !value) return;
+    if (readOnly || inFlight.current || !value) return;
     inFlight.current = true;
     setError(null);
     setSent(value);
+    setPhase('saving');
     const res = await submit(value);
-    if (res.ok) return;
+    if (res.ok) {
+      setPhase('opening');
+      onOpen(res.turnId);
+      return;
+    }
     inFlight.current = false;
     setSent(null);
+    setPhase('idle');
     setAnswer(value);
     setError(res.error);
   }
@@ -51,8 +67,8 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit }: Props) {
     setTimeout(() => field.current?.focus(), 0);
   }
 
-  const showCheck = review && check.kind !== 'ok' && !saving;
   const errId = `${idp}-err`;
+  const headId = `${uid}-t`;
 
   return (
     <div className={s.ask}>
@@ -73,40 +89,44 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit }: Props) {
       />
 
       {showCheck && check.kind === 'broad' ? (
-        <div className={c.scope} role="group" aria-labelledby={`${uid}-t`}>
-          <p className={c.scopeTitle} id={`${uid}-t`}>Check the scope before saving</p>
-          <p>Existing fact in the profile: <b>{check.fact.text}</b></p>
-          <p>You said: <span className={c.quote}>“{check.statement}”</span></p>
-          <p>Do you mean only <b>refurbished</b> machines, or no machines at all? This question is only about refurbished ones.</p>
-          <p>This demo cannot replace the base business profile, so Spot will not save “no machines at all”. It would contradict the fact above.</p>
+        <div className={c.scope} role="group" aria-labelledby={headId}>
+          <p className={c.scopeTitle} id={headId} tabIndex={-1} ref={heading}>Check the scope before saving</p>
+          <p>
+            Profile: <b>{check.fact.text}</b> You said <span className={c.quote}>“{check.statement}”</span>.
+            Do you mean only <b>refurbished</b> machines, or no machines at all?
+          </p>
+          <p>The demo cannot replace the base profile, so Spot will not save a denial of all machines.</p>
+          <p className={s.fine}>Choose an answer to save it and start a new review.</p>
           <div className={c.choices}>
-            <button type="button" className={s.btn} onClick={() => void send(check.narrow)}>{check.narrow}</button>
-            <button type="button" className={s.btnGhost} onClick={edit}>Edit my answer</button>
+            <button type="button" className={s.btn} onClick={() => void send(check.narrow)} disabled={readOnly}>{check.narrow}</button>
+            <button type="button" className={s.btnGhost} onClick={edit} disabled={readOnly}>Edit my answer</button>
           </div>
         </div>
       ) : null}
 
       {showCheck && check.kind === 'simple' ? (
-        <div className={c.scope} role="group" aria-labelledby={`${uid}-t`}>
-          <p className={c.scopeTitle} id={`${uid}-t`}>Confirm what “{check.polarity === 'yes' ? 'Yes' : 'No'}” covers</p>
+        <div className={c.scope} role="group" aria-labelledby={headId}>
+          <p className={c.scopeTitle} id={headId} tabIndex={-1} ref={heading}>Confirm what “{check.polarity === 'yes' ? 'Yes' : 'No'}” covers</p>
           <p>The question is only about <b>refurbished</b> commercial espresso machines. The profile already says Northwind sells new ones, and this answer does not change that.</p>
+          <p className={s.fine}>Choose an answer to save it and start a new review.</p>
           <div className={c.choices}>
-            <button type="button" className={s.btn} onClick={() => void send(check.narrow)}>{check.narrow}</button>
-            <button type="button" className={s.btnGhost} onClick={() => void send(check.alternate)}>{check.alternate}</button>
-            <button type="button" className={s.btnGhost} onClick={edit}>Edit my answer</button>
+            <button type="button" className={s.btn} onClick={() => void send(check.narrow)} disabled={readOnly}>{check.narrow}</button>
+            <button type="button" className={s.btnGhost} onClick={() => void send(check.alternate)} disabled={readOnly}>{check.alternate}</button>
+            <button type="button" className={s.btnGhost} onClick={edit} disabled={readOnly}>Edit my answer</button>
           </div>
         </div>
       ) : null}
 
-      {!showCheck && !saving ? (
+      {!showCheck && !busy ? (
         <button type="button" className={s.btn} onClick={onPrimary} disabled={locked || !answer.trim()}>
           Answer and re-review
         </button>
       ) : null}
 
-      {saving ? (
+      {busy ? (
         <div className={c.saving} role="status">
-          <span className={c.spinner} aria-hidden="true" />Saving your answer. Opening updated review…
+          <span className={c.spinner} aria-hidden="true" />
+          {phase === 'saving' ? 'Saving your answer…' : 'Saved. Opening updated review…'}
           <p>Your answer: “{sent}”</p>
         </div>
       ) : null}

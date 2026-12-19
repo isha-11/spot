@@ -18,6 +18,11 @@ describe('clarification scope check', () => {
     },
   );
 
+  it.each(['we don’t sell new machines', 'no, we do not sell new machines', 'no machines at all', 'we dont sell any machines at all'])(
+    'flags new/all machine denial: %s',
+    (a) => expect(check(a).kind).toBe('broad'),
+  );
+
   it('handles the pasted owner prefix', () => {
     const pasted = `The business owner answered the question "${Q}" with: no, dont sell machines`;
     expect(stripOwnerPrefix(pasted)).toBe('no, dont sell machines');

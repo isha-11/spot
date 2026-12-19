@@ -134,14 +134,28 @@ export function buildRows(
   });
 }
 
-export type Group = { decision: Decision | 'unreviewed'; title: string; short: string; blurb: string; consequence: string; rows: RowView[] };
+export const ALREADY_BLOCKED_REASON = 'This search is already blocked by an existing negative keyword.';
+
+export function isAlreadyBlocked(row: RowView): boolean {
+  return row.decision === 'investigate' && row.blockedReason === ALREADY_BLOCKED_REASON;
+}
+
+export type Group = { decision: Decision | 'unreviewed' | 'already_blocked'; title: string; short: string; blurb: string; consequence: string; rows: RowView[] };
 
 export function groupRows(rows: RowView[]): Group[] {
   const groups: Group[] = GROUP_ORDER.map((d) => ({
     decision: d,
     ...GROUP_META[d],
-    rows: rows.filter((r) => r.decision === d),
+    rows: rows.filter((r) => r.decision === d && !isAlreadyBlocked(r)),
   }));
+  groups.push({
+    decision: 'already_blocked',
+    title: 'Already blocked',
+    short: 'Already blocked',
+    blurb: 'An existing negative keyword already stops these searches.',
+    consequence: 'Nothing to answer or approve. Spot found no gap to fill.',
+    rows: rows.filter(isAlreadyBlocked),
+  });
   const rest = rows.filter((r) => r.decision === null);
   if (rest.length) groups.push({ decision: 'unreviewed', title: 'Not reviewed yet', short: 'Not reviewed', blurb: 'Spot has not produced a finding for these.', consequence: 'No recommendation yet.', rows: rest });
   return groups.filter((g) => g.rows.length > 0);

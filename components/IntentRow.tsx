@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { clientPost } from './api';
 import { ClarifyAsk, type SubmitResult } from './ClarifyAsk';
 import { IntentSimulator } from './IntentSimulator';
-import { canDecide, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
+import { canDecide, isAlreadyBlocked, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
 import s from './intent.module.css';
 
 const DECISION_WORD: Record<string, string> = { approve: 'approved', reject: 'rejected', edit: 'edited' };
@@ -25,6 +25,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const idp = `r-${row.queryId}`;
+  const already = isAlreadyBlocked(row);
   const outcome = outcomeView(row.proposal, row.ledger);
 
   async function decide(action: 'approve' | 'reject') {
@@ -46,8 +47,7 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
     });
     if (!res.ok) return { ok: false, error: res.error };
     if (!res.data?.turnId) return { ok: false, error: 'No new review was returned.' };
-    onNavigate(res.data.turnId);
-    return { ok: true };
+    return { ok: true, turnId: res.data.turnId };
   }
 
   return (
@@ -59,10 +59,13 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
           <span><b>{row.qualifiedLeads}</b> qualified {row.qualifiedLeads === 1 ? 'lead' : 'leads'} so far</span>
         </p>
       </div>
-      {row.reason ? (
+      {already ? (
+        <p className={s.why}><span className={s.whyLabel}>Already blocked</span> An existing negative keyword in your account already stops this search, so there is nothing to answer or approve.</p>
+      ) : null}
+      {!already && row.reason ? (
         <p className={s.why}><span className={s.whyLabel}>Why</span> {row.reason}</p>
       ) : null}
-      {row.blockedReason ? (
+      {!already && row.blockedReason ? (
         <p className={s.blocked} role="status">Held back by a safety check: {row.blockedReason}</p>
       ) : null}
       {outcome ? (
@@ -75,8 +78,8 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
         <p className={s.fine}>Your decision: {DECISION_WORD[row.decisionRecord.action] ?? row.decisionRecord.action}{row.decisionRecord.note ? `. Note: “${row.decisionRecord.note}”` : ''}</p>
       ) : null}
 
-      {row.decision === 'investigate' && row.question ? (
-        <ClarifyAsk idp={idp} question={row.question} facts={audit.input.business.facts} readOnly={readOnly} submit={clarify} />
+      {row.decision === 'investigate' && row.question && !already ? (
+        <ClarifyAsk idp={idp} question={row.question} facts={audit.input.business.facts} readOnly={readOnly} submit={clarify} onOpen={onNavigate} />
       ) : null}
 
       {canDecide(row, readOnly) ? (
