@@ -214,7 +214,22 @@ function matches(st: Statement, query: Set<string>): string[] | null {
   return null;
 }
 
+const DISCONTINUED = [
+  /\b(?:was|were|been|is|are|got|now|permanently|officially|since)\s+(?:\w+\s+)?(?:discontinued|retired|phased out|withdrawn|ceased)\b/,
+  /\b(?:we|has|have|had|they|business|company)\s+(?:\w+\s+){0,2}?(?:discontinued|retired|ceased|phased out|stopped (?:selling|offering|making|producing|carrying|stocking))\b/,
+  /\b(?:out of production|end[- ]of[- ]life)\b/,
+];
+const STILL_AVAILABLE =
+  /\b(?:still|but|however|except|although|though|while|whereas|relaunch\w*|reintroduc\w*|return\w*|back|again|will|soon|planned|plans|upcoming|being|going|about|scheduled|before|until|partly|partially|some|certain)\b/;
+
+/** A sentence that clearly says something is no longer sold. It is not an affirmation. Mixed or future statements stay positive. */
+function discontinued(text: string): boolean {
+  const t = text.toLowerCase();
+  return DISCONTINUED.some((r) => r.test(t)) && !STILL_AVAILABLE.test(t);
+}
+
 function isPositive(text: string): string[] | null {
+  if (discontinued(text)) return null;
   const toks = rawTokens(text);
   if (toks.some((t) => MARKERS.has(t) || t === 'only' || t === 'exclusively' || t === 'solely')) return null;
   return toks.map(canon);
@@ -251,16 +266,28 @@ function contradiction(input: IntentInput, f: Finding, units: Map<string, Unit[]
   return null;
 }
 
-/** null means the exclusion is supported by an explicit cited business fact. */
-export function exclusionIssue(input: IntentInput, f: Finding): string | null {
-  if (f.decision !== 'exclude') return null;
+/**
+ * Structured support verdict. `no_match` means the cited facts contain no
+ * statement lexically matching the query and nothing affirms it either; only
+ * that case may be resolved by an independent semantic verifier.
+ */
+export type Support =
+  | { kind: 'supported' }
+  | { kind: 'no_match'; message: string }
+  | { kind: 'contradiction'; message: string }
+  | { kind: 'invalid'; message: string };
+
+export function exclusionSupport(input: IntentInput, f: Finding): Support {
+  if (f.decision !== 'exclude') return { kind: 'supported' };
   const q = input.queries.find((x) => x.id === f.queryId);
-  if (!q) return `unknown query ${f.queryId}`;
+  if (!q) return { kind: 'invalid', message: `unknown query ${f.queryId}` };
   const ctx = context(input);
   const units = new Map<string, Unit[]>();
   for (const fact of input.business.facts) units.set(fact.id, factUnits(fact.text, ctx));
   const cited = new Set(f.factIds);
-  if (!input.business.facts.some((x) => cited.has(x.id))) return 'no business fact cited for exclusion';
+  if (!input.business.facts.some((x) => cited.has(x.id))) {
+    return { kind: 'invalid', message: 'no business fact cited for exclusion' };
+  }
   const query = new Set(rawTokens(q.text).map(canon));
 
   const hits: Hit[] = [];
@@ -273,10 +300,35 @@ export function exclusionIssue(input: IntentInput, f: Finding): string | null {
       }
     });
   }
-  if (hits.length === 0) return 'cited business facts do not explicitly exclude this query';
+  if (hits.length === 0) {
+    const message = 'cited business facts do not explicitly exclude this query';
+    const own = [...query].filter((t) => !STOP.has(t) && !MARKERS.has(t) && !ctx.nameTokens.has(t));
+    if (own.length === 0) return { kind: 'invalid', message };
+    const texts: string[] = [];
+    for (const us of units.values()) for (const u of us) if (u.positive !== null) texts.push(u.positive);
+    const ad = input.ads.find((a) => a.id === q.adId);
+    const page = ad ? input.pages.find((p) => p.id === ad.pageId) : undefined;
+    if (ad) texts.push(...sentences(`${ad.headline}. ${ad.description}`));
+    if (page) texts.push(...sentences(`${page.title}. ${page.body}`));
+    for (const text of texts) {
+      const have = isPositive(text);
+      if (have && own.every((t) => have.includes(t))) {
+        return { kind: 'contradiction', message: `${message}, and other evidence appears to affirm this query` };
+      }
+    }
+    return { kind: 'no_match', message };
+  }
   for (const h of hits) {
     const other = contradiction(input, f, units, h);
-    if (other) return `${other} appears to affirm this query, contradicting ${h.factId}`;
+    if (other) {
+      return { kind: 'contradiction', message: `${other} appears to affirm this query, contradicting ${h.factId}` };
+    }
   }
-  return null;
+  return { kind: 'supported' };
+}
+
+/** null means the exclusion is supported by an explicit cited business fact. */
+export function exclusionIssue(input: IntentInput, f: Finding): string | null {
+  const s = exclusionSupport(input, f);
+  return s.kind === 'supported' ? null : s.message;
 }
