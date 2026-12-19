@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LedgerEntry, Proposal } from '../lib/types';
 import type { AuditView } from '../lib/intent/web';
-import { buildRows, canDecide, groupRows, outcomeView, simulatePhrase, type IntentAudit } from '../components/intent-view';
+import { ALREADY_BLOCKED_REASON, buildRows, canDecide, groupRows, outcomeView, simulatePhrase, type IntentAudit } from '../components/intent-view';
 
 const audit: IntentAudit = {
   input: {
@@ -99,5 +99,14 @@ describe('intent view', () => {
     const groups = groupRows(buildRows(audit, [], [], []));
     expect(groups.map((g) => g.short)).toEqual(['Block', 'Keep', 'Not reviewed']);
     expect(groups.every((g) => g.consequence.length > 0)).toBe(true);
+  });
+
+  it('separates already-blocked investigate rows without touching real questions', () => {
+    const inv = (id: string, blockedReason: string | null) => ({ ...buildRows(audit, [], [], [])[0], queryId: id, decision: 'investigate' as const, question: 'Q?', blockedReason });
+    const rows = [inv('a', ALREADY_BLOCKED_REASON), inv('b', ALREADY_BLOCKED_REASON), inv('c', ALREADY_BLOCKED_REASON), inv('d', null), inv('e', 'unsafe')];
+    const groups = groupRows(rows);
+    expect(groups.map((g) => [g.decision, g.rows.length])).toEqual([['investigate', 2], ['already_blocked', 3]]);
+    expect(groups[1].title).toBe('Already blocked');
+    expect(groups[1].rows.map((r) => r.queryId)).toEqual(['a', 'b', 'c']);
   });
 });
