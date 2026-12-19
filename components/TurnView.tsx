@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
 import { IntentRow } from './IntentRow';
-import { buildRows, groupRows, usd, type IntentAudit } from './intent-view';
+import { buildRows, canDecide, groupRows, leadsLabel, usd, type IntentAudit } from './intent-view';
 import { useTurnRefresh } from './useTurnRefresh';
 import s from './intent.module.css';
 
@@ -25,6 +26,7 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string>('all');
 
   const current = useRef(turnId);
   current.current = turnId;
@@ -61,6 +63,13 @@ export function TurnView({ turnId }: { turnId: string }) {
     () => (data && audit ? groupRows(buildRows(audit, data.proposals, data.decisions, data.ledger)) : []),
     [data, audit],
   );
+  const rows = useMemo(
+    () => (data && audit ? buildRows(audit, data.proposals, data.decisions, data.ledger) : []),
+    [data, audit],
+  );
+  const waiting = rows.filter((r) => canDecide(r, readOnly)).length;
+  const questions = rows.filter((r) => r.decision === 'investigate' && r.question).length;
+  const shown = filter === 'all' ? groups : groups.filter((g) => g.decision === filter);
   const totals = useMemo(() => {
     const q = audit?.input.queries ?? [];
     return {
@@ -84,16 +93,24 @@ export function TurnView({ turnId }: { turnId: string }) {
   const turn = data?.turn;
   const working = turn && (turn.status === 'queued' || turn.status === 'running');
 
+  const business = audit?.input.business;
+  const nextStep = waiting > 0
+    ? `${waiting} ${waiting === 1 ? 'change is' : 'changes are'} waiting for your approval. Nothing is applied until you approve it.`
+    : questions > 0 && !readOnly
+      ? `Spot has ${questions} ${questions === 1 ? 'question' : 'questions'} for you. Answer ${questions === 1 ? 'it' : 'them'} and Spot will review again.`
+      : 'Nothing needs your approval right now. Read the findings below.';
+
   return (
     <div className={s.paper}>
       <header className={s.hero}>
-        <p className={s.eyebrow}>Search review</p>
-        <h1 className={s.title}>What Spot found in your searches</h1>
+        <p className={s.eyebrow}>Search review · <Link href="/how-it-works" className={s.inlineLink}>How Spot works</Link></p>
+        <h1 className={s.title}>Which searches are worth paying for?</h1>
         {turn ? (
           <p className={s.lede}>
-            {audit?.input.business.name ?? turn.accountId}: {totals.count} searches, {usd(totals.cost)} spent so far, {totals.leads} qualified leads so far.
+            Spot read every search that triggered {business?.name ?? turn.accountId}’s ads, compared it with what the business sells, and sorted each one into a clear next move.
           </p>
         ) : null}
+        <p className={s.demo}>Demo data: the business and every number here are made up. No real money is spent and nothing touches a real ad account.</p>
         {readOnly ? <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p> : null}
       </header>
 
@@ -108,12 +125,51 @@ export function TurnView({ turnId }: { turnId: string }) {
       ) : null}
       {audit && !audit.findings && !working ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
 
-      {groups.map((g) => (
+      {audit && business ? (
+        <section className={s.context} aria-labelledby="ctx-h">
+          <div>
+            <h2 className={s.ctxTitle} id="ctx-h">About {business.name}</h2>
+            {business.facts.length > 0 ? (
+              <ul className={s.facts}>
+                {business.facts.map((f) => <li key={f.id}>{f.text}</li>)}
+              </ul>
+            ) : (
+              <p className={s.fine}>No business facts were provided.</p>
+            )}
+            <p className={s.fine}>A <b>qualified lead</b> is a visitor who did what the business actually wants, such as asking for a quote. A click alone does not count.</p>
+          </div>
+          <div className={s.next}>
+            <h2 className={s.ctxTitle}>Your next step</h2>
+            <p className={s.nextText}>{nextStep}</p>
+            <dl className={s.totals}>
+              <div><dt>Searches</dt><dd>{totals.count}</dd></div>
+              <div><dt>Spent so far</dt><dd>{usd(totals.cost)}</dd></div>
+              <div><dt>Qualified leads</dt><dd>{totals.leads}</dd></div>
+            </dl>
+            <p className={s.fine}>Totals are {leadsLabel(totals.leads)} so far across all searches.</p>
+          </div>
+        </section>
+      ) : null}
+
+      {groups.length > 0 ? (
+        <nav className={s.filters} aria-label="Filter searches by recommendation">
+          <button type="button" className={s.chip} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            All <span className={s.chipCount}>{rows.length}</span>
+          </button>
+          {groups.map((g) => (
+            <button key={g.decision} type="button" className={s.chip} aria-pressed={filter === g.decision} onClick={() => setFilter(g.decision)}>
+              {g.short} <span className={s.chipCount}>{g.rows.length}</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
+      {shown.map((g) => (
         <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
           <h2 id={`g-${g.decision}`} className={s.groupTitle}>
             {g.title} <span className={s.count}>{g.rows.length}</span>
           </h2>
-          <p className={s.fine}>{g.blurb}</p>
+          <p className={s.fine}>{g.blurb} <span className={s.consequence}>{g.consequence}</span></p>
           <ul className={s.list}>
             {g.rows.map((r) => (
               <IntentRow
