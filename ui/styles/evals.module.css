@@ -2,15 +2,15 @@
   --ivory: var(--bg);
   --paper: var(--card);
   --forest: var(--accent);
-  --forest-soft: #e3ecdf;
+  --forest-soft: var(--soft);
   --forest-ink: var(--ink);
   --rule: var(--line);
   --rust: var(--orange);
-  --rust-bg: #f9e6d9;
+  --rust-bg: color-mix(in srgb, var(--orange) 14%, var(--card));
   --amber: var(--warn);
-  --amber-bg: #fbefd2;
+  --amber-bg: var(--warn-bg);
   --red: var(--bad);
-  --red-bg: #f8e3df;
+  --red-bg: var(--bad-bg);
   max-width: 70rem;
   margin: 0 auto;
   color: var(--ink);
@@ -147,8 +147,9 @@
 
 .command {
   display: block;
-  background: var(--forest-ink);
-  color: #f1ecda;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
   padding: 0.6rem 0.9rem;
   border-radius: 8px;
   overflow-x: auto;
@@ -401,7 +402,7 @@
 
 .root thead th {
   background: var(--forest);
-  color: #f6f1e1;
+  color: var(--on-accent);
   font-weight: 600;
   font-size: 0.78rem;
   letter-spacing: 0.03em;
@@ -495,13 +496,13 @@
 
 .chipExclude {
   background: var(--red-bg);
-  border-color: #e3b8b1;
+  border-color: color-mix(in srgb, var(--red) 35%, var(--rule));
   color: var(--red);
 }
 
 .chipKeep {
   background: var(--forest-soft);
-  border-color: #bcd1b8;
+  border-color: color-mix(in srgb, var(--forest) 35%, var(--rule));
   color: var(--forest);
 }
 
@@ -509,7 +510,7 @@
 .chipInvestigate,
 .chipWait {
   background: var(--amber-bg);
-  border-color: #e6cf98;
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--rule));
   color: var(--amber);
 }
 
