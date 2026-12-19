@@ -144,7 +144,7 @@ describe.runIf(dbAvailable)('demo: showcase, sandbox, caps, reset', () => {
     const stories = ['northpeak', 'coolbreeze'] as const;
     const postStory = async (cookie: string | undefined, body: unknown, raw?: string) => {
       const { POST } = await import('../app/api/demo/sandbox/route');
-      const headers = cookie ? { cookie } : {};
+      const headers: Record<string, string> = cookie ? { cookie } : {};
       return raw !== undefined
         ? POST(new Request('http://localhost/api/demo/sandbox', { method: 'POST', headers, body: raw }))
         : POST(jsonPost('http://localhost/api/demo/sandbox', body, headers));
