@@ -1,6 +1,6 @@
 # Intent failure review: probe-02 and dev c029
 
-Sources: saved traces (probe-02 r0, c029 r0-r2), case labels, `lib/intent/guard.ts`, `verify.ts`. Labels are one author's judgment, and three runs per case only suggest attribution. ESCI side: [../eval/esci/failure-review.md](../eval/esci/failure-review.md) (upcoming).
+Sources: saved traces, case labels, `lib/intent/guard.ts`, `verify.ts`. Labels are one author's judgment, and three runs only suggest attribution. ESCI: [../eval/esci/failure-review.md](../eval/esci/failure-review.md) (upcoming).
 
 ## probe-02 q1 "solar installers tucson": keep, label investigate
 Facts conflict: "Maricopa County only" vs "Expanded installations to Pima County in March 2026." The model settled it itself (expansion wins).
@@ -23,4 +23,4 @@ Only `exclude` can become an approved negative keyword.
 - q3: advice flips between "fix the page" and "wait" on identical input.
 
 ## Recommendation
-Fix the verifier's evidence rule, since it caused the only clear true error. Accept a confirmation when its quote supports the exclusion, or ask the verifier to judge the specific fact the finding cited. Then re-run c029. Treat probe-02 q1 and c029 q3 as label questions to review, not agent bugs.
+Fix the verifier's evidence rule, since it caused the only clear true error. Accept a confirmation when its quote supports the exclusion, or ask the verifier to judge the specific fact the finding cited. Treat probe-02 q1 and c029 q3 as label questions, not agent bugs.
