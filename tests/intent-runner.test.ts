@@ -163,6 +163,55 @@ describe.runIf(dbAvailable)('intent runner', () => {
     expect((await readEvents(id)).filter((e) => e.type === 'model.response')).toHaveLength(1);
   });
 
+  it('does not reuse a recorded step 2 response for step 1, and records tool calls', async () => {
+    const { id, turn } = await claimed();
+    await appendEvent(id, 'model.response', {
+      step: 2,
+      content: JSON.stringify({ findings: excludeZero() }),
+      toolCalls: [],
+      usage: USAGE,
+    });
+    let calls = 0;
+    const result = await run(turn!, async () => {
+      calls++;
+      return respond(excludeZero());
+    });
+    expect(calls).toBe(1);
+    expect(result.status).toBe('completed');
+    const responses = (await readEvents(id)).filter((e) => e.type === 'model.response');
+    expect(responses.map((e) => e.payload.step)).toEqual([2, 1]);
+  });
+
+  it('replays recorded tool calls and rejects them instead of accepting the content', async () => {
+    const { id, turn } = await claimed();
+    await appendEvent(id, 'model.response', {
+      content: JSON.stringify({ findings: excludeZero() }),
+      toolCalls: [{ id: 't', name: 'x', args: {} }],
+      usage: USAGE,
+    });
+    let calls = 0;
+    const result = await run(turn!, async () => {
+      calls++;
+      return respond([]);
+    });
+    expect(calls).toBe(0);
+    expect(result).toMatchObject({ status: 'failed', error: 'unexpected tool calls' });
+  });
+
+  it('records sanitized usage and the actual tool calls of a paid response', async () => {
+    const { id, turn } = await claimed();
+    const result = await run(turn!, async () => ({
+      content: 'x',
+      toolCalls: [{ id: 't', name: 'x', args: {} }],
+      usage: { inputTokens: 5, outputTokens: -3, costUsd: Number.NaN },
+    }));
+    expect(result).toMatchObject({ status: 'failed', error: 'unexpected tool calls' });
+    const ev = (await readEvents(id)).find((e) => e.type === 'model.response')!;
+    expect(ev.payload.toolCalls).toHaveLength(1);
+    expect(ev.payload.usage).toEqual({ inputTokens: 5, outputTokens: 0, costUsd: 0 });
+    expect((await turnRow(id)).tokens_in).toBe(5);
+  });
+
   it('downgrades unsafe exclusions via the guard and creates no proposal', async () => {
     const { id, turn } = await claimed();
     const result = await run(turn!, async () =>
