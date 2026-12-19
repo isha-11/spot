@@ -737,7 +737,7 @@ export default function EvalsPage() {
           <div className={styles.note}>
             <h3>Missed blocks are also tracked</h3>
             <p>
-              A missed block is an expected exclusion the system did not recommend. We report it as <strong>expected blocks recommended</strong> (recall) and as the historical spend tied to correct blocks.
+              A missed block is an expected exclusion the system did not recommend. We report the share of expected blocks the system did recommend, <strong>expected blocks recommended</strong> (recall), where a lower figure means more missed blocks, and the historical spend tied to correct blocks.
               Neither figure is measured savings.
             </p>
           </div>
@@ -765,7 +765,7 @@ export default function EvalsPage() {
 
       <Section id="pairs" eyebrow="Paired cases" title="Paired examples">
         <p className={styles.body}>
-          A pair is two cases that share the same search terms, ads and pages but differ in one thing: either the business facts or the ad or page. Because of that one difference, the expected action changes.
+          A pair is the same search in two different contexts: either the business facts differ, or the ad or page differs, and nothing else. Because of that one difference, the expected action changes.
           A system that answers both halves the same way is ignoring the difference, so “both right” is a stricter test than single cases.
           {pairCount > 0 ? ` This report has ${plural(pairCount, 'pair')}.` : ''}
         </p>
