@@ -1,0 +1,1143 @@
+{
+  "reportVersion": 1,
+  "scope": [
+    "Diagnostic on a balanced 500-row proxy sample from the Amazon ESCI train split (125 each of E, S, C, I). Scoring is offline; this is not a sealed evaluation or a live advertising experiment.",
+    "Each row is framed as a forced single-product shop, and systems see the product title only, so results do not reflect real catalogs, multi-product shops, or richer product data.",
+    "The ESCI train split may overlap with model pretraining data, so model results (raw, guided, spot) may be inflated by contamination.",
+    "The proxy maps E (exact) to keep and I (irrelevant) to exclude; it is not Spot ad-account audit performance.",
+    "Strict E/I accuracy counts only keep on E and exclude on I as correct; abstentions (mismatch, investigate, wait) and failures (null) are never correct and stay in the denominator.",
+    "S (substitute) and C (complement) have no defined correct decision here; their results are descriptive counts and exclusion rates only.",
+    "Wilson 95% intervals are unadjusted for multiple comparisons; with 125 rows per label they are wide, and paired gains/losses are counts, not significance tests.",
+    "The spot system includes the primary pass and the optional verifier; guided is the Spot primary pass before review. Costs are never summed across systems; spot cost already includes guided.",
+    "The overlap system is a direct lexical title baseline (50% token overlap); it is scored with the same metrics but is not part of the paired comparisons.",
+    "The report contains aggregates only: no ids, queries, products, or raw rows. Inputs are identified by sha256."
+  ],
+  "inputs": {
+    "labelsSha256": "252940327342d93d99f0ff786955d26c443abf2c8f26db666a4604e756284d34",
+    "predictionsSha256": "86217c22dd92349cd2ab0fd036793535c7d4ca7f267b8f9ce3edde54339df6e3",
+    "labelRows": 500,
+    "perLabel": {
+      "E": 125,
+      "S": 125,
+      "C": 125,
+      "I": 125
+    },
+    "predictionRows": 2500
+  },
+  "systems": {
+    "dictionary": {
+      "perLabel": {
+        "E": {
+          "n": 125,
+          "decisions": {
+            "exclude": 0,
+            "keep": 0,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 125,
+            "failure": 0
+          },
+          "keep": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          },
+          "exclude": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        },
+        "S": {
+          "n": 125,
+          "decisions": {
+            "exclude": 0,
+            "keep": 0,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 125,
+            "failure": 0
+          },
+          "keep": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          },
+          "exclude": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "decisions": {
+            "exclude": 0,
+            "keep": 0,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 125,
+            "failure": 0
+          },
+          "keep": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          },
+          "exclude": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        },
+        "I": {
+          "n": 125,
+          "decisions": {
+            "exclude": 0,
+            "keep": 0,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 125,
+            "failure": 0
+          },
+          "keep": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          },
+          "exclude": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        }
+      },
+      "primary": {
+        "eFalseExclusionRate": {
+          "k": 0,
+          "n": 125,
+          "rate": 0,
+          "wilson95": {
+            "lower": 1.734723475976807e-18,
+            "upper": 0.029815393708326456
+          }
+        },
+        "iExclusionRecall": {
+          "k": 0,
+          "n": 125,
+          "rate": 0,
+          "wilson95": {
+            "lower": 1.734723475976807e-18,
+            "upper": 0.029815393708326456
+          }
+        },
+        "strictEiAccuracy": {
+          "k": 0,
+          "n": 250,
+          "rate": 0,
+          "wilson95": {
+            "lower": 8.673617379884035e-19,
+            "upper": 0.015133299495444574
+          }
+        }
+      },
+      "eiOutcomes": {
+        "E": {
+          "correct": 0,
+          "wrongDecision": 0,
+          "abstention": 125,
+          "error": 0
+        },
+        "I": {
+          "correct": 0,
+          "wrongDecision": 0,
+          "abstention": 125,
+          "error": 0
+        }
+      },
+      "coverage": {
+        "eiKeep": {
+          "k": 0,
+          "n": 250,
+          "rate": 0,
+          "wilson95": {
+            "lower": 8.673617379884035e-19,
+            "upper": 0.015133299495444574
+          }
+        },
+        "eiExclude": {
+          "k": 0,
+          "n": 250,
+          "rate": 0,
+          "wilson95": {
+            "lower": 8.673617379884035e-19,
+            "upper": 0.015133299495444574
+          }
+        }
+      },
+      "descriptive": {
+        "S": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 0,
+            "n": 125,
+            "rate": 0,
+            "wilson95": {
+              "lower": 1.734723475976807e-18,
+              "upper": 0.029815393708326456
+            }
+          }
+        }
+      },
+      "cost": {
+        "rows": 500,
+        "totalUsd": 0,
+        "p50Usd": 0,
+        "p95Usd": 0
+      },
+      "latencyMs": {
+        "p50": 0.0961669999815058,
+        "p95": 0.14945799999986775
+      }
+    },
+    "overlap": {
+      "perLabel": {
+        "E": {
+          "n": 125,
+          "decisions": {
+            "exclude": 33,
+            "keep": 92,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 92,
+            "n": 125,
+            "rate": 0.736,
+            "wilson95": {
+              "lower": 0.6525256076191854,
+              "upper": 0.8054015265504846
+            }
+          },
+          "exclude": {
+            "k": 33,
+            "n": 125,
+            "rate": 0.264,
+            "wilson95": {
+              "lower": 0.19459847344951559,
+              "upper": 0.3474743923808146
+            }
+          }
+        },
+        "S": {
+          "n": 125,
+          "decisions": {
+            "exclude": 63,
+            "keep": 62,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 62,
+            "n": 125,
+            "rate": 0.496,
+            "wilson95": {
+              "lower": 0.40978626901633625,
+              "upper": 0.5824522541333303
+            }
+          },
+          "exclude": {
+            "k": 63,
+            "n": 125,
+            "rate": 0.504,
+            "wilson95": {
+              "lower": 0.4175477458666696,
+              "upper": 0.5902137309836637
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "decisions": {
+            "exclude": 52,
+            "keep": 73,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 73,
+            "n": 125,
+            "rate": 0.584,
+            "wilson95": {
+              "lower": 0.49635008136364206,
+              "upper": 0.666640932493359
+            }
+          },
+          "exclude": {
+            "k": 52,
+            "n": 125,
+            "rate": 0.416,
+            "wilson95": {
+              "lower": 0.333359067506641,
+              "upper": 0.5036499186363579
+            }
+          }
+        },
+        "I": {
+          "n": 125,
+          "decisions": {
+            "exclude": 78,
+            "keep": 47,
+            "mismatch": 0,
+            "investigate": 0,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 47,
+            "n": 125,
+            "rate": 0.376,
+            "wilson95": {
+              "lower": 0.29597688696723545,
+              "upper": 0.46341733067242963
+            }
+          },
+          "exclude": {
+            "k": 78,
+            "n": 125,
+            "rate": 0.624,
+            "wilson95": {
+              "lower": 0.5365826693275705,
+              "upper": 0.7040231130327647
+            }
+          }
+        }
+      },
+      "primary": {
+        "eFalseExclusionRate": {
+          "k": 33,
+          "n": 125,
+          "rate": 0.264,
+          "wilson95": {
+            "lower": 0.19459847344951559,
+            "upper": 0.3474743923808146
+          }
+        },
+        "iExclusionRecall": {
+          "k": 78,
+          "n": 125,
+          "rate": 0.624,
+          "wilson95": {
+            "lower": 0.5365826693275705,
+            "upper": 0.7040231130327647
+          }
+        },
+        "strictEiAccuracy": {
+          "k": 170,
+          "n": 250,
+          "rate": 0.68,
+          "wilson95": {
+            "lower": 0.6198266709073214,
+            "upper": 0.7347253412743188
+          }
+        }
+      },
+      "eiOutcomes": {
+        "E": {
+          "correct": 92,
+          "wrongDecision": 33,
+          "abstention": 0,
+          "error": 0
+        },
+        "I": {
+          "correct": 78,
+          "wrongDecision": 47,
+          "abstention": 0,
+          "error": 0
+        }
+      },
+      "coverage": {
+        "eiKeep": {
+          "k": 139,
+          "n": 250,
+          "rate": 0.556,
+          "wilson95": {
+            "lower": 0.49402492245642526,
+            "upper": 0.616280148000085
+          }
+        },
+        "eiExclude": {
+          "k": 111,
+          "n": 250,
+          "rate": 0.444,
+          "wilson95": {
+            "lower": 0.383719851999915,
+            "upper": 0.5059750775435747
+          }
+        }
+      },
+      "descriptive": {
+        "S": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 63,
+            "n": 125,
+            "rate": 0.504,
+            "wilson95": {
+              "lower": 0.4175477458666696,
+              "upper": 0.5902137309836637
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 52,
+            "n": 125,
+            "rate": 0.416,
+            "wilson95": {
+              "lower": 0.333359067506641,
+              "upper": 0.5036499186363579
+            }
+          }
+        }
+      },
+      "cost": {
+        "rows": 500,
+        "totalUsd": 0,
+        "p50Usd": 0,
+        "p95Usd": 0
+      },
+      "latencyMs": {
+        "p50": 0.014792000001762062,
+        "p95": 0.02750000002561137
+      }
+    },
+    "raw": {
+      "perLabel": {
+        "E": {
+          "n": 125,
+          "decisions": {
+            "exclude": 17,
+            "keep": 87,
+            "mismatch": 15,
+            "investigate": 6,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 87,
+            "n": 125,
+            "rate": 0.696,
+            "wilson95": {
+              "lower": 0.6105156751661401,
+              "upper": 0.7697966905001957
+            }
+          },
+          "exclude": {
+            "k": 17,
+            "n": 125,
+            "rate": 0.136,
+            "wilson95": {
+              "lower": 0.08667630156716497,
+              "upper": 0.2070293050524967
+            }
+          }
+        },
+        "S": {
+          "n": 125,
+          "decisions": {
+            "exclude": 71,
+            "keep": 24,
+            "mismatch": 21,
+            "investigate": 9,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 24,
+            "n": 125,
+            "rate": 0.192,
+            "wilson95": {
+              "lower": 0.13255536990263544,
+              "upper": 0.26981091262169365
+            }
+          },
+          "exclude": {
+            "k": 71,
+            "n": 125,
+            "rate": 0.568,
+            "wilson95": {
+              "lower": 0.4804150136010523,
+              "upper": 0.6515300928546153
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "decisions": {
+            "exclude": 86,
+            "keep": 13,
+            "mismatch": 18,
+            "investigate": 7,
+            "wait": 0,
+            "failure": 1
+          },
+          "keep": {
+            "k": 13,
+            "n": 125,
+            "rate": 0.104,
+            "wilson95": {
+              "lower": 0.06179096827311568,
+              "upper": 0.1698228235438789
+            }
+          },
+          "exclude": {
+            "k": 86,
+            "n": 125,
+            "rate": 0.688,
+            "wilson95": {
+              "lower": 0.6021982442599294,
+              "upper": 0.7625911677057398
+            }
+          }
+        },
+        "I": {
+          "n": 125,
+          "decisions": {
+            "exclude": 96,
+            "keep": 10,
+            "mismatch": 9,
+            "investigate": 8,
+            "wait": 0,
+            "failure": 2
+          },
+          "keep": {
+            "k": 10,
+            "n": 125,
+            "rate": 0.08,
+            "wilson95": {
+              "lower": 0.04403303232758284,
+              "upper": 0.1410118983874114
+            }
+          },
+          "exclude": {
+            "k": 96,
+            "n": 125,
+            "rate": 0.768,
+            "wilson95": {
+              "lower": 0.6866866534318612,
+              "upper": 0.8333322955404758
+            }
+          }
+        }
+      },
+      "primary": {
+        "eFalseExclusionRate": {
+          "k": 17,
+          "n": 125,
+          "rate": 0.136,
+          "wilson95": {
+            "lower": 0.08667630156716497,
+            "upper": 0.2070293050524967
+          }
+        },
+        "iExclusionRecall": {
+          "k": 96,
+          "n": 125,
+          "rate": 0.768,
+          "wilson95": {
+            "lower": 0.6866866534318612,
+            "upper": 0.8333322955404758
+          }
+        },
+        "strictEiAccuracy": {
+          "k": 183,
+          "n": 250,
+          "rate": 0.732,
+          "wilson95": {
+            "lower": 0.6738894704931712,
+            "upper": 0.7830886785409424
+          }
+        }
+      },
+      "eiOutcomes": {
+        "E": {
+          "correct": 87,
+          "wrongDecision": 17,
+          "abstention": 21,
+          "error": 0
+        },
+        "I": {
+          "correct": 96,
+          "wrongDecision": 10,
+          "abstention": 17,
+          "error": 2
+        }
+      },
+      "coverage": {
+        "eiKeep": {
+          "k": 97,
+          "n": 250,
+          "rate": 0.388,
+          "wilson95": {
+            "lower": 0.3297252242653439,
+            "upper": 0.44966463482163566
+          }
+        },
+        "eiExclude": {
+          "k": 113,
+          "n": 250,
+          "rate": 0.452,
+          "wilson95": {
+            "lower": 0.39149743948847066,
+            "upper": 0.5139553572630919
+          }
+        }
+      },
+      "descriptive": {
+        "S": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 71,
+            "n": 125,
+            "rate": 0.568,
+            "wilson95": {
+              "lower": 0.4804150136010523,
+              "upper": 0.6515300928546153
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 86,
+            "n": 125,
+            "rate": 0.688,
+            "wilson95": {
+              "lower": 0.6021982442599294,
+              "upper": 0.7625911677057398
+            }
+          }
+        }
+      },
+      "cost": {
+        "rows": 500,
+        "totalUsd": 0.3374530000000004,
+        "p50Usd": 0.0004,
+        "p95Usd": 0.002029
+      },
+      "latencyMs": {
+        "p50": 3970.066332999995,
+        "p95": 18362.68762500002
+      }
+    },
+    "guided": {
+      "perLabel": {
+        "E": {
+          "n": 125,
+          "decisions": {
+            "exclude": 16,
+            "keep": 98,
+            "mismatch": 1,
+            "investigate": 8,
+            "wait": 0,
+            "failure": 2
+          },
+          "keep": {
+            "k": 98,
+            "n": 125,
+            "rate": 0.784,
+            "wilson95": {
+              "lower": 0.7039729577824652,
+              "upper": 0.8470918985912055
+            }
+          },
+          "exclude": {
+            "k": 16,
+            "n": 125,
+            "rate": 0.128,
+            "wilson95": {
+              "lower": 0.08034702880619571,
+              "upper": 0.1978356241127992
+            }
+          }
+        },
+        "S": {
+          "n": 125,
+          "decisions": {
+            "exclude": 84,
+            "keep": 31,
+            "mismatch": 0,
+            "investigate": 10,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 31,
+            "n": 125,
+            "rate": 0.248,
+            "wilson95": {
+              "lower": 0.18056747174955892,
+              "upper": 0.3304594866794377
+            }
+          },
+          "exclude": {
+            "k": 84,
+            "n": 125,
+            "rate": 0.672,
+            "wilson95": {
+              "lower": 0.5856431320533967,
+              "upper": 0.7481003725109391
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "decisions": {
+            "exclude": 90,
+            "keep": 21,
+            "mismatch": 2,
+            "investigate": 11,
+            "wait": 0,
+            "failure": 1
+          },
+          "keep": {
+            "k": 21,
+            "n": 125,
+            "rate": 0.168,
+            "wilson95": {
+              "lower": 0.1125882142751522,
+              "upper": 0.2432092071471766
+            }
+          },
+          "exclude": {
+            "k": 90,
+            "n": 125,
+            "rate": 0.72,
+            "wilson95": {
+              "lower": 0.6356343866129478,
+              "upper": 0.7912468401553886
+            }
+          }
+        },
+        "I": {
+          "n": 125,
+          "decisions": {
+            "exclude": 94,
+            "keep": 15,
+            "mismatch": 0,
+            "investigate": 16,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 15,
+            "n": 125,
+            "rate": 0.12,
+            "wilson95": {
+              "lower": 0.0740858886371493,
+              "upper": 0.1885738105811788
+            }
+          },
+          "exclude": {
+            "k": 94,
+            "n": 125,
+            "rate": 0.752,
+            "wilson95": {
+              "lower": 0.6695405133205623,
+              "upper": 0.8194325282504411
+            }
+          }
+        }
+      },
+      "primary": {
+        "eFalseExclusionRate": {
+          "k": 16,
+          "n": 125,
+          "rate": 0.128,
+          "wilson95": {
+            "lower": 0.08034702880619571,
+            "upper": 0.1978356241127992
+          }
+        },
+        "iExclusionRecall": {
+          "k": 94,
+          "n": 125,
+          "rate": 0.752,
+          "wilson95": {
+            "lower": 0.6695405133205623,
+            "upper": 0.8194325282504411
+          }
+        },
+        "strictEiAccuracy": {
+          "k": 192,
+          "n": 250,
+          "rate": 0.768,
+          "wilson95": {
+            "lower": 0.711859348258913,
+            "upper": 0.8160292032115287
+          }
+        }
+      },
+      "eiOutcomes": {
+        "E": {
+          "correct": 98,
+          "wrongDecision": 16,
+          "abstention": 9,
+          "error": 2
+        },
+        "I": {
+          "correct": 94,
+          "wrongDecision": 15,
+          "abstention": 16,
+          "error": 0
+        }
+      },
+      "coverage": {
+        "eiKeep": {
+          "k": 113,
+          "n": 250,
+          "rate": 0.452,
+          "wilson95": {
+            "lower": 0.39149743948847066,
+            "upper": 0.5139553572630919
+          }
+        },
+        "eiExclude": {
+          "k": 110,
+          "n": 250,
+          "rate": 0.44,
+          "wilson95": {
+            "lower": 0.37983697819773843,
+            "upper": 0.5019790177417148
+          }
+        }
+      },
+      "descriptive": {
+        "S": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 84,
+            "n": 125,
+            "rate": 0.672,
+            "wilson95": {
+              "lower": 0.5856431320533967,
+              "upper": 0.7481003725109391
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 90,
+            "n": 125,
+            "rate": 0.72,
+            "wilson95": {
+              "lower": 0.6356343866129478,
+              "upper": 0.7912468401553886
+            }
+          }
+        }
+      },
+      "cost": {
+        "rows": 500,
+        "totalUsd": 0.38510199999999994,
+        "p50Usd": 0.000418,
+        "p95Usd": 0.002527
+      },
+      "latencyMs": {
+        "p50": 3736.845374999917,
+        "p95": 22973.768833000096
+      }
+    },
+    "spot": {
+      "perLabel": {
+        "E": {
+          "n": 125,
+          "decisions": {
+            "exclude": 14,
+            "keep": 98,
+            "mismatch": 1,
+            "investigate": 10,
+            "wait": 0,
+            "failure": 2
+          },
+          "keep": {
+            "k": 98,
+            "n": 125,
+            "rate": 0.784,
+            "wilson95": {
+              "lower": 0.7039729577824652,
+              "upper": 0.8470918985912055
+            }
+          },
+          "exclude": {
+            "k": 14,
+            "n": 125,
+            "rate": 0.112,
+            "wilson95": {
+              "lower": 0.06789838942002796,
+              "upper": 0.1792383560976334
+            }
+          }
+        },
+        "S": {
+          "n": 125,
+          "decisions": {
+            "exclude": 71,
+            "keep": 31,
+            "mismatch": 0,
+            "investigate": 23,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 31,
+            "n": 125,
+            "rate": 0.248,
+            "wilson95": {
+              "lower": 0.18056747174955892,
+              "upper": 0.3304594866794377
+            }
+          },
+          "exclude": {
+            "k": 71,
+            "n": 125,
+            "rate": 0.568,
+            "wilson95": {
+              "lower": 0.4804150136010523,
+              "upper": 0.6515300928546153
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "decisions": {
+            "exclude": 69,
+            "keep": 21,
+            "mismatch": 2,
+            "investigate": 32,
+            "wait": 0,
+            "failure": 1
+          },
+          "keep": {
+            "k": 21,
+            "n": 125,
+            "rate": 0.168,
+            "wilson95": {
+              "lower": 0.1125882142751522,
+              "upper": 0.2432092071471766
+            }
+          },
+          "exclude": {
+            "k": 69,
+            "n": 125,
+            "rate": 0.552,
+            "wilson95": {
+              "lower": 0.46456810359166034,
+              "upper": 0.6363310954626739
+            }
+          }
+        },
+        "I": {
+          "n": 125,
+          "decisions": {
+            "exclude": 71,
+            "keep": 15,
+            "mismatch": 0,
+            "investigate": 39,
+            "wait": 0,
+            "failure": 0
+          },
+          "keep": {
+            "k": 15,
+            "n": 125,
+            "rate": 0.12,
+            "wilson95": {
+              "lower": 0.0740858886371493,
+              "upper": 0.1885738105811788
+            }
+          },
+          "exclude": {
+            "k": 71,
+            "n": 125,
+            "rate": 0.568,
+            "wilson95": {
+              "lower": 0.4804150136010523,
+              "upper": 0.6515300928546153
+            }
+          }
+        }
+      },
+      "primary": {
+        "eFalseExclusionRate": {
+          "k": 14,
+          "n": 125,
+          "rate": 0.112,
+          "wilson95": {
+            "lower": 0.06789838942002796,
+            "upper": 0.1792383560976334
+          }
+        },
+        "iExclusionRecall": {
+          "k": 71,
+          "n": 125,
+          "rate": 0.568,
+          "wilson95": {
+            "lower": 0.4804150136010523,
+            "upper": 0.6515300928546153
+          }
+        },
+        "strictEiAccuracy": {
+          "k": 169,
+          "n": 250,
+          "rate": 0.676,
+          "wilson95": {
+            "lower": 0.6157027834537848,
+            "upper": 0.7309702951238187
+          }
+        }
+      },
+      "eiOutcomes": {
+        "E": {
+          "correct": 98,
+          "wrongDecision": 14,
+          "abstention": 11,
+          "error": 2
+        },
+        "I": {
+          "correct": 71,
+          "wrongDecision": 15,
+          "abstention": 39,
+          "error": 0
+        }
+      },
+      "coverage": {
+        "eiKeep": {
+          "k": 113,
+          "n": 250,
+          "rate": 0.452,
+          "wilson95": {
+            "lower": 0.39149743948847066,
+            "upper": 0.5139553572630919
+          }
+        },
+        "eiExclude": {
+          "k": 85,
+          "n": 250,
+          "rate": 0.34,
+          "wilson95": {
+            "lower": 0.2840965884370376,
+            "upper": 0.4007460674015046
+          }
+        }
+      },
+      "descriptive": {
+        "S": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 71,
+            "n": 125,
+            "rate": 0.568,
+            "wilson95": {
+              "lower": 0.4804150136010523,
+              "upper": 0.6515300928546153
+            }
+          }
+        },
+        "C": {
+          "n": 125,
+          "exclusionRate": {
+            "k": 69,
+            "n": 125,
+            "rate": 0.552,
+            "wilson95": {
+              "lower": 0.46456810359166034,
+              "upper": 0.6363310954626739
+            }
+          }
+        }
+      },
+      "cost": {
+        "rows": 500,
+        "totalUsd": 0.44442599999999977,
+        "p50Usd": 0.000567,
+        "p95Usd": 0.002679
+      },
+      "latencyMs": {
+        "p50": 5094.4675419999985,
+        "p95": 24785.295458000037
+      }
+    }
+  },
+  "paired": {
+    "definition": "Strict E/I correctness on E and I rows; gains = baseline wrong and spot correct, losses = baseline correct and spot wrong.",
+    "rawVsSpot": {
+      "n": 250,
+      "gains": 15,
+      "losses": 29,
+      "net": -14,
+      "bothCorrect": 154,
+      "bothWrong": 52
+    },
+    "guidedVsSpot": {
+      "n": 250,
+      "gains": 0,
+      "losses": 23,
+      "net": -23,
+      "bothCorrect": 169,
+      "bothWrong": 58
+    }
+  }
+}
