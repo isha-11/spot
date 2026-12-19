@@ -18,7 +18,19 @@ export async function serverGet<T>(path: string): Promise<ApiResult<T>> {
   }
 }
 
+export const STATIC_DEMO = process.env.NEXT_PUBLIC_SPOT_STATIC === '1';
+
+async function sandbox<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<ApiResult<T>> {
+  try {
+    const { pagesRequest } = await import('./pages-sandbox');
+    return pagesRequest<T>(method, path, body);
+  } catch (e) {
+    return { ok: false, status: 0, error: e instanceof Error ? e.message : 'Sandbox error' };
+  }
+}
+
 export async function clientPost<T>(path: string, body?: unknown): Promise<ApiResult<T>> {
+  if (STATIC_DEMO) return sandbox<T>('POST', path, body);
   try {
     const res = await fetch(path, {
       method: 'POST',
@@ -34,6 +46,7 @@ export async function clientPost<T>(path: string, body?: unknown): Promise<ApiRe
 }
 
 export async function clientGet<T>(path: string): Promise<ApiResult<T>> {
+  if (STATIC_DEMO) return sandbox<T>('GET', path);
   try {
     const res = await fetch(path, { cache: 'no-store' });
     const json: unknown = await res.json().catch(() => null);
