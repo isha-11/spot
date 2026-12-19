@@ -105,3 +105,45 @@ describe('claimIssue generic counterexamples', () => {
     expect(claimIssue(input(), f('q3', 'The query asks to save money, which is unrelated.'))).toBeNull();
   });
 });
+
+describe('claimIssue cited source ids', () => {
+  const cited = ['q1', 'f1', 'a1', 'p1'];
+  const ok = (reason: string, factIds = cited) => claimIssue(input(), f('q1', reason, { factIds }));
+  it('allows exact references, including possessive, to real cited ids', () => {
+    expect(ok('Business fact f1’s B2B wording matches ad a1 and page p1.')).toBeNull();
+    expect(ok("Fact F1's text and ad a1's headline fit page p1's offer.")).toBeNull();
+  });
+  it('rejects unknown, uncited and partial ids', () => {
+    expect(ok('Fact f9 covers it.')).not.toBeNull();
+    expect(ok('Fact f2 covers it.')).not.toBeNull();
+    expect(ok('Page p1 covers it.', ['q1', 'f1'])).not.toBeNull();
+    expect(ok('Fact f1x covers it.')).not.toBeNull();
+    expect(ok('Fact f1-2 covers it.')).not.toBeNull();
+  });
+  it('does not let an id launder numbers or metrics', () => {
+    expect(ok('Fact f1 shows 9 clicks.')).not.toBeNull();
+    expect(ok('Fact f1 shows 1 clicks.')).not.toBeNull();
+    expect(ok('Ad a1 got 500 clicks.')).not.toBeNull();
+  });
+  it('does not treat numeric-only ids as references', () => {
+    const inp = input();
+    inp.business.facts.push({ id: '77', text: 'Plain note.' });
+    expect(claimIssue(inp, f('q1', 'Note 77 applies.', { factIds: ['q1', '77'] }))).not.toBeNull();
+  });
+});
+
+describe('claimIssue sales cycle', () => {
+  it('grounds cycle durations in salesCycleDays when stated as the cycle', () => {
+    expect(issue('q1', '21 days observed exceeds the 14-day sales cycle.')).toBeNull();
+    expect(issue('q1', 'The sales cycle is 14 days.')).toBeNull();
+    expect(issue('q1', 'A 2 week sales cycle is typical.')).toBeNull();
+    expect(issue('q3', '3 days observed is well under the 14-day sales cycle.')).toBeNull();
+  });
+  it('rejects wrong or confused cycle claims', () => {
+    expect(issue('q1', 'The 10-day sales cycle is long.')).toMatch(/^reason: /);
+    expect(issue('q1', '14 days observed so far, within the sales cycle.')).toMatch(/^reason: /);
+    expect(issue('q1', '14 days observed.')).toMatch(/^reason: /);
+    expect(issue('q1', 'Observed for 14 days, the sales cycle.')).toMatch(/^reason: /);
+    expect(issue('q1', 'The sales cycle is 14 clicks.')).toMatch(/^reason: /);
+  });
+});
