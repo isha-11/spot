@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost } from './api';
@@ -116,10 +115,10 @@ export function TurnView({ turnId }: { turnId: string }) {
   return (
     <div className={s.paper}>
       <header className={s.hero}>
-        <p className={s.eyebrow}>{name ? `${name} · ` : ''}Search review · <Link href="/how-it-works" className={s.inlineLink}>How Spot works</Link></p>
+        <p className={s.eyebrow}>Search review</p>
         <h1 className={s.title}>{name ? `Review ${name}’s searches` : 'Review searches'}</h1>
         {audit?.findings && !working ? (
-          <p className={s.lede}>Each search below has a recommended next move. Nothing changes until you approve.</p>
+          <p className={s.lede}>Each search below has a recommended next move.</p>
         ) : null}
         <p className={s.demo}>Demo: made-up business and numbers. No real spend.</p>
         {readOnly ? <p className={s.readonly} role="status">Read only. You can look, but nothing here can be changed.</p> : null}
@@ -184,7 +183,6 @@ export function TurnView({ turnId }: { turnId: string }) {
           <p className={s.fine}>{g.blurb} <span className={s.consequence}>{g.consequence}</span></p>
           {g.decision === 'exclude' && g.rows.some((r) => canDecide(r, readOnly)) ? (
             <div className={s.explain}>
-              <p><b>Approve block</b> asks the ad account to stop showing your ad for that one exact search, in its group of ads. Spot then checks the account to confirm.</p>
               <p><b>Reject</b> means not now. The search keeps running and nothing changes. It is not a block.</p>
             </div>
           ) : null}

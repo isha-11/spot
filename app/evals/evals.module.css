@@ -1,28 +1,25 @@
 .root {
-  --ivory: #fbf6ea;
-  --paper: #fffdf7;
-  --forest: #1f4d36;
+  --ivory: var(--bg);
+  --paper: var(--card);
+  --forest: var(--accent);
   --forest-soft: #e3ecdf;
-  --forest-ink: #163828;
-  --ink: #26241e;
-  --muted: #655f50;
-  --rule: #e4dcc6;
-  --rust: #b4531f;
+  --forest-ink: var(--ink);
+  --rule: var(--line);
+  --rust: var(--orange);
   --rust-bg: #f9e6d9;
-  --amber: #8a5a00;
+  --amber: var(--warn);
   --amber-bg: #fbefd2;
-  --red: #9b2c22;
+  --red: var(--bad);
   --red-bg: #f8e3df;
-  --serif: Georgia, 'Times New Roman', serif;
   max-width: 70rem;
   margin: 0 auto;
-  background: var(--ivory);
   color: var(--ink);
-  border-radius: 14px;
-  padding: clamp(1.4rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) 3rem;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
-  font-size: 1rem;
-  line-height: 1.6;
+  padding: 0 0 3rem;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .root h1,
@@ -36,7 +33,7 @@
 }
 
 .root h1 {
-  font-size: clamp(1.9rem, 4.5vw, 2.9rem);
+  font-size: clamp(2rem, 5vw, 3.2rem);
   margin: 0 0 1rem;
   max-width: 24ch;
 }
@@ -52,8 +49,8 @@
 }
 
 .hero {
-  padding-bottom: 1.8rem;
-  border-bottom: 1px solid var(--rule);
+  padding: 2rem 0 1.5rem;
+  border-bottom: 2px solid var(--ink);
 }
 
 .eyebrow {
@@ -68,7 +65,7 @@
 .lede {
   font-size: clamp(1.05rem, 1.6vw, 1.2rem);
   max-width: 46rem;
-  color: var(--forest-ink);
+  color: var(--muted);
   margin: 0 0 1rem;
 }
 
@@ -88,7 +85,7 @@
 }
 
 .section {
-  padding: 2.6rem 0 0.4rem;
+  padding: 1.75rem 0 1rem;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -252,7 +249,7 @@
 
 .bigNumber small {
   display: block;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.8rem;
   color: var(--muted);
   margin-top: 0.15rem;
@@ -571,10 +568,7 @@
 }
 
 @media (max-width: 40rem) {
-  .root {
-    border-radius: 0;
-  }
-
+  
   .root th,
   .root td {
     padding: 0.5rem 0.6rem;
@@ -622,11 +616,38 @@
 
 .tiles small {
   display: block;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.8rem;
   color: var(--muted);
 }
 
 .subhead {
   margin: 1.6rem 0 0.6rem !important;
+}
+
+.results { padding-top: 1.5rem; }
+
+@media (max-width: 30rem) {
+  .tiles dd { font-size: 1.8rem; }
+  .tiles,
+  .actions,
+  .twoCol,
+  .systemGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .callout,
+  .note,
+  .systemCard,
+  .details summary {
+    min-width: 0;
+  }
+  .command {
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .matrix tbody th,
+  .matrix thead th:first-child {
+    min-width: 7rem;
+  }
 }
