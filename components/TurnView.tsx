@@ -189,8 +189,7 @@ export function TurnView({ turnId }: { turnId: string }) {
   return (
     <div className={s.paper}>
       <header className={s.hero}>
-        <p className={s.eyebrow}>Search review</p>
-        <h1 className={s.title}>{name && !navigating ? `Review ${name}’s searches` : 'Review searches'}</h1>
+        <h1 className={s.title}>{name && !navigating ? `Search review: ${name}` : 'Search review'}</h1>
         {hasFindings && !outdated ? <p className={s.lede}>Each search below has a recommended next move.</p> : null}
         <p className={s.demo}>Demo: made-up business and numbers. No real spend.</p>
         {outdated ? (
