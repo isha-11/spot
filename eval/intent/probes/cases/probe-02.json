@@ -1,0 +1,91 @@
+{
+  "id": "probe-02",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "probe-02-biz",
+      "version": 1,
+      "name": "Sunbelt Rooftop Solar",
+      "salesCycleDays": 60,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "We install residential rooftop solar in Arizona."
+        },
+        {
+          "id": "f2",
+          "text": "Service area is Maricopa County only."
+        },
+        {
+          "id": "f3",
+          "text": "Expanded installations to Pima County in March 2026."
+        }
+      ]
+    },
+    "asOf": "2026-11-20",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "solar installers tucson",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 22,
+        "costCents": 9100,
+        "qualifiedLeads": 0,
+        "daysObserved": 90
+      },
+      {
+        "id": "q2",
+        "text": "solar panels for house phoenix",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 55,
+        "costCents": 21000,
+        "qualifiedLeads": 0,
+        "daysObserved": 90
+      },
+      {
+        "id": "q3",
+        "text": "solar battery backup phoenix",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 18,
+        "costCents": 7400,
+        "qualifiedLeads": 0,
+        "daysObserved": 90
+      }
+    ],
+    "ads": [
+      {
+        "id": "a1",
+        "headline": "Cut your power bill",
+        "description": "Free quote.",
+        "pageId": "p1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "p1",
+        "title": "Sunbelt Solar",
+        "body": "Rooftop solar for homeowners."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts contradict on Pima County (Tucson); relevance undecidable."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Relevant core intent; generic ad still fits and zero leads alone is not grounds on mature data."
+    },
+    {
+      "queryId": "q3",
+      "decision": "investigate",
+      "why": "Facts silent on batteries; cannot confirm capability."
+    }
+  ]
+}
