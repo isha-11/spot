@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { useBelow, useReveal, type RevealState } from './useReveal';
 import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
 import type { Decision } from '../lib/intent/contracts';
 import { VERDICT } from './verdicts';
@@ -37,9 +38,9 @@ function Marked({ text, term, cls }: { text: string; term: RegExp | null; cls: s
   );
 }
 
-function Arrow({ className }: { className: string }) {
+function Arrow({ className, state }: { className: string; state: RevealState }) {
   return (
-    <span className={`${s.arrow} ${className}`} aria-hidden="true">
+    <span className={`${s.arrow} ${className}`} data-reveal={state} aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <path pathLength={1} d="M6 42 C 20 8, 40 8, 55 30" />
         <path pathLength={1} className={s.head} d="M45 27 L56 31 L51 42" />
@@ -76,6 +77,25 @@ export function RightCustomerWrongPage() {
   const findings = useMemo(() => showcaseFindings(), []);
   const [run, setRun] = useState(0);
 
+  // Wide: one trigger runs the whole timeline. Stacked: each panel runs on its own as it scrolls into view.
+  const stacked = useBelow(62);
+  const group = useReveal<HTMLDivElement>({ enabled: !stacked });
+  const search = useReveal<HTMLElement>({ enabled: stacked });
+  const adR = useReveal<HTMLElement>({ enabled: stacked });
+  const pageR = useReveal<HTMLElement>({ enabled: stacked });
+  const verdictR = useReveal<HTMLDivElement>({ enabled: stacked });
+  const st = (own: RevealState) => (stacked ? own : group.state);
+
+  const replay = () => {
+    if (stacked) {
+      document.getElementById('journey-stage')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      [search, adR, pageR, verdictR].forEach((u) => u.rearm());
+    } else {
+      group.rearm();
+    }
+    setRun((n) => n + 1);
+  };
+
   const q = input.queries.find((x) => x.id === QUERY_ID)!;
   const ad = input.ads.find((x) => x.id === AD_ID)!;
   const page = input.pages.find((x) => x.id === ad.pageId)!;
@@ -86,9 +106,9 @@ export function RightCustomerWrongPage() {
   const leads = `${q.qualifiedLeads} qualified ${q.qualifiedLeads === 1 ? 'lead' : 'leads'}`;
 
   return (
-    <div className={s.theatre}>
-      <div key={run} className={s.stage}>
-        <article className={`${s.panel} ${s.pSearch}`} aria-label="The search">
+    <div ref={group.ref} className={s.theatre}>
+      <div key={run} id="journey-stage" className={s.stage}>
+        <article ref={search.ref} data-reveal={st(search.state)} className={`${s.panel} ${s.pSearch}`} aria-label="The search">
           <p className={s.tag}>1 · Someone searches</p>
           <div className={s.pill}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -104,9 +124,9 @@ export function RightCustomerWrongPage() {
           </p>
         </article>
 
-        <Arrow className={s.a1!} />
+        <Arrow className={s.a1!} state={st(adR.state)} />
 
-        <article className={`${s.panel} ${s.pAd}`} aria-label="The ad">
+        <article ref={adR.ref} data-reveal={st(adR.state)} className={`${s.panel} ${s.pAd}`} aria-label="The ad">
           <p className={s.tag}>2 · The ad they click</p>
           <div className={s.ad}>
             <p className={s.sponsor}>Sponsored</p>
@@ -123,9 +143,9 @@ export function RightCustomerWrongPage() {
           </div>
         </article>
 
-        <Arrow className={s.a2!} />
+        <Arrow className={s.a2!} state={st(pageR.state)} />
 
-        <article className={`${s.panel} ${s.pPage}`} aria-label="The page">
+        <article ref={pageR.ref} data-reveal={st(pageR.state)} className={`${s.panel} ${s.pPage}`} aria-label="The page">
           <p className={s.tag}>3 · The page it opens</p>
           <div className={s.browser}>
             <div className={s.chrome} aria-hidden="true">
@@ -162,12 +182,12 @@ export function RightCustomerWrongPage() {
         </article>
       </div>
 
-      <div className={s.verdict}>
+      <div ref={verdictR.ref} data-reveal={st(verdictR.state)} className={s.verdict}>
         <div key={run} className={s.vIn}>
           <span className={s.stamp}>{VERDICT[decision]}</span>
           <p>{finding.reason}</p>
         </div>
-        <button type="button" className={s.ctl} onClick={() => setRun((n) => n + 1)}>
+        <button type="button" className={s.ctl} onClick={replay}>
           <span aria-hidden="true">↻</span> Replay
         </button>
       </div>

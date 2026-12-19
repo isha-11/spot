@@ -156,15 +156,21 @@
 }
 .replay:hover { border-color: var(--h-mint); color: var(--h-mint); background: color-mix(in srgb, var(--h-mint) 8%, transparent); }
 
+/* motion: settled by default. The machine plays when it enters view; each rule (stacked) or both rules (side by side)
+   stamp once the paper has fed and they are in view. Idle hides only with opacity so layout and measuring never shift. */
+.root { --rk: 0s; scroll-margin-top: 4.5rem; }
+.machine { scroll-margin-top: 4.5rem; }
+@media (min-width: 48rem) { .root { --rk: 1.3s; } }
 @media (prefers-reduced-motion: no-preference) {
-  .paper { animation: feed 0.9s steps(16, end) both; }
-  .stamp {
+  .machine[data-reveal='idle'] :is(.paper, .led) { opacity: 0; }
+  .rule[data-reveal='idle'] :is(.stamp, .totalNum) { opacity: 0; }
+  .machine[data-reveal='play'] .paper { animation: feed 0.9s steps(16, end) both; }
+  .machine[data-reveal='play'] .led { animation: blink 0.9s steps(2, end) 2; }
+  .rule[data-reveal='play'] .stamp {
     animation: land 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-    animation-delay: calc(1s + var(--r, 0) * 1.3s + var(--n, 0) * 0.3s);
+    animation-delay: calc(0.15s + var(--r, 0) * var(--rk) + var(--n, 0) * 0.3s);
   }
-  .totalNum { animation: thunk 0.3s ease-out both; animation-delay: calc(1.6s + var(--r, 0) * 1.3s); }
-  .led { animation: blink 0.9s steps(2, end) 2; }
-  .armed .paper, .armed .stamp, .armed .totalNum, .armed .led { animation-play-state: paused; }
+  .rule[data-reveal='play'] .totalNum { animation: thunk 0.3s ease-out both; animation-delay: calc(0.75s + var(--r, 0) * var(--rk)); }
 }
 @keyframes feed { from { transform: translateY(-100%); } to { transform: translateY(0); } }
 @keyframes land { from { opacity: 0; transform: scale(2.2) rotate(-18deg); } to { opacity: 0.92; } }
