@@ -15,7 +15,8 @@
     "seed": "tsx scripts/seed-showcase.ts",
     "eval": "tsx eval/cli.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "dotenv": "18.0.10",
