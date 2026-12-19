@@ -108,3 +108,14 @@ fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0.5rem 0; 
 .event pre { background: #f4f2ea; padding: 0.5rem; overflow: auto; max-height: 14rem; font-size: 0.78rem; }
 .ev-apply code, .ev-ledger code { color: var(--accent); }
 .ev-validator code, .ev-turn code { color: var(--warn); }
+
+/* Home page only: dark ink chrome around the landing story (page root carries data-home). */
+body:has([data-home]) { background: #070b09; color: #eef6f1; }
+body:has([data-home]) .site-header { background: #070b09; border-bottom-color: rgba(127, 240, 196, 0.2); }
+body:has([data-home]) .brand { color: #eef6f1; }
+body:has([data-home]) .site-nav a { color: #c9d9d0; }
+body:has([data-home]) .site-nav a:hover { border-bottom-color: #7ff0c4; color: #fff; }
+body:has([data-home]) .site-nav a[aria-current='page'] { border-bottom-color: #7ff0c4; }
+body:has([data-home]) .skip { color: #070b09; }
+body:has([data-home]) main.page { max-width: none; padding: 0; }
+body:has([data-home]) :focus-visible { outline-color: #7ff0c4; }
