@@ -144,11 +144,20 @@ describe('interpret', () => {
       expect(spot).toMatch(/optimisation is possible/);
     });
 
-    it('asks for specific reasons and words instead of digits for cited identifiers', async () => {
+    it('allows literal cited tokens but forbids invented numbers and savings claims', async () => {
+      const { raw, spot } = await systems();
+      expect(spot).toMatch(/repeat an identifier, size, schedule or other literal exactly as it appears/);
+      expect(spot).toMatch(/Never invent, estimate, compute or round a number/);
+      expect(spot).toMatch(/savings, ROI, guarantee or refund claims/);
+      expect(spot).toMatch(/Do not restate spend, click or lead metrics/);
+      expect(spot).not.toMatch(/Do not write digits/);
+      expect(spot).not.toMatch(/downstream|guard|rejects/i);
+      expect(raw).toContain('Do not write digits, numerical figures or savings claims in reason or question.');
+    });
+
+    it('asks for specific reasons', async () => {
       const { spot } = await systems();
       expect(spot).toMatch(/Make reason specific/);
-      expect(spot).toMatch(/say it in words/);
-      expect(spot).toMatch(/never compute or estimate a figure/i);
     });
 
     it('does not hardcode benchmark ids, names or numbers in the spot prompt', async () => {
