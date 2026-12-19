@@ -108,8 +108,7 @@ describe('guardFindings', () => {
   it('same text in a different ad group is not impacted', () => {
     const i = base();
     i.queries.push({ ...i.queries[1], id: 'q3', adGroupId: 'ag2' });
-    i.queries.push({ ...i.queries[0], id: 'q4', text: 'leaking faucet fix' }, { ...i.queries[0], id: 'q5', text: 'water heater install' });
-    const r = guardFindings(i, [fnd('q1', 'keep'), fnd('q2', 'exclude'), fnd('q3', 'keep'), fnd('q4', 'keep'), fnd('q5', 'keep')]);
+    const r = guardFindings(i, [fnd('q1', 'keep'), fnd('q2', 'exclude'), fnd('q3', 'keep')]);
     expect(r.findings[1].decision).toBe('exclude');
   });
 

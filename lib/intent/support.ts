@@ -107,29 +107,15 @@ function sentences(text: string): string[] {
 }
 
 interface Ctx {
-  generic: Set<string>;
   nameTokens: Set<string>;
 }
 
 function context(input: IntentInput): Ctx {
-  const df = (docs: string[]): Map<string, number> => {
-    const m = new Map<string, number>();
-    for (const d of docs) {
-      for (const t of new Set(rawTokens(d).map(canon))) m.set(t, (m.get(t) ?? 0) + 1);
-    }
-    return m;
-  };
-  const generic = new Set<string>();
-  const q = input.queries.map((x) => x.text);
-  const f = input.business.facts.map((x) => x.text);
-  if (q.length >= 3) for (const [t, n] of df(q)) if (n / q.length >= 0.5) generic.add(t);
-  if (f.length >= 4) for (const [t, n] of df(f)) if (n / f.length >= 0.4) generic.add(t);
-  for (const k of Object.keys(CONTRAST)) generic.delete(k);
   const nameTokens = new Set(rawTokens(input.business.name).map(canon));
-  return { generic, nameTokens };
+  return { nameTokens };
 }
 
-function alternatives(tokens: string[], ctx: Ctx, dropGeneric: boolean): string[][] {
+function alternatives(tokens: string[], ctx: Ctx): string[][] {
   const alts: string[][] = [];
   let cur: string[] = [];
   const flush = (): void => {
@@ -144,7 +130,6 @@ function alternatives(tokens: string[], ctx: Ctx, dropGeneric: boolean): string[
     if (STOP.has(t) || MARKERS.has(t)) continue;
     const c = canon(t);
     if (ctx.nameTokens.has(c)) continue;
-    if (dropGeneric && ctx.generic.has(c)) continue;
     cur.push(c);
   }
   flush();
@@ -167,14 +152,13 @@ function statementsOf(sentence: string, ctx: Ctx): Statement[] {
     const obj = toks.slice(mi + 1);
     if (obj.some((t) => ATTRIBUTE.has(t) || ATTRIBUTE.has(stem(t)))) return [];
     if (oi >= 0) return [];
-    const alts = alternatives(obj, ctx, true);
+    const alts = alternatives(obj, ctx);
     return alts.length > 0 ? [{ kind: 'negation', alts }] : [];
   }
   if (oi >= 0) {
     const after = toks.slice(oi + 1);
-    const picked = alternatives(after.length > 0 ? after : toks.slice(0, oi), ctx, false);
-    const allowed = picked.map((a) => a.filter((t) => !ctx.generic.has(t) || t in CONTRAST));
-    return allowed.some((a) => a.length > 0) ? [{ kind: 'only', alts: allowed }] : [];
+    const picked = alternatives(after.length > 0 ? after : toks.slice(0, oi), ctx);
+    return picked.some((a) => a.length > 0) ? [{ kind: 'only', alts: picked }] : [];
   }
   return [];
 }
@@ -212,7 +196,7 @@ function factUnits(text: string, ctx: Ctx): Unit[] {
   const qt = rawTokens(question);
   const ok =
     /^(does|do|did|is|are|will|can)$/.test(qt[0] ?? '') && !qt.some((t) => MARKERS.has(t) || t === 'only' || HEDGES.has(t));
-  const alts = ok ? alternatives(qt.slice(1), ctx, true) : [];
+  const alts = ok ? alternatives(qt.slice(1), ctx) : [];
   return [...units, { stmts: alts.length > 0 ? [{ kind: 'negation' as const, alts }] : [], positive: null }];
 }
 
