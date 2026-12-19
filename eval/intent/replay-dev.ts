@@ -44,7 +44,7 @@ export type Tally = { changed: number; correct: number; harmful: number; wrongTo
 export type ReplayDiagnostics = {
   /** query predictions across every slot, including slots whose original run errored */
   totalQueryPredictions: number;
-  /** predictions of slots whose original run errored; not replayed and not in the accuracy denominator */
+  /** predictions of slots whose original run errored; not replayed, scored as failures in accuracy */
   skippedErrorPredictions: number;
   replayedQueryPredictions: number;
   /** replayed predictions whose explanation the guard rewrote without changing the decision */
@@ -216,6 +216,10 @@ export function replay(o: ReplayOptions): ReplayResult {
         if (!(wasError && t.error)) fail(`${label}: trace error state differs from report`);
         errored++;
         diag.skippedErrorPredictions += c.input.queries.length;
+        // scorer only: an explicit failed run keeps the slot (even a whole repetition) in the accuracy denominator
+        const failed: IntentRun = { caseId: c.id, system: SYSTEM, runIndex: ri, raw: [], final: [], error: 'original run errored', costUsd: 0, latencyMs: 0 };
+        origRuns.push(failed);
+        newRuns.push({ ...failed });
         continue;
       }
 
@@ -295,7 +299,7 @@ export function formatReplay(r: ReplayResult): string {
   const codes = Object.entries(d.interventionsByCode);
   const lines = [
     `guard replay (dev, spot raw findings) from ${r.traceDir}`,
-    'note: deterministic guard checks only (no step 2 verification); accuracy denominator excludes predictions of originally errored slots',
+    'note: deterministic guard checks only (no step 2 verification); originally errored slots are not replayed but count as failures in the accuracy denominator',
     `slots ${r.slots}, replayed ${r.replayedSlots}, errored in original ${r.erroredSlots}`,
     row('decisions changed vs original', r.all),
     row('exclusion changes', r.exclusions),
