@@ -43,13 +43,13 @@ describe.runIf(dbAvailable)('intent runner', () => {
   });
   const excludeZero = () => decide((q) => (q.id === zero.id ? 'exclude' : 'keep'));
 
-  async function claimed(): Promise<{ id: string; turn: Awaited<ReturnType<typeof claimNextTurn>> }> {
+  async function claimed(inp: IntentInput = input): Promise<{ id: string; turn: Awaited<ReturnType<typeof claimNextTurn>> }> {
     const id = newTurnId();
     await query(
       `INSERT INTO turns (id, account_id, status, agent_version, model) VALUES ($1, 'acct_intent', 'queued', 'v1', 'deepseek/deepseek-v4.1-flash')`,
       [id],
     );
-    await withTransaction((c) => insertAudit(c, id, input, [], 'fp'));
+    await withTransaction((c) => insertAudit(c, id, inp, [], 'fp'));
     const turn = await claimNextTurn({ workerId: WORKER });
     expect(turn?.id).toBe(id);
     return { id, turn };
@@ -301,6 +301,170 @@ describe.runIf(dbAvailable)('intent runner', () => {
     expect([a.status, b.status].filter((s) => s === 'completed').length).toBeGreaterThanOrEqual(1);
     expect(await proposals(id)).toHaveLength(1);
     expect((await readEvents(id)).filter((e) => e.type === 'turn.completed')).toHaveLength(1);
+  });
+
+  describe('step 2 verification', () => {
+    const BAN = { id: 'f_ban', text: 'We do not sell anything related to zebra.' };
+    let input2: IntentInput;
+    const raw2 = () =>
+      input2.queries.map((q) =>
+        q.id === zero.id
+          ? { queryId: q.id, decision: 'exclude' as const, reason: 'r', factIds: [q.id, BAN.id] }
+          : { queryId: q.id, decision: 'keep' as const, reason: 'r', factIds: [] },
+      );
+    const verdict = (relevance: string): CompleteResponse => ({
+      content: JSON.stringify({
+        results: [
+          {
+            queryId: zero.id,
+            relevance,
+            evidence: relevance === 'explicit_boundary' ? { factId: BAN.id, quote: BAN.text } : null,
+          },
+        ],
+      }),
+      toolCalls: [],
+      usage: { inputTokens: 40, outputTokens: 10, costUsd: 0.02 },
+    });
+    const step1 = () => respond(raw2());
+    const two = (second: (r: CompleteRequest) => Promise<CompleteResponse>) => {
+      const calls: CompleteRequest[] = [];
+      return {
+        calls,
+        complete: async (r: CompleteRequest) => {
+          calls.push(r);
+          return calls.length === 1 ? step1() : second(r);
+        },
+      };
+    };
+
+    beforeAll(() => {
+      input2 = { ...input, business: { ...input.business, facts: [...input.business.facts, BAN] } };
+    });
+
+    it('verifies a candidate exclusion with a recorded step 2 and spends both steps', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => verdict('explicit_boundary'));
+      const result = await run(turn!, m.complete);
+      expect(result.status).toBe('completed');
+      expect(result.proposals).toHaveLength(1);
+      expect(m.calls).toHaveLength(2);
+      expect(m.calls[1]!.step).toBe(2);
+      const events = await readEvents(id);
+      expect(events.filter((e) => e.type === 'model.response').map((e) => e.payload.step)).toEqual([1, 2]);
+      expect(events.filter((e) => e.type === 'model.request').map((e) => e.payload.step)).toEqual([1, 2]);
+      const row = await turnRow(id);
+      expect(row.tokens_in).toBe(160);
+      expect(Number(row.cost_usd)).toBeCloseTo(0.03, 4);
+    });
+
+    it('an unverified candidate stays downgraded when step 2 does not confirm it', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => verdict('unknown'));
+      const result = await run(turn!, m.complete);
+      expect(result.status).toBe('completed');
+      expect(result.proposals).toEqual([]);
+      expect(await proposals(id)).toHaveLength(0);
+    });
+
+    it('falls back to the unverified result when the provider fails in step 2', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => {
+        throw new Error('provider down');
+      });
+      const result = await run(turn!, m.complete);
+      expect(result.status).toBe('completed');
+      expect(result.proposals).toEqual([]);
+      const events = await readEvents(id);
+      expect(events.filter((e) => e.type === 'model.response').map((e) => e.payload.step)).toEqual([1]);
+      expect(Number((await turnRow(id)).cost_usd)).toBeCloseTo(0.01, 4);
+    });
+
+    it('recovers a crash after step 1 by calling only step 2', async () => {
+      const { id, turn } = await claimed(input2);
+      await appendEvent(id, 'model.request', { step: 1 });
+      await appendEvent(id, 'model.response', {
+        step: 1,
+        content: step1().content,
+        toolCalls: [],
+        usage: USAGE,
+      });
+      await query('UPDATE turns SET cost_usd = 0.01, tokens_in = 120, tokens_out = 30 WHERE id = $1', [id]);
+      const calls: CompleteRequest[] = [];
+      const result = await run(turn!, async (r) => {
+        calls.push(r);
+        return verdict('explicit_boundary');
+      });
+      expect(calls.map((c) => c.step)).toEqual([2]);
+      expect(result.proposals).toHaveLength(1);
+      expect(Number((await turnRow(id)).cost_usd)).toBeCloseTo(0.03, 4);
+    });
+
+    it('recovers a crash after step 2 with no model calls and no extra spend', async () => {
+      const { id, turn } = await claimed(input2);
+      for (const [step, r] of [
+        [1, step1()],
+        [2, verdict('explicit_boundary')],
+      ] as const) {
+        await appendEvent(id, 'model.request', { step });
+        await appendEvent(id, 'model.response', { step, content: r.content, toolCalls: [], usage: r.usage });
+      }
+      await query('UPDATE turns SET cost_usd = 0.03 WHERE id = $1', [id]);
+      const result = await run(turn!, async () => {
+        throw new Error('must not be called');
+      });
+      expect(result.proposals).toHaveLength(1);
+      expect(Number((await turnRow(id)).cost_usd)).toBeCloseTo(0.03, 4);
+    });
+
+    it('lease loss during step 2 returns lease_lost and records nothing', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => {
+        await query(`UPDATE turns SET lease_owner = 'someone-else' WHERE id = $1`, [id]);
+        return verdict('explicit_boundary');
+      });
+      const result = await run(turn!, m.complete);
+      expect(result.status).toBe('lease_lost');
+      expect(await proposals(id)).toHaveLength(0);
+      expect((await readEvents(id)).filter((e) => e.type === 'model.response').map((e) => e.payload.step)).toEqual([1]);
+      expect((await turnRow(id)).status).toBe('running');
+    });
+
+    it('does not run step 2 when step 1 already hit the cap', async () => {
+      const { id, turn } = await claimed(input2);
+      const calls: CompleteRequest[] = [];
+      const result = await run(
+        turn!,
+        async (r) => {
+          calls.push(r);
+          return respond(raw2(), { ...USAGE, costUsd: 0.5 });
+        },
+        { runCapUsd: 0.25 },
+      );
+      expect(calls).toHaveLength(1);
+      expect(result).toMatchObject({ status: 'failed', error: 'run_cap_reached' });
+      expect(await proposals(id)).toHaveLength(0);
+    });
+
+    it('fails on the total cap after step 2 and creates no proposal, but keeps the spend', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => ({ ...verdict('explicit_boundary'), usage: { inputTokens: 1, outputTokens: 1, costUsd: 0.3 } }));
+      const result = await run(turn!, m.complete, { runCapUsd: 0.25 });
+      expect(m.calls).toHaveLength(2);
+      expect(result).toMatchObject({ status: 'failed', error: 'run_cap_reached' });
+      expect(await proposals(id)).toHaveLength(0);
+      expect(Number((await turnRow(id)).cost_usd)).toBeCloseTo(0.31, 4);
+    });
+
+    it('does not swallow a persistence failure while recording step 2 as a provider error', async () => {
+      const { id, turn } = await claimed(input2);
+      const m = two(async () => {
+        await query(`UPDATE turns SET status = 'failed' WHERE id = $1`, [id]);
+        return verdict('explicit_boundary');
+      });
+      const result = await run(turn!, m.complete);
+      expect(result.status).not.toBe('completed');
+      expect(await proposals(id)).toHaveLength(0);
+    });
   });
 
   it('turns without an audit keep the legacy path', async () => {

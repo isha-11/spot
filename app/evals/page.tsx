@@ -548,7 +548,7 @@ function PlainResults({ rows, kinds }: { rows: Row[]; kinds: Record<string, stri
     const d = s.delta;
     if (d.preventedHarmfulExclusions > 0 || d.introducedHarmfulExclusions > 0) {
       lines.push(
-        `The guard on ${disp(name)} removed ${plural(d.preventedHarmfulExclusions, 'wrong block')} that the model alone made${
+        `The guard on ${disp(name)} removed ${plural(d.preventedHarmfulExclusions, 'wrong block')} from its first answer${
           d.introducedHarmfulExclusions > 0 ? ` and introduced ${plural(d.introducedHarmfulExclusions, 'new one')}` : ''
         }.`,
       );
@@ -763,6 +763,7 @@ export default function EvalsPage() {
   const pairCount = new Set(cases.filter((c) => c.pairId).map((c) => c.pairId)).size;
   const passes = Math.max(0, ...rows.map((r) => r.s.runIndexes.length));
   const mixedPasses = new Set(rows.map((r) => r.s.runIndexes.length)).size > 1;
+  const v = report.verification;
 
   return (
     <div className={styles.root}>
@@ -832,7 +833,7 @@ export default function EvalsPage() {
       <Section id="systems" eyebrow="Method" title="What each system does">
         <p className={styles.body}>
           Systems come in three kinds: a simple rule with no AI, an AI model on its own, and the AI model followed by a code guard that re-checks its answers against the case before they count.
-          “Raw” means what the system first produced; “final” is what would reach the account after any guard.
+          “Raw” means what the system first produced. “Final” is what a person sees after any guard, before any manual approval. It does not go to the ad account on its own.
         </p>
       </Section>
       <Section id="guard" eyebrow="The safeguard" title="What the guard changed">
@@ -840,6 +841,28 @@ export default function EvalsPage() {
           The guard is ordinary code that checks the model&apos;s answer against the case input and overrides it when the evidence does not support the answer.
           {llm.length === 0 ? ' This report has no model runs yet, so no guard effect is shown.' : ' Below, raw is the model alone and final is after the guard.'}
         </p>
+        <div className={styles.callout} role="note">
+          <strong>Hard checks, then a second look</strong>
+          <ul>
+            <li>Hard checks are fixed code rules. They compare the answer with the case input.</li>
+            {v ? (
+              <>
+                <li>
+                  This report also used a second look at unclear proposed blocks. It runs only when the code can’t tell from the wording whether a cited business fact rules out this search. A second call to the same model does not see the first answer. It must quote the business fact that supports the block. If it cannot, the block is stopped.
+                </li>
+                <li>
+                  In this report: {plural(v.attempts, 'second call')}, {plural(v.candidates, 'block')} sent for a second look, {v.verified} confirmed by the model (not proven), {plural(v.failures, 'failed call')}, {plural(v.redactedExplanations, 'explanation')} withheld. Cost and time below include the second calls.
+                </li>
+              </>
+            ) : (
+              <li>
+                This report has no second-look data, so no second-look results are shown. Results here come from what the report recorded.
+              </li>
+            )}
+            <li>The second look is an extra filter, not proof. The same model can repeat the same mistake. It cannot override the checks for qualified leads, blocking other searches, or approval.</li>
+            <li>If the explanation for a block can’t be verified, the block is always stopped. Only for keep, wait or fix-the-page answers with complete citations may unverifiable wording be withheld without changing the recommendation.</li>
+          </ul>
+        </div>
         <Disclosure title="Raw versus final, per system">
           <RawVsFinal rows={rows} kinds={kinds} />
         </Disclosure>
@@ -865,6 +888,7 @@ export default function EvalsPage() {
           <Failures cases={cases} rows={rows} />
         </Disclosure>
         <Disclosure title="Cost and timing">
+          {v ? <p className={styles.small}>Spot’s cost and time include its second calls.</p> : null}
           <CostTiming rows={rows} report={report} />
         </Disclosure>
         <Disclosure title="Reproduce this report">

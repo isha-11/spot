@@ -2,6 +2,7 @@ import { query, withTransaction } from '../lib/db';
 import { appendEvent, readEvents } from '../lib/events';
 import type { CompleteRequest, CompleteResponse, LlmToolCall, LlmUsage } from '../lib/llm';
 import { guardFindings } from '../lib/intent/guard';
+import { reviewFindings, type ReviewResult } from '../lib/intent/review';
 import { interpret } from '../lib/intent/interpret';
 import { finishAudit, loadAudit, type StoredAudit } from '../lib/intent/store';
 import type { TurnEvent } from '../lib/types';
@@ -115,6 +116,14 @@ export class RunCapError extends Error {
   }
 }
 
+/** The model provider call itself failed or the recorded response is unusable; no state was lost. */
+export class ModelStepError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'ModelStepError';
+  }
+}
+
 export type ModelStep = 1 | 2;
 
 function sanitizeUsage(u: unknown): LlmUsage {
@@ -131,7 +140,8 @@ function eventStep(payload: Record<string, unknown>): number {
  * One durable model step. Replays the recorded response for this exact step (events without a
  * step count as step 1); otherwise checks the cap, records the request, calls the model, and
  * records the response together with its spend under the lease. Throws LeaseLostError,
- * RunCapError (before the call) or whatever the provider throws. Never swallows them.
+ * RunCapError (before the call), ModelStepError for provider failures or an unusable recording,
+ * and persistence errors as they are. Never swallows them.
  */
 export async function runModelStep(
   env: IntentRunEnv,
@@ -144,7 +154,7 @@ export async function runModelStep(
   const recorded = [...events].reverse().find((e) => e.type === 'model.response' && eventStep(e.payload) === step);
   if (recorded) {
     const { content, toolCalls } = recorded.payload;
-    if (typeof content !== 'string' || !Array.isArray(toolCalls)) throw new Error('recorded response invalid');
+    if (typeof content !== 'string' || !Array.isArray(toolCalls)) throw new ModelStepError('recorded response invalid');
     return {
       response: { content, toolCalls: toolCalls as LlmToolCall[], usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 } },
       replayed: true,
@@ -156,7 +166,13 @@ export async function runModelStep(
   await env.appendOwnedEvent('model.request', { model: env.model, step, ...meta });
 
   if (env.isLeaseLost()) throw new LeaseLostError();
-  const response = await env.complete(request);
+  let response: CompleteResponse;
+  try {
+    response = await env.complete(request);
+  } catch (error) {
+    if (error instanceof LeaseLostError) throw error;
+    throw new ModelStepError('model call failed', { cause: error });
+  }
   if (env.isLeaseLost()) throw new LeaseLostError();
 
   const usage = sanitizeUsage(response?.usage);
@@ -212,15 +228,16 @@ export async function runIntentTurn(env: IntentRunEnv, audit: StoredAudit): Prom
       replayed = step.replayed;
       return step.response;
     } catch (error) {
-      if (error instanceof LeaseLostError || error instanceof RunCapError) pending = error;
+      if (!(error instanceof ModelStepError)) pending = error;
       throw error;
     }
   };
 
   const startedAt = Date.now();
   const result = await interpret(audit.input, { mode: 'spot', model: env.model, complete: completeFn });
-  if (pending instanceof LeaseLostError || env.isLeaseLost()) throw new LeaseLostError();
   if (pending instanceof RunCapError) return fail('run_cap_reached');
+  if (pending) throw pending;
+  if (env.isLeaseLost()) throw new LeaseLostError();
   env.logger(`intent turn ${turnId} model ${env.model} (${Date.now() - startedAt}ms${replayed ? ', replayed' : ''})`);
 
   const cost = await readCost(turnId);
@@ -229,12 +246,41 @@ export async function runIntentTurn(env: IntentRunEnv, audit: StoredAudit): Prom
 
   if (env.runCapUsd > 0 && cost >= env.runCapUsd) return fail('run_cap_reached');
 
-  const guarded = guardFindings(audit.input, result.findings, audit.existing);
+  let reviewPending: unknown = null;
+  let reviewed: ReviewResult;
+  try {
+    reviewed = await reviewFindings(audit.input, result.findings, audit.existing, {
+      model: env.model,
+      complete: async (request) => {
+        try {
+          return (await runModelStep(env, 2, request, { mode: 'verify' })).response;
+        } catch (error) {
+          if (!(error instanceof ModelStepError)) reviewPending = error;
+          throw error;
+        }
+      },
+    });
+  } catch (error) {
+    if (reviewPending || !(error instanceof ModelStepError)) throw reviewPending ?? error;
+    env.logger(`intent turn ${turnId} verification unavailable`, error);
+    reviewed = {
+      ...guardFindings(audit.input, result.findings, audit.existing),
+      verified: [],
+      verificationError: 'model call failed',
+    };
+  }
+  if (reviewPending) throw reviewPending;
+  if (env.isLeaseLost()) throw new LeaseLostError();
+
+  const total = await readCost(turnId);
+  if (env.runCapUsd > 0 && total >= env.runCapUsd) return fail('run_cap_reached');
+
+  const guarded = reviewed;
   if (guarded.findings.length !== audit.input.queries.length) {
     return fail(guarded.blocked[0]?.reason ?? 'guard_rejected_output');
   }
 
   const committed = await commitAudit(env, result.findings, guarded.findings, guarded.blocked);
   for (const e of committed.events) await env.notify(turnId, e.seq, e.type);
-  return { status: 'completed', proposals: committed.ids, costUsd: cost };
+  return { status: 'completed', proposals: committed.ids, costUsd: total };
 }
