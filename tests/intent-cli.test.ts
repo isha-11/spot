@@ -141,7 +141,7 @@ describe('live run with a mocked provider', () => {
     const m = excludeAll();
     const o = opts({ live: true, model: MODEL, traceDir: join(tmp(), 'tr') });
     const r = await runIntentEval(o, { complete: m.fn, clock: () => '2026-01-01T00:00:00.000Z' });
-    expect(m.calls).toHaveLength(40);
+    expect(m.calls.filter((c) => c.step !== 2)).toHaveLength(40);
     const forbidden = ['"expected"', '"why"', '"category"', '"pairId"'];
     for (const call of m.calls) for (const msg of call.messages) for (const f of forbidden) expect(msg.content).not.toContain(f);
 
@@ -166,7 +166,7 @@ describe('live run with a mocked provider', () => {
     const r = await runIntentEval(opts({ live: true, model: MODEL, runs: 2 }), { complete: m.fn });
     expect(r.summary.systems.spot.runIndexes).toEqual([0, 1]);
     expect(r.summary.systems.threshold.runIndexes).toEqual([0]);
-    expect(m.calls).toHaveLength(80);
+    expect(m.calls.filter((c) => c.step !== 2)).toHaveLength(80);
   });
 
   it('refuses unknown model prices before any call', async () => {

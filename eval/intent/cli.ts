@@ -3,6 +3,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileS
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guardFindings } from '../../lib/intent/guard';
+import { reviewFindings } from '../../lib/intent/review';
 import { interpret } from '../../lib/intent/interpret';
 import { IntentCaseSchema, type Decision, type Finding, type IntentCase } from '../../lib/intent/contracts';
 import { complete as providerComplete, computeCostUsd, defaultModelForProvider, getProvider, priceForModel } from '../../lib/llm';
@@ -33,7 +34,7 @@ export const SYSTEMS: Array<{ name: string; kind: SystemKind; description: strin
   { name: 'threshold', kind: 'baseline', live: false, description: 'Legacy-style rule: 14 days and 30 clicks with no qualified leads.' },
   { name: 'dictionary', kind: 'baseline', live: false, description: 'Lexical overlap with business facts, no model.' },
   { name: 'llm-raw', kind: 'llm', live: true, description: 'Plain model prompt. Raw output is the final output.' },
-  { name: 'spot', kind: 'guarded-llm', live: true, description: 'Spot prompt, then code guard. Raw is the model output, final is after the guard.' },
+  { name: 'spot', kind: 'guarded-llm', live: true, description: 'Spot prompt, then code guard, then one optional model check of uncertain exclusions and a second guard pass. Raw is the first model output, final is after review.' },
 ];
 
 export const LIMITATIONS = [
@@ -44,11 +45,29 @@ export const LIMITATIONS = [
   'Offline baselines call no model, so their cost and latency are not measured.',
 ];
 
+export const VERIFICATION_LIMITATION =
+  'In live runs the spot system may make a second, independent model call to check uncertain exclusions. That call is a model judgement, is counted in cost and latency, and when it fails the guard result without it is used.';
+
 export const PROBE_LIMITATIONS = [
   'Probes are synthetic, separately authored stress cases. They are not a representative sample and are not scored against the dev or sealed sets.',
   'Per-query content is omitted from this report; see the gitignored trace directory.',
   'Offline baselines call no model, so their cost and latency are not measured.',
 ];
+
+export type VerificationTelemetry = {
+  /** calls made to the optional verification step */
+  attempts: number;
+  /** exclusions the guard offered for verification, summed over spot runs */
+  candidates: number;
+  /** exclusions the verifier confirmed */
+  verified: number;
+  /** attempts that failed (provider error, cap, or a fixed verifier error code) */
+  failures: number;
+  /** fixed, non-model strings only, with counts */
+  failureReasons: Record<string, number>;
+  /** explanations rewritten by the guard without changing a decision */
+  redactedExplanations: number;
+};
 
 export type CliOptions = {
   suite: Suite;
@@ -225,6 +244,8 @@ export type IntentReport = {
   systems: Array<{ name: string; kind: SystemKind; description: string }>;
   spend: { capUsd: number | null; spentUsd: number; capHit: boolean };
   summary: IntentSummary;
+  /** Optional-verification telemetry for the spot system. Null offline. */
+  verification: VerificationTelemetry | null;
   /** Per-query decisions. Omitted for the sealed and probes suites so no held-out content is written. */
   cases: ReportCase[] | null;
   limitations: string[];
@@ -246,9 +267,26 @@ type TraceEntry = {
   final: Finding[];
   blocked?: Array<{ queryId: string; reason: string }>;
   interventions?: Intervention[];
+  /** Query ids confirmed by the optional verification step. */
+  verified?: string[];
+  redactedQueryIds?: string[];
   error?: string;
   costUsd: number;
+  /** Covers the primary call and the verification call. */
   latencyMs: number;
+};
+
+/** The verification call, kept apart so request/response above stay the primary call and replay stays possible. */
+type VerifyTraceEntry = {
+  system: string;
+  caseId: string;
+  runIndex: number;
+  candidateQueryIds: string[];
+  request?: CompleteRequest;
+  response?: { content: string; usage: CompleteResponse['usage'] };
+  verified: string[];
+  failure?: string;
+  costUsd: number;
 };
 
 function commandFor(o: CliOptions, model: string | null): string {
@@ -340,6 +378,12 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
 
   const runs: IntentRun[] = [];
   const traces: TraceEntry[] = [];
+  const verifyTraces: VerifyTraceEntry[] = [];
+  const vt: VerificationTelemetry = { attempts: 0, candidates: 0, verified: 0, failures: 0, failureReasons: {}, redactedExplanations: 0 };
+  const noteFailure = (reason: string) => {
+    vt.failures++;
+    vt.failureReasons[reason] = (vt.failureReasons[reason] ?? 0) + 1;
+  };
 
   for (let runIndex = 0; runIndex < o.runs; runIndex++) {
     for (const c of cases) {
@@ -352,6 +396,10 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
         let latencyMs = 0;
         let blocked: TraceEntry['blocked'];
         let interventions: Intervention[] | undefined;
+        let verified: string[] | undefined;
+        let redactedQueryIds: string[] | undefined;
+        let verifyTrace: VerifyTraceEntry | undefined;
+        let primaryCall: typeof lastCall = {};
         lastCall = {};
 
         if (!sys.live) {
@@ -365,15 +413,50 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
           const r = await interpret(input, { mode, model: model!, complete: guarded });
           latencyMs = Math.max(0, now() - t0);
           costUsd = Math.max(r.usage.costUsd, spent - spentBefore);
+          primaryCall = lastCall;
           if (r.error) error = r.error;
           else {
             raw = r.findings;
             if (sys.name === 'spot') {
-              const g = guardFindings(input, raw);
+              lastCall = {};
+              let attempted = false;
+              let spentVerify = spent;
+              const verifyComplete = async (req: CompleteRequest): Promise<CompleteResponse> => {
+                attempted = true;
+                vt.attempts++;
+                spentVerify = spent;
+                return guarded(req);
+              };
+              let g: ReturnType<typeof guardFindings> & { verified?: string[]; verificationError?: string };
+              let failure: string | undefined;
+              try {
+                g = await reviewFindings(input, raw, [], { model: model!, complete: verifyComplete });
+                if (g.verificationError) failure = g.verificationError;
+              } catch {
+                failure = capHit ? 'cost cap reached' : 'provider error';
+                g = guardFindings(input, raw);
+              }
+              if (failure) noteFailure(failure);
+              latencyMs = Math.max(0, now() - t0);
+              costUsd = Math.max(r.usage.costUsd, spent - spentBefore);
               final = g.findings;
               blocked = g.blocked;
-              if ('interventions' in g && Array.isArray(g.interventions)) {
+              verified = g.verified ?? [];
+              redactedQueryIds = g.redactedQueryIds ?? [];
+              vt.candidates += g.verificationCandidates?.length ?? 0;
+              vt.verified += verified.length;
+              vt.redactedExplanations += redactedQueryIds.length;
+              if (Array.isArray(g.interventions)) {
                 interventions = (g.interventions as Intervention[]).map((x) => ({ queryId: x.queryId, code: x.code }));
+              }
+              if (attempted && traceDir) {
+                verifyTrace = {
+                  system: sys.name, caseId: c.id, runIndex,
+                  candidateQueryIds: (g.verificationCandidates ?? []).map((f) => f.queryId),
+                  request: lastCall.request, response: lastCall.response, verified,
+                  ...(failure ? { failure } : {}),
+                  costUsd: Math.max(0, spent - spentVerify),
+                };
               }
             } else final = raw;
           }
@@ -382,9 +465,10 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
         runs.push(run);
         if (traceDir) {
           traces.push({
-            system: sys.name, caseId: c.id, runIndex, request: lastCall.request, response: lastCall.response,
-            raw, final, blocked, interventions, error, costUsd, latencyMs,
+            system: sys.name, caseId: c.id, runIndex, request: primaryCall.request ?? lastCall.request, response: primaryCall.response ?? lastCall.response,
+            raw, final, blocked, interventions, verified, redactedQueryIds, error, costUsd, latencyMs,
           });
+          if (verifyTrace) verifyTraces.push(verifyTrace);
         }
       }
     }
@@ -438,13 +522,15 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
     systems: systems.map(({ name, kind, description }) => ({ name, kind, description })),
     spend: { capUsd: o.live ? o.costCapUsd : null, spentUsd: Math.round(spent * 1e6) / 1e6, capHit },
     summary,
+    verification: o.live && systems.some((s) => s.name === 'spot') ? vt : null,
     cases: reportCases,
-    limitations: probes ? PROBE_LIMITATIONS : LIMITATIONS,
+    limitations: [...(probes ? PROBE_LIMITATIONS : LIMITATIONS), ...(o.live ? [VERIFICATION_LIMITATION] : [])],
   };
 
   writeJson(outPath, report);
   if (traceDir) {
     for (const t of traces) writeJson(join(traceDir, `${t.system}-${t.caseId}-r${t.runIndex}.json`), t);
+    for (const t of verifyTraces) writeJson(join(traceDir, `verify-${t.caseId}-r${t.runIndex}.json`), t);
     writeJson(join(traceDir, REVIEW_FILE), buildReviewTemplate(cases, runs));
   }
   return report;
@@ -534,6 +620,10 @@ export function formatConsole(r: IntentReport): string {
     if (iv && iv.changed > 0) {
       lines.push(`${name.padEnd(11)} guard changed ${iv.changed}: ${iv.beneficial} beneficial, ${iv.harmful} harmful, ${iv.wrongToWrong} wrong-to-wrong; ${iv.bySupport.verified.changes} verified, ${iv.unattributedChanges} unattributed`);
     }
+  }
+  if (r.verification) {
+    const v = r.verification;
+    lines.push(`verification: ${v.attempts} attempt(s), ${v.candidates} candidate(s), ${v.verified} verified, ${v.failures} failure(s), ${v.redactedExplanations} explanation(s) redacted`);
   }
   if (r.live) lines.push(`spend $${r.spend.spentUsd.toFixed(4)} of cap $${r.spend.capUsd}${r.spend.capHit ? ' (cap hit, remaining calls skipped)' : ''}`);
   for (const i of r.summary.issues) lines.push(`issue: ${i}`);
