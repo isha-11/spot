@@ -94,11 +94,11 @@ npx tsx eval/intent/cli.ts --suite sealed --live --confirm-sealed-once --runs 1 
 
 Flags, systems, outputs and the sealed lock are in `docs/intent-scoring.md`; the cases and label rules in `eval/intent/README.md`; baselines in `docs/intent-baselines.md`; collateral simulation in `docs/negative-matching.md`. Committed reports are in `eval/intent/results/` (`dev.json` is the offline baseline run) and `eval/esci/results/`:
 
-- `eval/intent/results/dev-live-verified.json`: 108/111 on the synthetic dev suite, 37 queries repeated 3 times, with zero wrong blocks. Dev is synthetic and not held out.
-- `eval/intent/results/probes-live-verified.json`: 17/18 on the probes. The one miss is a service-area conflict.
-- `eval/esci/results/train-v1.json`: an external Amazon ESCI train-v1 diagnostic. The final system got 169/250 against 183/250 unguided. 14/125 exact matches are excluded, and 71/125 irrelevant items were caught. It uses titles only, a synthetic single-product shop and 500 sampled rows. S/C results are descriptive.
+- [`eval/intent/results/dev-live-verified.json`](eval/intent/results/dev-live-verified.json): 108/111 on the synthetic dev suite, 37 queries repeated 3 times, with zero wrong blocks. Dev is synthetic and not held out.
+- [`eval/intent/results/probes-live-verified.json`](eval/intent/results/probes-live-verified.json): 17/18 on the probes. The one miss is a service-area conflict.
+- [`eval/esci/results/train-v1.json`](eval/esci/results/train-v1.json): an external Amazon ESCI train-v1 diagnostic. The final system got 169/250 against 183/250 unguided. 14/125 exact matches are excluded, and 71/125 irrelevant items were caught. It uses titles only, a synthetic single-product shop and 500 sampled rows. Substitute and complement results are descriptive.
 
-These scores are not comparable with each other, and they make no real-world claim. The sealed suite remains unused. Failure reviews: `docs/intent-failure-review.md` and `eval/esci/failure-review.md` (coming).
+These scores are not comparable with each other, and they make no real-world claim. The sealed suite remains unused. Failure reviews: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md).
 
 The legacy v0/v1 harness (`npm run eval`, protocol in `docs/eval-protocol.md`) is kept as the regression baseline and is not the product benchmark.
 
