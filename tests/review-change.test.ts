@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../lib/intent/contracts';
-import { compareReviews, isAlreadyBlocked, latestOwnerFact, nextActionFor, type Clarification, type ReviewRow } from '../components/review-change';
+import { compareReviews, latestOwnerFact, nextActionFor, type Clarification, type ReviewRow } from '../components/review-change';
 
 const f = (queryId: string, decision: Finding['decision']): Finding =>
   ({ queryId, decision, reason: 'r', factIds: [], ...(decision === 'investigate' ? { question: 'q?' } : {}) }) as Finding;
@@ -69,6 +69,13 @@ describe('compareReviews', () => {
     expect(c.others).toHaveLength(1);
   });
 
+  it('derives the next action from the proposal state', () => {
+    expect(nextActionFor('exclude', false, 'awaiting_approval')).toMatch(/Nothing is applied until you approve/);
+    expect(nextActionFor('exclude', false, 'approved')).toMatch(/already approved/);
+    expect(nextActionFor('exclude', false, 'rejected')).toMatch(/rejected/);
+    expect(nextActionFor('exclude', false, null)).not.toMatch(/approve it/);
+  });
+
   it('gives a next action for every decision', () => {
     expect(nextActionFor('investigate', false)).toMatch(/answer/i);
     expect(nextActionFor('keep', true)).toMatch(/Nothing to do/);
@@ -83,7 +90,6 @@ describe('already blocked', () => {
       row('q2', 'investigate', { blockedReason: 'This search is already blocked by an existing negative keyword.' }),
     ]);
     expect(c.others[0]).toMatchObject({ alreadyBlocked: true, fromLabel: 'Block', toLabel: 'Already blocked' });
-    expect(isAlreadyBlocked('safety check failed')).toBe(false);
   });
 });
 

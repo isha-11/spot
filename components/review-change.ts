@@ -1,5 +1,6 @@
 import type { Decision, Finding } from '../lib/intent/contracts';
 import { VERDICT } from './verdicts';
+import { isAlreadyBlocked } from './intent-view';
 
 export type Clarification = {
   previousTurnId: string;
@@ -16,6 +17,7 @@ export type ReviewRow = {
   reason: string;
   question: string | null;
   blockedReason: string | null;
+  proposal?: { state: string } | null;
 };
 
 export type VerdictChange = {
@@ -34,7 +36,7 @@ export type VerdictChange = {
 
 export type ReviewChange = {
   /** Null when the answered search is not part of this review any more. */
-  target: (VerdictChange & { reason: string; question: string | null; blockedReason: string | null }) | null;
+  target: (VerdictChange & { reason: string; question: string | null; blockedReason: string | null; proposalState: string | null }) | null;
   /** Other searches whose recommendation differs from the earlier review. */
   others: VerdictChange[];
   /** Other searches whose recommendation is the same as before. */
@@ -47,10 +49,6 @@ export type ReviewChange = {
 
 export const ALREADY_BLOCKED_NOTE = 'An existing rule already blocks this search. No new block is needed.';
 
-export function isAlreadyBlocked(reason: string | null | undefined): boolean {
-  return !!reason && /already blocked by an existing/i.test(reason);
-}
-
 export function verdictLabel(decision: Decision | null): string {
   return decision ? VERDICT[decision] : 'No recommendation';
 }
@@ -58,7 +56,7 @@ export function verdictLabel(decision: Decision | null): string {
 function change(row: ReviewRow, prev: Map<string, Decision>): VerdictChange {
   const from = prev.get(row.queryId) ?? null;
   const isNew = !prev.has(row.queryId);
-  const alreadyBlocked = isAlreadyBlocked(row.blockedReason);
+  const alreadyBlocked = isAlreadyBlocked(row);
   return {
     queryId: row.queryId,
     text: row.text,
@@ -84,6 +82,7 @@ export function compareReviews(clarification: Clarification, rows: ReviewRow[]):
         reason: targetRow.reason,
         question: targetRow.question,
         blockedReason: targetRow.blockedReason,
+        proposalState: targetRow.proposal?.state ?? null,
       }
     : null;
 
@@ -102,7 +101,13 @@ export function compareReviews(clarification: Clarification, rows: ReviewRow[]):
 }
 
 /** Plain next action for the answered search, based only on its new recommendation. */
-export function nextActionFor(decision: Decision | null, readOnly: boolean): string {
+export function nextActionFor(decision: Decision | null, readOnly: boolean, proposalState: string | null = null): string {
+  if (decision === 'exclude' && proposalState && proposalState !== 'awaiting_approval') {
+    if (proposalState === 'rejected') return 'This block was rejected. No change was made.';
+    if (proposalState === 'validator_rejected') return 'A safety check stopped this block. No change was made.';
+    return 'This block was already approved. See its status in the list below.';
+  }
+  if (decision === 'exclude' && !proposalState) return 'Spot recommends blocking this search. No block request is waiting for you.';
   switch (decision) {
     case 'investigate':
       return readOnly
