@@ -1,44 +1,60 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useRef, useState } from 'react';
 import { showcaseFindings, showcaseInput } from '../lib/intent/showcase';
 import { matchesNegative, simulateNegatives, type Negative, type NegativeMatchType } from '../lib/intent/matching';
 import type { Decision } from '../lib/intent/contracts';
 import { SpotMascot } from '../components/SpotMascot';
 import { TryButton } from '../components/TryButton';
+import { VERDICT, VERDICT_MEANING } from '../components/verdicts';
 import s from './page.module.css';
 
 const usd = (cents: number) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 
-const VERDICT: Record<Decision, string> = {
-  exclude: 'Block',
-  keep: 'Keep',
-  mismatch: 'Fix page',
-  investigate: 'Ask owner',
-  wait: 'Wait',
-};
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 const FILTERS: Array<Decision | 'all'> = ['all', 'exclude', 'keep', 'mismatch', 'investigate', 'wait'];
 
-const PRESETS: Array<{ id: string; label: string; text: string; matchType: NegativeMatchType }> = [
-  { id: 'phrase-free', label: 'phrase "free"', text: 'free', matchType: 'phrase' },
-  { id: 'broad-free', label: 'broad free', text: 'free', matchType: 'broad' },
-  { id: 'phrase-free-machine', label: 'phrase "free espresso machine"', text: 'free espresso machine', matchType: 'phrase' },
-  { id: 'exact-home', label: 'exact "free espresso machine for home"', text: 'free espresso machine for home', matchType: 'exact' },
+const RULES: Array<{
+  id: string;
+  label: string;
+  text: string;
+  matchType: NegativeMatchType;
+  plain: string;
+}> = [
+  {
+    id: 'word',
+    label: 'Block every search containing “free”',
+    text: 'free',
+    matchType: 'phrase',
+    plain:
+      'Any search with the word “free” in it is blocked, wherever it appears. Broad and quick, but the word means different things in different searches.',
+  },
+  {
+    id: 'exact',
+    label: 'Block only “free espresso machine for home”',
+    text: 'free espresso machine for home',
+    matchType: 'exact',
+    plain: 'Only a search that is exactly this wording is blocked. Narrow and safe, but it will not catch a similar search worded differently.',
+  },
 ];
 
 export default function HomePage() {
   const input = useMemo(() => showcaseInput(), []);
   const findings = useMemo(() => showcaseFindings(), []);
   const rows = useMemo(
-    () =>
-      findings.map((f) => ({ f, q: input.queries.find((x) => x.id === f.queryId)! })).filter((r) => r.q),
+    () => findings.map((f) => ({ f, q: input.queries.find((x) => x.id === f.queryId)! })).filter((r) => r.q),
     [findings, input],
   );
   const [filter, setFilter] = useState<Decision | 'all'>('all');
   const [selected, setSelected] = useState(rows[0]?.q.id ?? '');
-  const [presetId, setPresetId] = useState('phrase-free');
+  const [ruleId, setRuleId] = useState(RULES[0]!.id);
+  const detailRef = useRef<HTMLElement>(null);
 
   const totalCents = rows.reduce((a, r) => a + r.q.costCents, 0);
   const excl = rows.filter((r) => r.f.decision === 'exclude');
@@ -46,20 +62,28 @@ export default function HomePage() {
   const exclLeads = excl.reduce((a, r) => a + r.q.qualifiedLeads, 0);
   const shown = rows.filter((r) => filter === 'all' || r.f.decision === filter);
   const sel = shown.find((r) => r.q.id === selected) ?? shown[0];
+
   const chooseFilter = (d: Decision | 'all') => {
     setFilter(d);
     const first = rows.find((r) => d === 'all' || r.f.decision === d);
     if (first) setSelected(first.q.id);
   };
+  const choose = (id: string) => {
+    setSelected(id);
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 52rem)').matches) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: 'start' }));
+    }
+  };
+
   const citeLabel = (id: string): { kind: string; text: string } => {
     const fact = input.business.facts.find((x) => x.id === id);
-    if (fact) return { kind: 'Business fact', text: fact.text };
+    if (fact) return { kind: 'What Northwind says', text: fact.text };
     const q = input.queries.find((x) => x.id === id);
-    if (q) return { kind: 'Search term', text: q.text };
+    if (q) return { kind: 'The search', text: q.text };
     const ad = input.ads.find((x) => x.id === id);
-    if (ad) return { kind: 'Ad', text: ad.headline };
+    if (ad) return { kind: 'The ad', text: `${ad.headline}. ${ad.description}` };
     const page = input.pages.find((x) => x.id === id);
-    if (page) return { kind: 'Page', text: page.title };
+    if (page) return { kind: 'The page', text: page.title };
     return { kind: 'Source', text: id };
   };
 
@@ -72,8 +96,8 @@ export default function HomePage() {
     costCents: q.costCents,
     qualifiedLeads: q.qualifiedLeads,
   }));
-  const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0]!;
-  const negative: Negative = { text: preset.text, matchType: preset.matchType, scope: 'campaign', scopeId: campaignId };
+  const rule = RULES.find((r) => r.id === ruleId) ?? RULES[0]!;
+  const negative: Negative = { text: rule.text, matchType: rule.matchType, scope: 'campaign', scopeId: campaignId };
   const sim = simulateNegatives(queryRows, [negative]);
   const hit = new Set(sim.affectedIds);
 
@@ -81,168 +105,259 @@ export default function HomePage() {
   const finAd = input.ads.find((a) => a.id === 'ad_financing');
   const finPage = finAd ? input.pages.find((p) => p.id === finAd.pageId) : undefined;
   const pageMentionsFinancing = finPage ? /financ/i.test(finPage.body) : false;
-  const wrongExample = rows.find((r) => r.q.id === 'q_free_espresso_machine_home');
+
+  const receiptBlock = rows.find((r) => r.q.id === 'q_free_espresso_machine_home')!;
+  const receiptKeep = rows.find((r) => r.q.id === 'q_commercial_machine_free_installation')!;
 
   return (
     <div className={s.wrap}>
-      <section className={s.lead} aria-labelledby="audit-h">
-        <div className={s.leadText}>
-          <p className={s.kicker}>Spot, intent auditor</p>
-          <h1 id="audit-h" className={s.title}>
-            {rows.length} search terms, {usd(totalCents)} spent. {usd(exclCents)} went to people Northwind cannot serve.
+      <section className={s.hero} aria-labelledby="hero-h">
+        <div className={s.heroText}>
+          <p className={s.eyebrow}>For anyone who pays for search clicks</p>
+          <h1 id="hero-h" className={s.title}>
+            Which of your searches are worth paying for?
           </h1>
           <p className={s.sub}>
-            Synthetic preview: Northwind Coffee, 30 days to {input.asOf}, sells new commercial espresso equipment in the
-            United States. Spot sorts every term by what the searcher wants and what the business and its page can
-            deliver.
+            With pay per click ads, you pay every time someone clicks, whether or not they could ever buy from you. Spot
+            compares each search that triggered your ad with what you sell, what your ad promises and what the page
+            delivers. Then it tells you which clicks to stop buying, which to keep and which to fix, with the evidence.
           </p>
-          <div className={s.heroCta}>
-            <TryButton />
-            <p className={s.fine}>Opens a sandbox turn on a mock ads account. Nothing is applied until you approve it.</p>
+          <div className={s.ctaRow}>
+            <TryButton label="Try the demo" />
+            <Link href="/how-it-works" className={s.ghost}>
+              How it works
+            </Link>
           </div>
-        </div>
-        <div className={s.mascot}>
-          <SpotMascot size={170} />
-        </div>
-      </section>
-
-      <section className={s.audit} aria-label="Audit receipt">
-        <div className={s.receipt}>
-          <div className={s.receiptHead}>
-            <span>Audit receipt</span>
-            <span>{input.business.name} / last 30 days</span>
-          </div>
-          <div className={s.filters} role="group" aria-label="Filter by verdict">
-            {FILTERS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={filter === d}
-                className={`${s.chip} ${filter === d ? s.chipOn : ''}`}
-                onClick={() => chooseFilter(d)}
-              >
-                {d === 'all' ? 'All' : VERDICT[d]}
-                <span className={s.count}>{d === 'all' ? rows.length : rows.filter((r) => r.f.decision === d).length}</span>
-              </button>
-            ))}
-          </div>
-          <table className={s.table}>
-            <caption className="sr-only">Search terms with spend, qualified leads and Spot verdict</caption>
-            <thead>
-              <tr>
-                <th scope="col">Search term</th>
-                <th scope="col" className={s.num}>Spend</th>
-                <th scope="col" className={s.num}>Leads</th>
-                <th scope="col">Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map(({ f, q }) => (
-                <tr key={q.id} className={q.id === sel?.q.id ? s.rowOn : undefined}>
-                  <td>
-                    <button type="button" className={s.termBtn} onClick={() => setSelected(q.id)} aria-pressed={q.id === sel?.q.id}>
-                      {q.text}
-                    </button>
-                  </td>
-                  <td className={s.num}>{usd(q.costCents)}</td>
-                  <td className={s.num}>{q.qualifiedLeads}</td>
-                  <td>
-                    <span className={`${s.verdict} ${s[`v_${f.decision}`]}`}>{VERDICT[f.decision]}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className={s.tally}>
-            Block verdicts: {excl.length} terms, {usd(exclCents)} spent, {exclLeads} qualified leads. This is spend already
-            incurred over the window. It is not a forecast of savings.
-          </p>
+          <p className={s.fine}>Uses a fictional coffee company. No account, nothing to connect.</p>
         </div>
 
-        {sel ? (
-          <aside className={s.detail} aria-live="polite" aria-label="Selected term">
-            <p className={s.kicker}>{VERDICT[sel.f.decision]}</p>
-            <h2 className={s.detailTitle}>{sel.q.text}</h2>
-            <dl className={s.facts}>
-              <div><dt>Spend</dt><dd>{usd(sel.q.costCents)}</dd></div>
-              <div><dt>Clicks</dt><dd>{sel.q.clicks}</dd></div>
-              <div><dt>Qualified leads</dt><dd>{sel.q.qualifiedLeads}</dd></div>
-              <div><dt>Days observed</dt><dd>{sel.q.daysObserved}</dd></div>
-            </dl>
-            <p>{sel.f.reason}</p>
-            {sel.f.question ? <p className={s.question}>Question for the owner: {sel.f.question}</p> : null}
-            <p className={s.mini}>Evidence cited</p>
-            <ul className={s.cite}>
-              {sel.f.factIds.map((id) => {
-                const c = citeLabel(id);
-                return (
-                  <li key={id}>
-                    <span>{c.kind}</span> {c.text}
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        ) : null}
-      </section>
-
-      <section className={s.section} aria-labelledby="two-h">
-        <h2 id="two-h" className={s.h2}>Two different problems</h2>
-        <p className={s.lede}>Spot does not treat every poor result as bad traffic. Sometimes the searcher is right and the destination is wrong.</p>
-        <div className={s.pair}>
-          <article className={s.panel}>
-            <p className={s.tag}>Wrong traffic</p>
-            <h3 className={s.h3}>Someone wanted a free home machine</h3>
-            <p className={s.cell}><span>Searched</span> {wrongExample?.q.text}</p>
-            <p className={s.cell}><span>Business fact</span> {input.business.facts.find((f) => f.id === 'f_no_residential')?.text}</p>
-            <p className={s.cell}><span>Result</span> {wrongExample ? `${usd(wrongExample.q.costCents)} spent, ${wrongExample.q.qualifiedLeads} qualified leads.` : ''}</p>
-            <p className={s.action}>Action: propose a negative keyword.</p>
-          </article>
-          <article className={`${s.panel} ${s.panelAlt}`}>
-            <p className={s.tag}>Right customer, wrong destination</p>
-            <h3 className={s.h3}>The ad promises financing</h3>
-            {finAd && finPage ? (
-              <>
-                <p className={s.cell}><span>Searched</span> {finFinding?.q.text}</p>
-                <div className={s.versus}>
-                  <div>
-                    <p className={s.mini}>Ad</p>
-                    <p className={s.quote}><strong>{finAd.headline}</strong><br />{finAd.description}</p>
-                  </div>
-                  <div>
-                    <p className={s.mini}>Page the ad opens</p>
-                    <p className={s.quote}><strong>{finPage.title}</strong><br />{finPage.body}</p>
-                  </div>
-                </div>
-                <p className={s.cell}>
-                  <span>Check</span> The page text {pageMentionsFinancing ? 'mentions' : 'does not mention'} financing, though Northwind offers it.
+        <figure className={s.receiptWrap}>
+          <div className={s.receiptShadow}>
+          <div className={s.receipt}>
+            <p className={s.rHead}>Spot audit receipt</p>
+            <p className={s.rSub}>
+              {input.business.name} · 30 days to {longDate(input.asOf)}
+            </p>
+            <div className={s.rLine}>
+              <div>
+                <p className={s.rLabel}>Someone searched</p>
+                <p className={s.rTerm}>“{receiptBlock.q.text}”</p>
+                <p className={s.rNums}>
+                  {usd(receiptBlock.q.costCents)} spent · {plural(receiptBlock.q.qualifiedLeads, 'qualified lead')}
                 </p>
-              </>
-            ) : null}
-            <p className={s.action}>Action: fix the page. Blocking this term would turn away a fitting buyer.</p>
-          </article>
+                <p className={s.rWhy}>They want a free machine for their kitchen. Northwind sells only to businesses.</p>
+              </div>
+              <span className={`${s.stamp} ${s.stampBlock}`}>Block</span>
+            </div>
+            <div className={s.rLine}>
+              <div>
+                <p className={s.rLabel}>Someone else searched</p>
+                <p className={s.rTerm}>“{receiptKeep.q.text}”</p>
+                <p className={s.rNums}>
+                  {usd(receiptKeep.q.costCents)} spent · {plural(receiptKeep.q.qualifiedLeads, 'qualified lead')}
+                </p>
+                <p className={s.rWhy}>Same word, “free”, but here it is Northwind’s free installation offer. A business buyer.</p>
+              </div>
+              <span className={`${s.stamp} ${s.stampKeep}`}>Keep</span>
+            </div>
+            <p className={s.rFoot}>
+              Blocking the word “free” would have cut off {plural(receiptKeep.q.qualifiedLeads, 'real lead')}. Spot reads
+              the whole search.
+            </p>
+          </div>
+          </div>
+          <div className={s.dog} aria-hidden="true">
+            <SpotMascot size={150} />
+          </div>
+          <figcaption className="sr-only">Example receipt showing two Northwind searches with different verdicts.</figcaption>
+        </figure>
+      </section>
+
+      <section className={s.steps} aria-label="What Spot compares">
+        <div>
+          <p className={s.stepNo}>1</p>
+          <h2 className={s.stepH}>The search</h2>
+          <p>What the person typed before clicking, how much those clicks cost and how many became qualified leads.</p>
+        </div>
+        <div>
+          <p className={s.stepNo}>2</p>
+          <h2 className={s.stepH}>Your business</h2>
+          <p>Who you sell to, what you offer and what you do not. Spot only acts on facts you gave it.</p>
+        </div>
+        <div>
+          <p className={s.stepNo}>3</p>
+          <h2 className={s.stepH}>The ad and the page</h2>
+          <p>What the ad promises and whether the page it opens actually says it.</p>
         </div>
       </section>
 
-      <section className={s.section} aria-labelledby="free-h">
-        <h2 id="free-h" className={s.h2}>Matching decides the collateral</h2>
-        <p className={s.lede}>
-          The word free appears in a term Northwind should block and in one it should keep. Pick a negative and see which
-          terms it would stop, using the same matching rules the validator uses.
+      <section className={s.section} aria-labelledby="audit-h">
+        <p className={s.eyebrow}>Try it: Northwind Coffee</p>
+        <h2 id="audit-h" className={s.h2}>
+          Audit a month of Northwind’s searches
+        </h2>
+        <div className={s.briefing}>
+          <p>
+            <strong>Who they sell to.</strong> Northwind sells new commercial espresso machines to cafes, restaurants
+            and offices in the United States. It does not sell home machines, training or jobs.
+          </p>
+          <p>
+            <strong>What counts as a qualified lead.</strong> A sales enquiry that Northwind accepted as a genuine
+            prospect, not just a click or a form fill.
+          </p>
+        </div>
+
+        <dl className={s.stats}>
+          <div>
+            <dt>Spent in 30 days</dt>
+            <dd>{usd(totalCents)}</dd>
+            <dd className={s.statNote}>across {rows.length} searches</dd>
+          </div>
+          <div>
+            <dt>Went to searches Spot says to block</dt>
+            <dd className={s.statWarn}>{usd(exclCents)}</dd>
+            <dd className={s.statNote}>
+              {plural(excl.length, 'search', 'searches')}, {plural(exclLeads, 'qualified lead')}
+            </dd>
+          </div>
+        </dl>
+        <p className={s.fine}>
+          These are historical figures: money already spent. They are not a forecast of what you would save.
         </p>
-        <div className={s.presets} role="group" aria-label="Negative keyword to test">
-          {PRESETS.map((p) => (
+
+        <div className={s.filters} role="group" aria-label="Filter searches by Spot’s decision">
+          {FILTERS.map((d) => (
             <button
-              key={p.id}
+              key={d}
               type="button"
-              aria-pressed={p.id === presetId}
-              className={`${s.chip} ${p.id === presetId ? s.chipOn : ''}`}
-              onClick={() => setPresetId(p.id)}
+              aria-pressed={filter === d}
+              className={`${s.chip} ${filter === d ? s.chipOn : ''}`}
+              onClick={() => chooseFilter(d)}
             >
-              {p.label}
+              {d === 'all' ? 'All searches' : VERDICT[d]}
+              <span className={s.count}>{d === 'all' ? rows.length : rows.filter((r) => r.f.decision === d).length}</span>
             </button>
           ))}
         </div>
+        <p className={s.filterNote}>{filter === 'all' ? 'Select any search to see why Spot decided what it did.' : VERDICT_MEANING[filter]}</p>
+
+        <div className={s.audit}>
+          <div className={s.listCard} id="audit-list">
+            <table className={s.table}>
+              <caption className="sr-only">Search terms with spend, qualified leads and Spot’s decision</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Search</th>
+                  <th scope="col" className={s.num}>Spent</th>
+                  <th scope="col" className={s.num}>Leads</th>
+                  <th scope="col">Decision</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(({ f, q }) => {
+                  const on = q.id === sel?.q.id;
+                  return (
+                    <tr key={q.id} className={on ? s.rowOn : undefined}>
+                      <td>
+                        <button type="button" className={s.termBtn} onClick={() => choose(q.id)} aria-pressed={on}>
+                          {q.text}
+                        </button>
+                      </td>
+                      <td className={s.num}>{usd(q.costCents)}</td>
+                      <td className={s.num}>{q.qualifiedLeads}</td>
+                      <td>
+                        <span className={`${s.verdict} ${s[`v_${f.decision}`]}`}>{VERDICT[f.decision]}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {sel ? (
+            <aside className={s.detail} ref={detailRef} aria-live="polite" aria-label="Selected search">
+              <p className={s.detailKicker}>
+                <span className={`${s.verdict} ${s.verdictOnDark}`}>{VERDICT[sel.f.decision]}</span>
+                <span>{VERDICT_MEANING[sel.f.decision]}</span>
+              </p>
+              <h3 className={s.detailTitle}>“{sel.q.text}”</h3>
+              <dl className={s.facts}>
+                <div><dt>Spent</dt><dd>{usd(sel.q.costCents)}</dd></div>
+                <div><dt>Clicks</dt><dd>{sel.q.clicks}</dd></div>
+                <div><dt>Qualified leads</dt><dd>{sel.q.qualifiedLeads}</dd></div>
+                <div><dt>Days of data</dt><dd>{sel.q.daysObserved}</dd></div>
+              </dl>
+              <p className={s.reason}>{sel.f.reason}</p>
+              {sel.f.question ? <p className={s.question}>Spot asks the owner: {sel.f.question}</p> : null}
+              <p className={s.detailMini}>Evidence Spot used</p>
+              <ul className={s.cite}>
+                {sel.f.factIds.map((id) => {
+                  const c = citeLabel(id);
+                  return (
+                    <li key={id}>
+                      <span>{c.kind}</span>
+                      {c.text}
+                    </li>
+                  );
+                })}
+              </ul>
+              <a className={s.back} href="#audit-list">Back to the list</a>
+            </aside>
+          ) : null}
+        </div>
+      </section>
+
+      {finAd && finPage ? (
+        <section className={s.section} aria-labelledby="mismatch-h">
+          <p className={s.eyebrow}>Not every bad result is bad traffic</p>
+          <h2 id="mismatch-h" className={s.h2}>Right customer, wrong page</h2>
+          <p className={s.lede}>
+            Someone searched “{finFinding?.q.text}”. That is exactly who Northwind wants, and it offers financing. But
+            look at where the ad sends them.
+          </p>
+          <div className={s.compare}>
+            <article className={s.doc}>
+              <p className={s.docLabel}>The ad promises</p>
+              <p className={s.docHead}>{finAd.headline}</p>
+              <p>{finAd.description}</p>
+            </article>
+            <span className={s.arrow} aria-hidden="true">→</span>
+            <article className={`${s.doc} ${s.docBad}`}>
+              <p className={s.docLabel}>The page it opens</p>
+              <p className={s.docHead}>{finPage.title}</p>
+              <p>{finPage.body}</p>
+              <p className={s.docNote}>{pageMentionsFinancing ? 'Mentions financing.' : 'Never mentions financing.'}</p>
+            </article>
+          </div>
+          <p className={s.verdictLine}>
+            <span className={`${s.verdict} ${s.v_mismatch}`}>Fix the page</span> Blocking this search would turn away a
+            buyer who fits. The fix is on the page, not in the keywords.
+          </p>
+        </section>
+      ) : null}
+
+      <section className={s.section} aria-labelledby="free-h">
+        <p className={s.eyebrow}>Why blocking is risky</p>
+        <h2 id="free-h" className={s.h2}>One word, two meanings</h2>
+        <p className={s.lede}>
+          Two of Northwind’s searches contain “free”. One is a wasted click and one brings in buyers. Choose how to block
+          and see what would have been caught last month.
+        </p>
+        <div className={s.rules} role="group" aria-label="How to block">
+          {RULES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={r.id === ruleId}
+              className={`${s.rule} ${r.id === ruleId ? s.ruleOn : ''}`}
+              onClick={() => setRuleId(r.id)}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+        <p className={s.plain}>{rule.plain}</p>
         <div className={s.simGrid}>
           <ul className={s.simList}>
             {input.queries.map((q) => {
@@ -251,38 +366,42 @@ export default function HomePage() {
               const wouldBlock = matchesNegative(queryRows.find((r) => r.id === q.id)!, negative);
               const collateral = wouldBlock && (f?.decision === 'keep' || f?.decision === 'mismatch' || q.qualifiedLeads > 0);
               return (
-                <li key={q.id} className={`${s.simRow} ${blocked ? s.simHit : ''} ${collateral ? s.simBad : ''}`}>
+                <li key={q.id} className={`${s.simRow} ${collateral ? s.simBad : blocked ? s.simHit : ''}`}>
                   <span>{q.text}</span>
                   <span className={s.simState}>
-                    {collateral ? 'Blocked, collateral' : blocked ? 'Blocked' : 'Still serves'}
+                    {collateral
+                      ? `Blocked, loses ${plural(q.qualifiedLeads, 'lead')}`
+                      : blocked
+                        ? 'Blocked'
+                        : 'Still runs'}
                   </span>
                 </li>
               );
             })}
           </ul>
-          <div className={s.simTotal}>
-            <p className={s.mini}>Historical effect of this negative</p>
-            <p className={s.big}>{sim.affectedIds.length} terms, {usd(sim.costCents)}</p>
+          <div className={s.simTotal} aria-live="polite">
+            <p className={s.detailMini}>Last month, this would have blocked</p>
+            <p className={s.bigNum}>{plural(sim.affectedIds.length, 'search', 'searches')}</p>
+            <p>{usd(sim.costCents)} spent on them</p>
             <p className={sim.qualifiedLeads > 0 ? s.bad : s.good}>
-              Queries that generated {sim.qualifiedLeads} qualified leads would have matched.
+              {sim.qualifiedLeads > 0
+                ? `They had brought ${plural(sim.qualifiedLeads, 'qualified lead')}. That is the cost of blocking too widely.`
+                : 'None of them had brought a qualified lead.'}
             </p>
             <p className={s.fine}>
-              Counts are from the 30 day window. Matching is an approximation of Google Ads negative keyword rules: exact
-              means identical, phrase means the words in order, broad means all words in any order.
+              Past results from the 30-day window, using the same matching rules Spot checks before it proposes anything.
+              An approximation of how ad platforms match, not a promise.
             </p>
           </div>
         </div>
       </section>
 
-      <section className={s.cta} aria-labelledby="try-h">
+      <section className={s.closing} aria-labelledby="try-h">
         <div>
-          <h2 id="try-h" className={s.h2}>Open the same account in a sandbox</h2>
-          <p className={s.lede}>
-            This creates a sandbox turn on a mock ads account. Nothing touches a real account, and nothing is applied
-            until you approve it.
-          </p>
-          <TryButton />
+          <h2 id="try-h" className={s.closeH}>See Spot work through the account</h2>
+          <p>Fictional data and a practice ads account. Nothing is changed unless you approve it.</p>
         </div>
+        <TryButton label="Try the demo" />
       </section>
     </div>
   );
