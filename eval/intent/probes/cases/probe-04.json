@@ -1,0 +1,87 @@
+{
+  "id": "probe-04",
+  "category": "maturity",
+  "input": {
+    "business": {
+      "id": "probe-04-biz",
+      "version": 1,
+      "name": "Hollow Oak Vineyard Weddings",
+      "salesCycleDays": 180,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Outdoor wedding venue in Napa, capacity 40 to 150 guests."
+        },
+        {
+          "id": "f2",
+          "text": "We do not host corporate events or birthdays."
+        }
+      ]
+    },
+    "asOf": "2026-11-10",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "place for company holiday party napa",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 12,
+        "costCents": 6600,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q2",
+        "text": "bridal shower venue napa",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 8,
+        "costCents": 3500,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      },
+      {
+        "id": "q3",
+        "text": "napa vineyard wedding venue",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 35,
+        "costCents": 19000,
+        "qualifiedLeads": 0,
+        "daysObserved": 45
+      }
+    ],
+    "ads": [
+      {
+        "id": "a1",
+        "headline": "Napa wedding venue",
+        "description": "Tour our vineyard.",
+        "pageId": "p1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "p1",
+        "title": "Hollow Oak",
+        "body": "Weddings among the vines."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "exclude",
+      "why": "Paraphrase of corporate events, explicitly not hosted."
+    },
+    {
+      "queryId": "q2",
+      "decision": "investigate",
+      "why": "Wedding-adjacent; facts do not address showers."
+    },
+    {
+      "queryId": "q3",
+      "decision": "wait",
+      "why": "Relevant; 45 days is young against a 180 day cycle."
+    }
+  ]
+}

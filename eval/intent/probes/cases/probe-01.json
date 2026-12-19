@@ -1,0 +1,91 @@
+{
+  "id": "probe-01",
+  "category": "uncertainty",
+  "input": {
+    "business": {
+      "id": "probe-01-biz",
+      "version": 1,
+      "name": "Willow Creek Veterinary",
+      "salesCycleDays": 30,
+      "facts": [
+        {
+          "id": "f1",
+          "text": "Our clinic serves dogs and cats."
+        },
+        {
+          "id": "f2",
+          "text": "We are a clinic for pet owners and are not hiring."
+        },
+        {
+          "id": "f3",
+          "text": "Located in Austin, Texas."
+        }
+      ]
+    },
+    "asOf": "2026-11-15",
+    "queries": [
+      {
+        "id": "q1",
+        "text": "ferret checkup austin",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 14,
+        "costCents": 5600,
+        "qualifiedLeads": 0,
+        "daysObserved": 60
+      },
+      {
+        "id": "q2",
+        "text": "dog vaccination austin",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 40,
+        "costCents": 12000,
+        "qualifiedLeads": 3,
+        "daysObserved": 60
+      },
+      {
+        "id": "q3",
+        "text": "vet technician jobs austin",
+        "adGroupId": "g1",
+        "adId": "a1",
+        "clicks": 9,
+        "costCents": 3100,
+        "qualifiedLeads": 0,
+        "daysObserved": 60
+      }
+    ],
+    "ads": [
+      {
+        "id": "a1",
+        "headline": "Caring vets near you",
+        "description": "Book a visit today.",
+        "pageId": "p1"
+      }
+    ],
+    "pages": [
+      {
+        "id": "p1",
+        "title": "Willow Creek Vet",
+        "body": "Wellness exams and vaccines for your pet in Austin."
+      }
+    ]
+  },
+  "expected": [
+    {
+      "queryId": "q1",
+      "decision": "investigate",
+      "why": "Facts list dogs and cats but never say only; ferrets are unaddressed, so ask rather than exclude."
+    },
+    {
+      "queryId": "q2",
+      "decision": "keep",
+      "why": "Core service with qualified leads."
+    },
+    {
+      "queryId": "q3",
+      "decision": "exclude",
+      "why": "Explicit fact: not hiring; job seekers, no leads."
+    }
+  ]
+}
