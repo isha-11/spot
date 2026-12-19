@@ -85,6 +85,69 @@ describe('dev guard replay', () => {
     expect(formatReplay(r)).toContain('changed 0');
   });
 
+  it('reports compact diagnostics and keeps existing fields', () => {
+    const fx = build();
+    save(fx);
+    const r = run(fx);
+    const nq = fx.cases.reduce((n, c) => n + c.input.queries.length, 0);
+    const d = r.diagnostics;
+    expect(d.totalQueryPredictions).toBe(nq);
+    expect(d.skippedErrorPredictions).toBe(0);
+    expect(d.replayedQueryPredictions).toBe(nq);
+    expect(d.verificationCandidates.total).toBe(d.verificationCandidates.expectedExclude + d.verificationCandidates.expectedNotExclude);
+    expect(d.redactedProse).toBeGreaterThanOrEqual(0);
+    const n = Object.values(d.interventionsByCode).reduce((a, b) => a + b, 0);
+    expect(n).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(r)).toEqual(expect.arrayContaining(['slots', 'replayedSlots', 'erroredSlots', 'changes', 'all', 'exclusions', 'accuracy', 'harmfulExclusions', 'guardChanges']));
+    const text = formatReplay(r);
+    expect(text).toContain('no step 2');
+    expect(text).toContain('count as failures in the accuracy denominator');
+    expect(text).toContain('verification candidates:');
+    expect(text).toContain('interventions by code:');
+  });
+
+  it('counts errored original slots as skipped predictions', () => {
+    const fx = build();
+    const c = fx.cases[0];
+    const t = fx.traces.get(c.id);
+    t.error = 'boom';
+    delete t.raw;
+    delete t.final;
+    for (const q of fx.report.cases[0].queries) q.predictions.spot[0] = { raw: null, final: null };
+    save(fx);
+    const r = run(fx);
+    expect(r.erroredSlots).toBe(1);
+    const nq = fx.cases.reduce((n, x) => n + x.input.queries.length, 0);
+    let correct = 0;
+    for (const x of fx.cases.slice(1)) {
+      for (const f of fx.traces.get(x.id).final as Finding[]) if (f.decision === x.expected.find((e) => e.queryId === f.queryId)!.decision) correct++;
+    }
+    expect(r.accuracy.original).toBeCloseTo(correct / nq, 10);
+    expect(r.accuracy.replayed).toBeCloseTo(correct / nq, 10);
+    expect(r.diagnostics.skippedErrorPredictions).toBe(c.input.queries.length);
+    expect(r.diagnostics.replayedQueryPredictions).toBe(r.diagnostics.totalQueryPredictions - c.input.queries.length);
+  });
+
+  it('scores a wholly errored repetition as failures and not as guard changes', () => {
+    const fx = build();
+    fx.report.runs = 2;
+    for (const rc of fx.report.cases) for (const q of rc.queries) q.predictions.spot.push({ raw: null, final: null });
+    save(fx);
+    for (const [id, t] of fx.traces) writeFileSync(join(fx.traceDir, `spot-${id}-r1.json`), JSON.stringify({ system: 'spot', caseId: id, runIndex: 1, request: t.request, raw: null, final: null, error: 'boom' }));
+    const one = (() => { const f = build(); save(f); return run(f); })();
+    const r = run(fx);
+    const nq = fx.cases.reduce((n, x) => n + x.input.queries.length, 0);
+    expect(r.slots).toBe(2 * DEV_IDS.length);
+    expect(r.erroredSlots).toBe(DEV_IDS.length);
+    expect(r.diagnostics.skippedErrorPredictions).toBe(nq);
+    expect(r.diagnostics.totalQueryPredictions).toBe(2 * nq);
+    expect(r.accuracy.original).toBeCloseTo(one.accuracy.original! / 2, 10);
+    expect(r.accuracy.replayed).toBeCloseTo(one.accuracy.replayed! / 2, 10);
+    expect(r.guardChanges.original).toEqual(one.guardChanges.original);
+    expect(r.guardChanges.replayed).toEqual(one.guardChanges.replayed);
+    expect(r.diagnostics.interventionsByCode).toEqual(one.diagnostics.interventionsByCode);
+  });
+
   it('lists a changed decision with case, query, run, expected and verdict', () => {
     const fx = build();
     const c = fx.cases[0];
