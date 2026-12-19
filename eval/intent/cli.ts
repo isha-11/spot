@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guardFindings } from '../../lib/intent/guard';
@@ -22,7 +22,11 @@ export const DEV_IDS = [
   'c019', 'c021', 'c022', 'c023', 'c024', 'c026', 'c029', 'c030', 'c031', 'c032',
 ] as const;
 
-export type Suite = 'dev' | 'sealed';
+/** Separately authored probe cases. Fixed location, never the sealed split. */
+export const PROBES_DIR = join(HERE, 'probes', 'cases');
+const PROBE_ID = /^(?:probe|p)-[a-z0-9][a-z0-9-]{0,62}$/;
+
+export type Suite = 'dev' | 'sealed' | 'probes';
 export type SystemKind = 'baseline' | 'llm' | 'guarded-llm';
 
 export const SYSTEMS: Array<{ name: string; kind: SystemKind; description: string; live: boolean }> = [
@@ -40,6 +44,12 @@ export const LIMITATIONS = [
   'Offline baselines call no model, so their cost and latency are not measured.',
 ];
 
+export const PROBE_LIMITATIONS = [
+  'Probes are synthetic, separately authored stress cases. They are not a representative sample and are not scored against the dev or sealed sets.',
+  'Per-query content is omitted from this report; see the gitignored trace directory.',
+  'Offline baselines call no model, so their cost and latency are not measured.',
+];
+
 export type CliOptions = {
   suite: Suite;
   live: boolean;
@@ -51,6 +61,8 @@ export type CliOptions = {
   casesDir: string;
   resultsDir: string;
   confirmSealedOnce: boolean;
+  /** Programmatic only (tests). There is no CLI flag; the command line cannot redirect the probes suite. */
+  probesDir?: string;
   /** allow a live dev run to replace an existing report file */
   overwrite?: boolean;
 };
@@ -80,6 +92,7 @@ export function parseArgs(argv: string[]): CliOptions {
     resultsDir: join(HERE, 'results'),
     confirmSealedOnce: false,
   };
+  let casesDirGiven = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     switch (a) {
@@ -94,7 +107,7 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case '--suite': {
         const v = takeValue(argv, i++, a);
-        if (v !== 'dev' && v !== 'sealed') throw new UsageError('--suite must be dev or sealed');
+        if (v !== 'dev' && v !== 'sealed' && v !== 'probes') throw new UsageError('--suite must be dev, sealed or probes');
         o.suite = v;
         break;
       }
@@ -121,6 +134,7 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case '--cases-dir':
         o.casesDir = resolve(takeValue(argv, i++, a));
+        casesDirGiven = true;
         break;
       case '--results-dir':
         o.resultsDir = resolve(takeValue(argv, i++, a));
@@ -134,10 +148,41 @@ export function parseArgs(argv: string[]): CliOptions {
     if (!o.confirmSealedOnce) throw new UsageError('the sealed suite is once-only: pass --confirm-sealed-once to run it');
     if (o.runs !== 1) throw new UsageError('the sealed suite runs exactly once: --runs must be 1');
   }
+  if (o.suite === 'probes' && casesDirGiven) throw new UsageError('--cases-dir cannot be used with the probes suite; probes load only from their fixed directory');
   return o;
 }
 
+/**
+ * Loads every case in the fixed probes directory. Fails closed on any entry
+ * that is not a regular `probe-*.json` / `p-*.json` file whose id matches its
+ * file name, so a sealed or dev case can never be loaded as a probe.
+ */
+export function loadProbeCases(dir: string = PROBES_DIR): { cases: IntentCase[]; sha256: string } {
+  if (!existsSync(dir)) throw new UsageError(`probes directory not found: ${dir}`);
+  const names = readdirSync(dir).filter((n) => !n.startsWith('.')).sort();
+  const hash = createHash('sha256');
+  const cases: IntentCase[] = [];
+  const seen = new Set<string>();
+  for (const name of names) {
+    const m = /^(.+)\.json$/.exec(name);
+    if (!m || !PROBE_ID.test(m[1])) throw new UsageError(`probes directory holds ${name}; probe files must be named probe-<id>.json or p-<id>.json`);
+    const id = m[1];
+    const path = join(dir, name);
+    if (!lstatSync(path).isFile()) throw new UsageError(`probe ${name} is not a regular file`);
+    const text = readFileSync(path, 'utf8');
+    const parsed = IntentCaseSchema.parse(JSON.parse(text));
+    if (parsed.id !== id) throw new UsageError(`probe file ${id} holds id ${parsed.id}`);
+    if (seen.has(parsed.id)) throw new UsageError(`duplicate probe id ${parsed.id}`);
+    seen.add(parsed.id);
+    hash.update(id).update('\0').update(text).update('\0');
+    cases.push(parsed);
+  }
+  if (cases.length === 0) throw new UsageError(`no probe cases in ${dir}`);
+  return { cases, sha256: hash.digest('hex') };
+}
+
 export function loadCases(suite: Suite, casesDir: string): { cases: IntentCase[]; sha256: string } {
+  if (suite === 'probes') return loadProbeCases(casesDir);
   const ids = suite === 'dev' ? DEV_IDS : SEALED_IDS;
   const hash = createHash('sha256');
   const cases: IntentCase[] = [];
@@ -180,7 +225,7 @@ export type IntentReport = {
   systems: Array<{ name: string; kind: SystemKind; description: string }>;
   spend: { capUsd: number | null; spentUsd: number; capHit: boolean };
   summary: IntentSummary;
-  /** Per-query decisions. Omitted for the sealed suite so no held-out content is written. */
+  /** Per-query decisions. Omitted for the sealed and probes suites so no held-out content is written. */
   cases: ReportCase[] | null;
   limitations: string[];
 };
@@ -206,14 +251,19 @@ type TraceEntry = {
   latencyMs: number;
 };
 
-function commandFor(o: CliOptions): string {
+function commandFor(o: CliOptions, model: string | null): string {
   const parts = ['npx tsx eval/intent/cli.ts'];
   if (o.suite !== 'dev') parts.push(`--suite ${o.suite}`);
   if (o.live) parts.push('--live');
   if (o.live) parts.push(`--runs ${o.runs}`);
-  if (o.live && o.model) parts.push(`--model ${o.model}`);
+  if (o.live && model) parts.push(`--model ${model}`);
   if (o.live) parts.push(`--cost-cap ${o.costCapUsd}`);
   return parts.join(' ');
+}
+
+export function defaultOutPath(o: Pick<CliOptions, 'suite' | 'live' | 'resultsDir'>): string {
+  const name = o.suite === 'sealed' ? 'sealed.json' : o.suite === 'probes' ? (o.live ? 'probes-live.json' : 'probes.json') : o.live ? 'dev-live.json' : 'dev.json';
+  return join(o.resultsDir, name);
 }
 
 function estimateInputTokens(req: CompleteRequest): number {
@@ -230,6 +280,7 @@ function writeJson(path: string, value: unknown, flag: 'w' | 'wx' = 'w'): void {
 export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<IntentReport> {
   const now = deps.now ?? (() => performance.now());
   const sealed = o.suite === 'sealed';
+  const probes = o.suite === 'probes';
   let model: string | null = null;
 
   if (o.live) {
@@ -239,15 +290,20 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
   }
 
   const lockPath = join(o.resultsDir, 'sealed.lock.json');
-  const outPath = o.out ?? join(o.resultsDir, sealed ? 'sealed.json' : o.live ? 'dev-live.json' : 'dev.json');
-  if (!sealed && o.live && o.out === null && existsSync(outPath) && !o.overwrite) {
+  const outPath = o.out ?? defaultOutPath(o);
+  if (probes) {
+    const reserved = ['dev.json', 'dev-live.json', 'dev-live-grounded.json', 'sealed.json', 'sealed.lock.json'].map((n) => resolve(o.resultsDir, n));
+    if (reserved.includes(resolve(outPath))) throw new UsageError('the probes suite cannot write over a dev or sealed report');
+    if (existsSync(outPath) && !o.overwrite) throw new UsageError(`${outPath} already exists; pass --out <file> for a new report, or --overwrite to replace it`);
+  }
+  if (!sealed && !probes && o.live && o.out === null && existsSync(outPath) && !o.overwrite) {
     throw new UsageError(`${outPath} already exists; pass --out <file> to write a new report, or --overwrite to replace it`);
   }
   if (sealed) {
     if (existsSync(lockPath) || existsSync(outPath)) throw new UsageError('the sealed suite has already been run; it runs once');
   }
 
-  const { cases, sha256 } = loadCases(o.suite, o.casesDir);
+  const { cases, sha256 } = probes ? loadProbeCases(o.probesDir ?? PROBES_DIR) : loadCases(o.suite, o.casesDir);
 
   if (sealed) {
     writeJson(lockPath, { suite: 'sealed', model, benchmarkSha256: sha256, note: 'Presence of this file means the sealed run was started.' }, 'wx');
@@ -338,7 +394,7 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
 
   const decisionOf = (arr: Finding[], qid: string, ok: boolean): Decision | null =>
     ok ? (arr.find((f) => f.queryId === qid)?.decision ?? null) : null;
-  const reportCases: ReportCase[] | null = sealed
+  const reportCases: ReportCase[] | null = sealed || probes
     ? null
     : cases.map((c) => ({
         id: c.id,
@@ -375,7 +431,7 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
     live: o.live,
     model,
     runs: o.live ? o.runs : 1,
-    command: commandFor(o),
+    command: commandFor(o, model),
     generatedAt: o.live ? (deps.clock?.() ?? new Date().toISOString()) : null,
     benchmarkSha256: sha256,
     caseCount: cases.length,
@@ -383,7 +439,7 @@ export async function runIntentEval(o: CliOptions, deps: RunDeps = {}): Promise<
     spend: { capUsd: o.live ? o.costCapUsd : null, spentUsd: Math.round(spent * 1e6) / 1e6, capHit },
     summary,
     cases: reportCases,
-    limitations: LIMITATIONS,
+    limitations: probes ? PROBE_LIMITATIONS : LIMITATIONS,
   };
 
   writeJson(outPath, report);
@@ -493,7 +549,7 @@ export async function main(argv: string[]): Promise<number> {
     }
     const report = await runIntentEval(o);
     console.log(formatConsole(report));
-    console.log(`report written to ${o.out ?? join(o.resultsDir, o.suite === 'sealed' ? 'sealed.json' : o.live ? 'dev-live.json' : 'dev.json')}`);
+    console.log(`report written to ${o.out ?? defaultOutPath(o)}`);
     return 0;
   } catch (e) {
     console.error(e instanceof UsageError ? `error: ${e.message}` : `failed: ${e instanceof Error ? e.message : 'unknown error'}`);
