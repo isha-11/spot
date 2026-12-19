@@ -140,6 +140,64 @@ describe.runIf(dbAvailable)('demo: showcase, sandbox, caps, reset', () => {
     expect(forged).toEqual(body);
   });
 
+  describe('sandbox reopens the latest owned intent review', () => {
+    async function addTurn(v: { visitorId: string; accountId: string }, id: string, status: string, at: string, withAudit = true) {
+      await q(
+        `INSERT INTO turns (id, account_id, visitor_id, agent_version, status, model, created_at)
+         VALUES ($1, $2, $3, 'v1', $4, 'm', $5::timestamptz)`,
+        [id, v.accountId, v.visitorId, status, at],
+      );
+      if (withAudit) {
+        await q(`INSERT INTO intent_audits (turn_id, input, fingerprint) VALUES ($1, $2::jsonb, 'fp')`, [
+          id,
+          JSON.stringify(showcaseInput()),
+        ]);
+      }
+    }
+    const reopen = (v: { visitorId: string }) => demo.ensureSandbox(v.visitorId, { mockAds: client });
+    const turnCount = async (v: { visitorId: string }) =>
+      (await q(`SELECT count(*)::int n FROM turns WHERE visitor_id = $1`, [v.visitorId])).rows[0]!.n as number;
+
+    it('reopens the audit started after a clarification, in every status, without reseeding', async () => {
+      const v = await newVisitor();
+      for (const [i, status] of ['queued', 'running', 'failed', 'completed'].entries()) {
+        const id = `turn_resume_${v.visitorId.slice(0, 8)}_${i}`;
+        await addTurn(v, id, status, `2099-01-0${i + 1}T00:00:00Z`);
+        const result = await reopen(v);
+        expect(result).toEqual({ accountId: v.accountId, turnId: id, created: false });
+      }
+      expect(await turnCount(v)).toBe(5);
+      expect(await reopen(v)).toEqual(await reopen(v));
+      expect(await turnCount(v)).toBe(5);
+    });
+
+    it('orders deterministically by created_at then id', async () => {
+      const v = await newVisitor();
+      await addTurn(v, `turn_tie_a_${v.visitorId}`, 'completed', '2099-02-01T00:00:00Z');
+      await addTurn(v, `turn_tie_b_${v.visitorId}`, 'completed', '2099-02-01T00:00:00Z');
+      await addTurn(v, `turn_old_${v.visitorId}`, 'completed', '2098-01-01T00:00:00Z');
+      expect((await reopen(v)).turnId).toBe(`turn_tie_b_${v.visitorId}`);
+    });
+
+    it('ignores legacy turns without an intent audit', async () => {
+      const v = await newVisitor();
+      await addTurn(v, `turn_legacy_${v.visitorId}`, 'completed', '2099-03-01T00:00:00Z', false);
+      const result = await reopen(v);
+      expect(result.turnId).toBe(v.turnId);
+      expect(result.created).toBe(false);
+    });
+
+    it("never returns another visitor's turn", async () => {
+      const a = await newVisitor();
+      const b = await newVisitor();
+      await addTurn(b, `turn_b_${b.visitorId}`, 'completed', '2099-04-01T00:00:00Z');
+      // A turn on a's account stamped with b's visitor id must not be adopted either.
+      await addTurn({ visitorId: b.visitorId, accountId: a.accountId }, `turn_cross_${b.visitorId}`, 'completed', '2099-05-01T00:00:00Z');
+      expect((await reopen(a)).turnId).toBe(a.turnId);
+      expect((await reopen(b)).turnId).toBe(`turn_b_${b.visitorId}`);
+    });
+  });
+
   it('enforces the per-visitor hourly audit cap with 429 demo_cap', async () => {
     process.env.DEMO_AUDITS_PER_HOUR = '2';
     const v = await newVisitor();

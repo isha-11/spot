@@ -195,10 +195,11 @@ export async function ensureSandbox(
     );
     if (!account.rows[0]) throw new Error('sandbox account is owned by another visitor');
     const found = await tx.query<{ id: string }>(
-      `SELECT id FROM turns
-       WHERE visitor_id = $1 AND account_id = $2 AND model = $3
-       ORDER BY created_at ASC, id ASC LIMIT 1`,
-      [visitorId, accountId, SHOWCASE_MODEL],
+      `SELECT t.id FROM turns t
+       JOIN intent_audits a ON a.turn_id = t.id
+       WHERE t.visitor_id = $1 AND t.account_id = $2
+       ORDER BY t.created_at DESC, t.id DESC LIMIT 1`,
+      [visitorId, accountId],
     );
     if (found.rows[0]) return { accountId, turnId: found.rows[0].id, created: false };
     const turnId = newTurnId();
