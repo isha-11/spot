@@ -43,13 +43,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--surface); color: var(--ink); padding: 0.5rem; }
 .skip:focus { left: 0; z-index: 10; }
-.site-header { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
+.site-header { border-bottom: 1px solid var(--line); background: var(--bg); }
 .site-header-inner { max-width: 73rem; margin: 0 auto; padding: 0.6rem 1.5rem; display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-weight: 700; text-decoration: none; color: var(--ink); font-size: 1.4rem; letter-spacing: -0.01em; margin-right: auto; }
 .site-nav { display: flex; gap: 0.25rem; }
 .site-nav a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 999px; font-size: 0.95rem; }
 .theme-toggle { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); }
-.theme-toggle button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.55rem; min-height: 1.9rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 0.8rem; line-height: 1; }
+.theme-toggle button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.75rem; min-height: 2.25rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 0.8rem; line-height: 1; }
 .theme-toggle button:hover { color: var(--ink); }
 .theme-toggle button[aria-checked='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .theme-toggle svg { width: 0.95rem; height: 0.95rem; flex: none; }
@@ -58,7 +58,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
   .brand { font-size: 1.2rem; }
   .site-nav { order: 3; width: 100%; flex-wrap: wrap; gap: 0 0.1rem; margin-inline: -0.4rem; }
   .site-nav a { padding: 0.35rem 0.5rem; font-size: 0.88rem; }
-  .theme-toggle button { padding: 0.3rem 0.5rem; }
+  .theme-toggle button { padding: 0.4rem 0.7rem; min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
   .theme-toggle .tt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .site-nav a:hover { color: var(--ink); background: var(--soft); }
@@ -109,8 +109,8 @@ tr.row-fail td { background: var(--bad-bg); }
 button { font: inherit; padding: 0.4rem 0.9rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
 button.secondary { background: var(--surface); color: var(--accent); }
 button.danger { background: var(--surface); color: var(--bad); border-color: var(--bad); }
-button.big { padding: 0.75rem 1.6rem; font-size: 1.05rem; font-weight: 600; background: var(--orange); border-color: var(--orange); color: light-dark(#fff, #1a0a03); letter-spacing: 0.01em; }
-button.big:hover:not(:disabled) { background: color-mix(in srgb, var(--orange) 85%, var(--ink)); border-color: color-mix(in srgb, var(--orange) 85%, var(--ink)); }
+button.big { padding: 0.75rem 1.6rem; font-size: 1.05rem; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--on-accent); letter-spacing: 0.01em; }
+button.big:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 80%, var(--ink)); border-color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
 button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0 0.25rem; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
