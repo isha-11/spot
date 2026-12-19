@@ -8,15 +8,18 @@ Spot decides, per search query, whether a paid-search click is wrong traffic or 
 
 **[Open the live demo: https://isha-11.github.io/spot-demo/](https://isha-11.github.io/spot-demo/)**
 
-It is a static GitHub Pages site. It has no server and no account, and it makes no model calls. The walkthrough is scripted and prepared in advance, and everything you click runs and stays in your own browser. It is not the full backend (see [Static demo vs full local backend](#static-demo-vs-full-local-backend)).
+These are prepared examples. Decisions are simulated in your browser. No account or model credits needed. This is not the full backend (see [Static demo vs full local backend](#static-demo-vs-full-local-backend)).
 
 A 60-second path:
 
-1. Open the demo and pick the **Northwind** story.
-2. Find the query marked **Ask the owner**. Spot is missing a business fact, so it asks a question instead of guessing.
-3. Answer **No**. The scripted next audit runs and the query moves from **Ask the owner** to **Block**.
-4. Open the simulator to see which other queries the proposed exact negative keyword would also match.
-5. Open approvals, approve or reject the proposal, then read the saved evidence: the reason, the citations and the requested versus confirmed change.
+1. Click **Try the demo**.
+2. Open the **Ask the owner** item.
+3. Answer **No** for refurbished machines.
+4. Click **Go to this search**, then **View evidence and impact**.
+5. In **Preview a block**, enter `free` in **Phrase to test**. You will see the free installation leads it would also catch, while the exact preview stays unchanged.
+6. Click **Approve block** on the refurbished search to see the simulated confirmation.
+
+Returning visitor? Click **Reset story** first.
 
 Offline reviews of how Spot behaves, with the failures included: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md). Scores and caveats are in [Evaluation](#evaluation) and [Limits](#limits).
 
