@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { clientPost } from './api';
+import { ClarifyAsk, type SubmitResult } from './ClarifyAsk';
 import { IntentSimulator } from './IntentSimulator';
-import { canDecide, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
+import { canDecide, isAlreadyBlocked, leadsLabel, outcomeView, usd, type IntentAudit, type RowView } from './intent-view';
 import s from './intent.module.css';
 
 const DECISION_WORD: Record<string, string> = { approve: 'approved', reject: 'rejected', edit: 'edited' };
@@ -21,10 +22,10 @@ type Props = {
 export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, onNavigate }: Props) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
-  const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const idp = `r-${row.queryId}`;
+  const already = isAlreadyBlocked(row);
   const outcome = outcomeView(row.proposal, row.ledger);
 
   async function decide(action: 'approve' | 'reject') {
@@ -39,21 +40,18 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
     onChanged();
   }
 
-  async function clarify() {
-    setBusy(true);
-    setError(null);
+  async function clarify(answer: string): Promise<SubmitResult> {
     const res = await clientPost<{ turnId: string }>('/api/audits', {
       accountId,
       clarification: { queryId: row.queryId, answer: answer.trim(), turnId },
     });
-    setBusy(false);
-    if (!res.ok) return setError(res.error);
-    if (res.data?.turnId) onNavigate(res.data.turnId);
-    else setError('No new review was returned.');
+    if (!res.ok) return { ok: false, error: res.error };
+    if (!res.data?.turnId) return { ok: false, error: 'No new review was returned.' };
+    return { ok: true, turnId: res.data.turnId };
   }
 
   return (
-    <li className={s.row}>
+    <li className={s.row} id={idp}>
       <div className={s.rowHead}>
         <h4 className={s.query} id={`${idp}-t`}>“{row.text}”</h4>
         <p className={s.stats}>
@@ -61,10 +59,13 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
           <span><b>{row.qualifiedLeads}</b> qualified {row.qualifiedLeads === 1 ? 'lead' : 'leads'} so far</span>
         </p>
       </div>
-      {row.reason ? (
+      {already ? (
+        <p className={s.why}><span className={s.whyLabel}>Already blocked</span> An existing negative keyword in your account already stops this search, so there is nothing to answer or approve.</p>
+      ) : null}
+      {!already && row.reason ? (
         <p className={s.why}><span className={s.whyLabel}>Why</span> {row.reason}</p>
       ) : null}
-      {row.blockedReason ? (
+      {!already && row.blockedReason ? (
         <p className={s.blocked} role="status">Held back by a safety check: {row.blockedReason}</p>
       ) : null}
       {outcome ? (
@@ -77,17 +78,8 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
         <p className={s.fine}>Your decision: {DECISION_WORD[row.decisionRecord.action] ?? row.decisionRecord.action}{row.decisionRecord.note ? `. Note: “${row.decisionRecord.note}”` : ''}</p>
       ) : null}
 
-      {row.decision === 'investigate' && row.question ? (
-        <div className={s.ask}>
-          <label htmlFor={`${idp}-a`} className={s.label}>{row.question}</label>
-          <p className={s.fine} id={`${idp}-ah`}>
-            Sending your answer starts a new review of these searches with your answer included. It does not change your ad account.
-          </p>
-          <textarea id={`${idp}-a`} aria-describedby={`${idp}-ah`} className={s.input} rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)} disabled={readOnly || busy} />
-          <button type="button" className={s.btn} onClick={clarify} disabled={readOnly || busy || !answer.trim()}>
-            {busy ? 'Sending' : 'Answer and re-review'}
-          </button>
-        </div>
+      {row.decision === 'investigate' && row.question && !already ? (
+        <ClarifyAsk idp={idp} question={row.question} facts={audit.input.business.facts} readOnly={readOnly} submit={clarify} onOpen={onNavigate} />
       ) : null}
 
       {canDecide(row, readOnly) ? (
