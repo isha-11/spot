@@ -33,7 +33,7 @@ describe('GitHub source links', () => {
 });
 
 describe('copy in the new components', () => {
-  it.each(['components/CodeExcerpts.tsx', 'components/AuthorCard.tsx', 'components/SiteFooter.tsx', 'app/evals/page.tsx'])('%s has no em or en dashes', (f) => {
+  it.each(['components/CodeExcerpts.tsx', 'components/SiteFooter.tsx', 'app/evals/page.tsx'])('%s has no em or en dashes', (f) => {
     expect(readFileSync(f, 'utf8')).not.toMatch(/[—–]/);
   });
 });

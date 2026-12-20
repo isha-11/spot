@@ -18,6 +18,10 @@
   --ok-bg: light-dark(#e3f5ec, #0f2a1f);
   --warn-bg: light-dark(#fff4de, #2a2010);
   --bad-bg: light-dark(#fdeeea, #2b1512);
+  /* shared type scale: h1 / h2 / eyebrow, used by home, stories and how-it-works */
+  --fs-h1: clamp(2.2rem, 6vw, 3.6rem);
+  --fs-h2: clamp(1.6rem, 4vw, 2.4rem);
+  --fs-eyebrow: 0.78rem;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -32,8 +36,8 @@ body {
   color: var(--ink);
   line-height: 1.5;
 }
-h1, h2, h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -.025em; }
-h1 { font-size: 1.9rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+h1, h2, h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -0.015em; }
+h1 { font-size: 1.9rem; margin: 0 0 0.5rem; font-weight: 780; word-spacing: normal; letter-spacing: -0.015em; }
 h2 { font-size: 1.2rem; margin: 1.5rem 0 0.5rem; }
 h3 { font-size: 1rem; margin: 0; }
 h4 { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
@@ -68,7 +72,7 @@ code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .hero { display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; padding: 1rem 0 1.5rem; }
-.hero > div { flex: 1 1 22rem; max-width: 38rem; }
+.hero > div { flex: 1 1 22rem; }
 .tagline { font-size: 1.25rem; font-weight: 600; }
 .links { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
 .note { border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 0.6rem 0.9rem; }

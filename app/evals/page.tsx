@@ -4,7 +4,6 @@ import { BehaviorGrid } from '../../components/BehaviorGrid';
 import { FailureTrace } from '../../components/FailureTrace';
 import { ExternalLink, SourceLink } from '../../components/SourceLink';
 import { REPO_URL, SOURCE, sourceUrl } from '../../lib/source';
-import { AuthorCard } from '../../components/AuthorCard';
 import { ESCI, buildBehaviors, buildTrace } from '../../components/evals-data';
 import { EvaluationTrace } from '../../components/EvaluationTrace';
 import { buildSealed } from '../../components/sealed-data';
@@ -432,7 +431,6 @@ export default function EvalsPage() {
         </p>
       </section>
 
-      <AuthorCard />
 
       <footer className={styles.footer}>
         <p>Read from saved reports. This page makes no model calls. <Link href="/how-it-works">How Spot works</Link></p>
