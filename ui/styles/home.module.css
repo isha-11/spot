@@ -187,6 +187,11 @@
 .pickTrade { margin: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--h-mint); }
 .pickHook { margin: 0 0 0.6rem; color: var(--h-dim); font-size: 0.92rem; line-height: 1.45; flex: 1; }
 
+/* signpost from the product half to the engineering half */
+.signpost { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--h-line); }
+.signpost .eyebrow { margin-bottom: 0.4rem; }
+.signpostText { margin: 0; color: var(--h-dim); font-size: 1rem; line-height: 1.5; max-width: 46rem; }
+
 @media (max-width: 24rem) {
   .root { padding-inline: 0.75rem; }
   .panel { padding: 0.75rem; }

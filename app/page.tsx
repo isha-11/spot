@@ -40,7 +40,6 @@ export default function HomePage() {
       </section>
 
       <ReceiptDemo />
-      <AuditReplay />
 
       <section className={s.pickWrap} aria-labelledby="pick-h">
         <h2 id="pick-h" className={s.pickH}>
@@ -67,6 +66,14 @@ export default function HomePage() {
         </ul>
       </section>
       <ProofSequence />
+      <div className={s.signpost}>
+        <p className={s.eyebrow}>Under the hood</p>
+        <p className={s.signpostText}>
+          The rest of this page is for engineers: the execution trace behind one decision, and three places where code
+          refuses the model.
+        </p>
+      </div>
+      <AuditReplay />
       <CodeExcerpts />
     </div>
   );

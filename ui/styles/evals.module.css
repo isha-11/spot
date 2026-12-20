@@ -113,6 +113,7 @@
 .sysRows > div { display: flex; justify-content: space-between; gap: 0.8rem; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); padding-top: 0.3rem; }
 .sysRows dt { color: var(--muted); font-size: 0.9rem; text-transform: none; letter-spacing: 0; }
 .sysRows dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
+.sysRows dd.agentValue { white-space: normal; }
 @media (min-width: 40rem) {
   .cards { display: none; }
   .tableOnly { display: block; }

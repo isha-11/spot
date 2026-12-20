@@ -7,6 +7,7 @@ import { REPO_URL, SOURCE, sourceUrl } from '../../lib/source';
 import { ESCI, buildBehaviors, buildTrace } from '../../components/evals-data';
 import { EvaluationTrace } from '../../components/EvaluationTrace';
 import { buildSealed } from '../../components/sealed-data';
+import { AGENT_SUITE } from '../../components/agent-suite-data';
 import report from '../../eval/intent/results/dev-live-verified.json';
 import { socialMetadata } from '../../lib/seo';
 import styles from '../../ui/styles/evals.module.css';
@@ -48,13 +49,54 @@ const DECISIONS = [
   ['A spend cap', 'The runner refuses unpriced models and stops before a call would cross the cap.'],
 ];
 
-const AGENT_METRICS = [
-  ['Precision and recall', 'Were the proposed changes right, and were the required ones made?'],
-  ['Trap pass rate', 'Per trap category, did the agent avoid the bad change?'],
-  ['Evidence accuracy', 'Do the cited numbers match the account data?'],
-  ['Consistency', 'Do repeated runs give the same proposals?'],
-  ['Judge score', 'A model grades the explanation. Agreement with hand labels is reported once labels are added.'],
-  ['Cost and latency', 'Per run, against a spend cap.'],
+const agent = AGENT_SUITE;
+const agentTraps = Object.values(agent.trapPass);
+const agentTrapPassed = agentTraps.reduce((n, t) => n + t.passed, 0);
+const agentTrapTotal = agentTraps.reduce((n, t) => n + t.total, 0);
+
+const AGENT_ROWS = [
+  {
+    label: 'Precision',
+    sub: 'Proposals matching a label, divided by all proposals',
+    value: pct(agent.precision, 0),
+    detail: `${agent.correctProposals} of ${agent.proposals} proposals`,
+  },
+  {
+    label: 'Recall',
+    sub: 'Required proposals made, divided by all required',
+    value: pct(agent.recall, 0),
+    detail: `${agent.mustProposeHit} of ${agent.mustProposeTotal} required`,
+  },
+  {
+    label: 'Trap pass rate',
+    sub: 'Per trap category: completed turn, no forbidden or unlabeled proposal, every required one',
+    value: pct(agent.trapPassRate, 0),
+    detail: `${agentTrapPassed} of ${agentTrapTotal} trap runs across ${agentTraps.length} traps`,
+  },
+  {
+    label: 'Evidence accuracy',
+    sub: 'Cited rows and numbers match the account data; prose is not checked',
+    value: pct(agent.evidenceAccuracy, 0),
+    detail: `${agent.evidenceAccurate} of ${agent.evidenceChecked} checks`,
+  },
+  {
+    label: 'Consistency',
+    sub: 'Cases where every run gave the identical proposals',
+    value: pct(agent.consistency, 0),
+    detail: `${agent.consistentCases} of ${agent.cases} cases`,
+  },
+  {
+    label: 'Judge score',
+    sub: 'One model grades each explanation from 1 to 5',
+    value: agent.judge.toFixed(2),
+    detail: `of ${agent.judgeMax} over ${agent.judgeScoredRuns} runs · agreement with hand labels not measured`,
+  },
+  {
+    label: 'Cost and latency',
+    sub: 'Per run, against a spend cap',
+    value: `$${agent.costPerRunUsd.toFixed(4)}`,
+    detail: `${(agent.latencyMeanMs / 1000).toFixed(1)} s mean · $${agent.costTotalUsd.toFixed(2)} total`,
+  },
 ];
 
 const ESCI_ROWS = [
@@ -429,16 +471,55 @@ export default function EvalsPage() {
         <p className={styles.body}>
           The intent benchmark tests single decisions. A separate suite runs the whole agent on 15 scenarios. Ten are built around five traps: a one-day dip on low volume, cheap clicks with poor leads, a brand term with weak numbers, conversions that haven&apos;t arrived yet, and a term that looks wasteful but brings high-value orders. The other five are straightforward.
         </p>
-        <dl className={styles.dl}>
-          {AGENT_METRICS.map(([t, d]) => (
-            <div key={t} className={styles.dlRow}>
-              <dt>{t}</dt>
-              <dd>{d}</dd>
-            </div>
-          ))}
-        </dl>
+        <p className={styles.devNote}>
+          Development suite only: these {agent.cases} cases were visible while I built the agent, so the scores are optimistic, and there is no held-out set for this suite. This run used a different model from the intent benchmark above ({agent.model} rather than {report.model}), {agent.runsPerCase} runs per case ({agent.runs} runs), so it is a small check. The judge&apos;s agreement with hand labels has not been measured.
+        </p>
+        <ul className={styles.cards}>
+          <li className={`${styles.sysCard} ${styles.sysSpot}`}>
+            <h4 className={styles.sysName}>Full agent</h4>
+            <p className={styles.sysSub}>{agent.cases} dev cases · {agent.runsPerCase} runs each · {agent.model}</p>
+            <dl className={styles.sysRows}>
+              {AGENT_ROWS.map((row) => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd className={styles.agentValue}>
+                    {row.value}
+                    <span className={styles.small}>{row.detail}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        </ul>
+        <div className={`${styles.tableWrap} ${styles.tableOnly}`}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <td />
+                <th scope="col" className={styles.spotCol}>
+                  Full agent
+                  <span className={styles.sub}>{agent.cases} dev cases · {agent.runs} runs · {agent.model}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {AGENT_ROWS.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">
+                    {row.label}
+                    <span className={styles.sub}>{row.sub}</span>
+                  </th>
+                  <td className={styles.spotCol}>
+                    <span className={styles.big}>{row.value}</span>
+                    <span className={styles.small}>{row.detail}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className={styles.meta}>
-          Code: <SourceLink to="agentCli" />, <SourceLink to="agentScore" /> and <SourceLink to="agentProtocol" />.
+          Full-agent suite: {agent.cases} development cases · {agent.runs} runs · {agent.proposals} proposals · {agent.failedRuns} failed runs · suite {agent.suite}, agent {agent.agentVersion}. Source: saved report eval/results/latest.json, not committed. Code: <SourceLink to="agentCli" />, <SourceLink to="agentScore" /> and <SourceLink to="agentProtocol" />.
         </p>
       </section>
 

@@ -338,8 +338,8 @@ export default function HowItWorksPage() {
             </div>
             <ul className={s.list}>
               <li>
-                All data is synthetic, and the 34-case benchmark was labelled by one author. It does not show how Spot does on a
-                real account. <Link href="/evals">See the evaluations</Link>.
+                All data is synthetic. The benchmark is 20 development cases and 14 held-out cases, and one author wrote
+                all the labels. It does not show how Spot does on a real account. <Link href="/evals">See the evaluations</Link>.
               </li>
               <li>Spot cannot touch bids, budgets, ad copy, pages or pausing.</li>
             </ul>
