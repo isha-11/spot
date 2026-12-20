@@ -81,7 +81,7 @@ export function ClarifyAsk({ idp, question, facts, readOnly, submit, onOpen }: P
         </p>
         {!busy ? (
           <div className={c.choices} role="group" aria-labelledby={`${idp}-a`}>
-            <button type="button" className={s.btn} onClick={() => void send(NARROW_YES)} disabled={locked}>{NARROW_YES}</button>
+            <button type="button" className={s.btnGhost} onClick={() => void send(NARROW_YES)} disabled={locked}>{NARROW_YES}</button>
             <button type="button" className={s.btnGhost} onClick={() => void send(NARROW_NO)} disabled={locked}>{NARROW_NO}</button>
           </div>
         ) : (

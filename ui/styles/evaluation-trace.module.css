@@ -21,6 +21,8 @@
 .detail table { width: 100%; font-size: clamp(.875rem, 2vw, 1rem); border-collapse: collapse; }
 .detail th, .detail td { padding: .75rem .3rem; text-align: left; border-bottom: 1px solid var(--line); }
 .detail thead { background: var(--soft); }
+.detail thead th, .detail tbody th { overflow-wrap: normal; }
+.detail thead th:first-child, .detail tbody th { white-space: nowrap; }
 @media (max-width: 26rem) {
   .detail { padding: .85rem .6rem; }
   .detail th, .detail td { padding: .65rem .2rem; }
