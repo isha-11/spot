@@ -21,7 +21,7 @@ export function PredictionGrid({ queries, runs }: { queries: Query[]; runs: numb
   for (const q of queries) textCounts.set(q.text, (textCounts.get(q.text) ?? 0) + 1);
   return (
     <div className={s.trace}>
-      <p>Per-query accuracy · {queries.length} synthetic searches × {runs} runs. Each column is one search. We score the Unguided model (plain prompt), the Guided model (Spot’s prompt, raw model output before code checks) and Spot (final output after code checks), each against the same expected label.</p>
+      <p>Per-query accuracy · {queries.length} synthetic searches × {runs} runs. Each column is one search. I score the Unguided model (plain prompt), the Guided model (Spot’s prompt, raw model output before code checks) and Spot (final output after code checks), each against the same expected label.</p>
       <div className={s.key}><span>■ Correct</span><span>× Wrong</span><span>– Missing</span></div>
       {layers.map(([name, stage]) => {
         const results = queries.flatMap(q => q[stage].map(d => d === null ? null : d === q.expected));

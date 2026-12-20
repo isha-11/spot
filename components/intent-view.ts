@@ -46,7 +46,7 @@ export const GROUP_META: Record<Decision, GroupMeta> = {
   },
 };
 
-export type Citation = { id: string; kind: 'fact' | 'query' | 'ad' | 'page' | 'unknown'; label: string; body: string };
+export type Citation = { id: string; kind: 'fact' | 'query' | 'ad' | 'page' | 'unknown'; label: string; body: string; title?: string };
 
 export type RowView = {
   queryId: string;
@@ -86,9 +86,9 @@ export function resolveCitations(input: IntentInput, ids: string[]): Citation[] 
     const q = input.queries.find((x) => x.id === id);
     if (q) return { id, kind: 'query', label: 'Search', body: `“${q.text}”` };
     const ad = input.ads.find((x) => x.id === id);
-    if (ad) return { id, kind: 'ad', label: 'Ad', body: `${ad.headline}${ad.description ? ` — ${ad.description}` : ''}` };
+    if (ad) return { id, kind: 'ad', label: 'Ad', body: `${ad.headline}${ad.description ? `: ${ad.description}` : ''}` };
     const page = input.pages.find((x) => x.id === id);
-    if (page) return { id, kind: 'page', label: 'Page', body: `${page.title}${page.body ? ` — ${page.body}` : ''}` };
+    if (page) return { id, kind: 'page', label: 'Page', body: `${page.title}${page.body ? `: ${page.body}` : ''}`, title: page.title };
     return { id, kind: 'unknown', label: 'Unknown source', body: id };
   });
 }

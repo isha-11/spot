@@ -115,8 +115,8 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
               </ul>
             </>
           ) : null}
-          {row.ad && !adCited ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? ` — ${row.ad.description}` : ''}</p> : null}
-          {row.page && !pageCited ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? ` — ${row.page.body}` : ''}</p> : null}
+          {row.ad && !adCited ? <p className={s.fine}><b>Ad shown:</b> {row.ad.headline}{row.ad.description ? `: ${row.ad.description}` : ''}</p> : null}
+          {row.page && !pageCited ? <p className={s.fine}><b>Landing page:</b> {row.page.title}{row.page.body ? `: ${row.page.body}` : ''}</p> : null}
           {canDecide(row, readOnly) && !STATIC_DEMO ? (
             <>
               <label htmlFor={`${idp}-n`} className={s.label}>Note for your decision (optional)</label>

@@ -37,13 +37,13 @@ const STAGES = [
   { title: 'Labeled test cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'cases' as const },
   { title: 'Harness runner', text: 'Runs every development case three times for the model systems. The offline rules and the sealed set run once. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
   { title: 'Systems', text: '', path: null },
-  { title: 'Scoring', text: 'Plain code compares each answer with the label. No model grades a model.', path: 'score' as const },
+  { title: 'Scoring', text: 'Plain code compares each answer with the label. The intent benchmark uses no model judge.', path: 'score' as const },
   { title: 'Report and traces', text: 'One JSON report per run plus every request and response for offline review.', path: 'results' as const },
 ];
 
 const DECISIONS = [
   ['Ground-truth labels first', 'Every score compares against an answer written before inference.'],
-  ['Three runs per development case', 'One run hides variance. Three show when the same input gets different answers. The sealed set ran once.'],
+  ['Three runs per development case', 'Each development case runs three times, so you can see when the same input gets different answers. The sealed set ran once.'],
   ['Ablation: before and after the code checks', 'Each change the code checks make is counted as helped, hurt, or wrong either way, so a regression points to one component.'],
   ['A held-out set that runs once', '14 cases were held back from development. They have now been run once, and a lock file stops a second run.'],
   ['A spend cap', 'The runner refuses unpriced models and stops before a call would cross the cap.'],
@@ -366,7 +366,7 @@ export default function EvalsPage() {
             </li>
           ))}
         </ol>
-        <h3 className={styles.h3}>Design choices that keep the numbers trustworthy</h3>
+        <h3 className={styles.h3}>How the numbers are kept honest</h3>
         <dl className={styles.dl}>
           {DECISIONS.map(([t, d]) => (
             <div key={t} className={styles.dlRow}>
@@ -381,7 +381,7 @@ export default function EvalsPage() {
         <SectionHead id="failure-h" num="05" term="Error analysis" finding="One regression, traced to one code check" />
         <FailureTrace trace={trace} codeHref={sourceUrl(SOURCE.unsupportedExclusion)} />
         <p className={styles.body}>
-          The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why the development model runs repeat each case three times. The fix is a better fact lookup, not a looser rule.
+          The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why the development model runs repeat each case three times. Next step: improve the fact lookup. The rule stays as strict.
         </p>
         <p className={styles.meta}>
           The check: <SourceLink to="guardSupport" />. The fact lookup: <SourceLink to="support" />. The saved run: <SourceLink to="report" />.

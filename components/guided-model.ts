@@ -52,7 +52,7 @@ export function resolveContrast(contrast: Contrast | undefined, rows: RowView[])
   const row = byId.get(contrast.id);
   if (!row || !row.decision) return null;
   const fit = row.citations.find((c) => c.kind === 'page' && c.id !== row.pageId);
-  const fitTitle = fit ? fit.body.split(' — ')[0] : null;
+  const fitTitle = fit ? fit.title ?? null : null;
   return { kind: 'page', row, angle: contrast.angle, fit: fitTitle ? { title: fitTitle } : null };
 }
 

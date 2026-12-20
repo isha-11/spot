@@ -102,7 +102,7 @@ export function AuditReplay() {
         </div>
         <div className={s.log}>
           <div className={s.bar}>
-            <strong>Durable Turn Log — Northwind Coffee (synthetic)</strong>
+            <strong>Turn log · Northwind Coffee (synthetic)</strong>
             <button onClick={() => { setSells(false); setDecision('approve'); setTimeoutFault(true); setExample(true); setRun(n => n + 1); log.rearm(); }}>
               <span aria-hidden="true">↻</span> Replay
             </button>

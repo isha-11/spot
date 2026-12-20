@@ -67,7 +67,7 @@ export function ContrastCard({ contrast, ready }: { contrast: ResolvedContrast; 
             <article className={cx(g.side, g.side_other, !shown && g.sideHide)} style={{ transitionDelay: '160ms' }} aria-label="Where the ad sends this search">
               <ul className={g.chain}>
                 <li><span>Search</span><span>“{contrast.row.text}”</span></li>
-                <li><span>Ad shown</span><span>{contrast.row.ad.headline}{contrast.row.ad.description ? ` — ${contrast.row.ad.description}` : ''}</span></li>
+                <li><span>Ad shown</span><span>{contrast.row.ad.headline}{contrast.row.ad.description ? `: ${contrast.row.ad.description}` : ''}</span></li>
                 <li className={g.chainBad}><span>Lands on</span><span><b>{contrast.row.page.title}</b></span></li>
                 {contrast.fit ? <li className={g.chainFit}><span>Fits better</span><span><b>{contrast.fit.title}</b></span></li> : null}
               </ul>
