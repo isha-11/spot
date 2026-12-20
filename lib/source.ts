@@ -31,6 +31,7 @@ export const SOURCE = {
   score: { path: 'eval/intent/score.ts', line: 572, marker: 'export function summarizeIntent' },
   results: { path: 'eval/intent/results/' },
   report: { path: 'eval/intent/results/dev-live-verified.json' },
+  sealedReport: { path: 'eval/intent/results/sealed.json' },
   replay: { path: 'eval/intent/replay-dev.ts' },
   esciReadme: { path: 'eval/esci/README.md' },
   esciReport: { path: 'eval/esci/results/train-v1.json' },

@@ -132,3 +132,7 @@
 .page :global(.source-link):hover { color: var(--ink); }
 .traceLink { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
 .traceLink:hover { color: var(--accent); }
+
+.sealedNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; max-width: 44rem; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; background: var(--card); font-size: 0.95rem; line-height: 1.5; }
+.devNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; max-width: 44rem; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
+.traceBox { margin-top: 0.8rem; min-width: 0; overflow-wrap: anywhere; }
