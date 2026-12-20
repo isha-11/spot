@@ -25,10 +25,10 @@
 .eyebrow { font-size: var(--fs-eyebrow); letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase; color: var(--h-mint); margin: 0 0 0.7rem; }
 .title {
   font-family: var(--sans);
-  font-weight: 800;
+  font-weight: 780;
   font-size: var(--fs-h1);
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   margin: 0;
   color: var(--h-text);
 }
@@ -172,7 +172,7 @@
 
 /* try it yourself */
 .pickWrap { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--h-line); }
-.pickH { font-family: var(--sans); font-weight: 700; font-size: var(--fs-h2); letter-spacing: -0.02em; margin: 0 0 0.4rem; }
+.pickH { font-family: var(--sans); font-weight: 700; font-size: var(--fs-h2); letter-spacing: -0.015em; margin: 0 0 0.4rem; }
 .pickSub { margin: 0 0 1.4rem; color: var(--h-dim); line-height: 1.5; }
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
 @media (min-width: 47rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

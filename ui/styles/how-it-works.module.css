@@ -16,9 +16,9 @@
 .title {
   margin: 0 0 0.75rem;
   font-size: var(--fs-h1);
-  font-weight: 800;
+  font-weight: 780;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
 }
 .dek {
   margin: 0 0 1.25rem;
@@ -93,7 +93,7 @@
   margin: 0 0 0.75rem;
   font-size: clamp(1.4rem, 3vw, 1.8rem);
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .h3 {
   margin: 0 0 0.35rem;

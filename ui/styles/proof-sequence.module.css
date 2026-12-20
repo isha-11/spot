@@ -7,7 +7,7 @@
 .root :focus-visible { outline: 3px solid var(--h-mint); outline-offset: 3px; }
 .section { min-width: 0; }
 .eyebrow { font-size: var(--fs-eyebrow); letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase; color: var(--h-mint); margin: 0 0 0.6rem; }
-.h2 { font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; margin: 0 0 0.6rem; color: var(--h-text); overflow-wrap: anywhere; }
+.h2 { font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -0.015em; font-weight: 700; margin: 0 0 0.6rem; color: var(--h-text); overflow-wrap: anywhere; }
 .lede { color: var(--h-dim); margin: 0 0 1.75rem; line-height: 1.5; }
 
 /* results */
@@ -21,7 +21,7 @@
 .marks[data-tone='flagged'] .mark[data-hit='yes'] { background: transparent; border: 2.5px solid var(--warn); }
 .mark[data-hit='no'] { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .ruleIcon { align-self: end; justify-self: start; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border: 2px solid var(--h-mint); border-radius: 50%; color: var(--h-mint); font-weight: 700; }
-.big { margin: 0; font-size: 2.6rem; line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--h-text); }
+.big { margin: 0; font-size: 2.6rem; line-height: 1; font-weight: 700; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; color: var(--h-text); }
 .of { color: var(--h-dim); font-weight: 400; }
 .cap { margin: 0; color: var(--h-dim); line-height: 1.4; font-size: 0.95rem; }
 .context { margin: 0 0 0.4rem; color: var(--h-text); line-height: 1.5; }

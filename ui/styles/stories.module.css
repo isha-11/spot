@@ -6,13 +6,13 @@
 /* library page */
 .wrap { max-width: 62rem; margin: 0 auto; padding: 1.5rem 0 3rem; min-width: 0; }
 .eyebrow { font-size: var(--fs-eyebrow); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; margin: 0 0 0.7rem; }
-.title { font-family: var(--sans); font-weight: 800; font-size: var(--fs-h1); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 1rem; overflow-wrap: anywhere; }
+.title { font-family: var(--sans); font-weight: 780; font-size: var(--fs-h1); line-height: 1.05; letter-spacing: -0.015em; margin: 0 0 1rem; overflow-wrap: anywhere; }
 .dek { font-size: 1.08rem; line-height: 1.55; color: var(--muted); margin: 0 0 0.75rem; }
 .grid { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.1rem; }
 .card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1.25rem; padding: 1.4rem; background: var(--surface, light-dark(#fff, #121c18)); border: 1px solid var(--line); border-radius: 20px; transition: border-color 0.2s, transform 0.2s; }
 .card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .cardBody { min-width: 0; }
-.cardTitle { font-family: var(--sans); font-weight: 700; font-size: clamp(1.35rem, 4vw, 1.75rem); margin: 0; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.cardTitle { font-family: var(--sans); font-weight: 700; font-size: clamp(1.35rem, 4vw, 1.75rem); margin: 0; line-height: 1.1; letter-spacing: -0.015em; overflow-wrap: anywhere; }
 .trade { margin: 0.25rem 0 0.7rem; color: var(--muted); font-size: 0.92rem; }
 .hook { font-family: var(--sans); font-weight: 600; font-size: 1.1rem; line-height: 1.4; margin: 0 0 0.6rem; }
 .lesson { margin: 0 0 1rem; color: var(--muted); }
@@ -31,7 +31,7 @@
 .intro { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .introText { flex: 1 1 14rem; min-width: 0; }
 .kicker { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; }
-.introName { margin: 0; font-family: var(--sans); font-weight: 800; letter-spacing: -0.02em; font-size: 1.1rem; }
+.introName { margin: 0; font-family: var(--sans); font-weight: 750; letter-spacing: -0.015em; font-size: 1.1rem; }
 .introHook { margin: 0.1rem 0 0; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .toggle { background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; min-height: 2.75rem; padding: 0.5rem 1.1rem; font-weight: 600; }
 .toggle:hover:not(:disabled) { background: var(--soft, light-dark(#e3f1ea, rgba(127, 240, 196, 0.1))); }
