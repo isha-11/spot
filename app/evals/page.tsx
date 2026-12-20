@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Evaluations · Spot' };
 
 const sys = report.summary.systems;
 const COLUMNS = [
-  { key: 'llm-raw', name: 'Unguided model', sub: 'Plain prompt', stats: sys['llm-raw'].final },
+  { key: 'llm-raw', name: 'Unguided model', sub: 'Baseline: plain prompt', stats: sys['llm-raw'].final },
   { key: 'raw', name: 'Guided model', sub: "Spot's prompt, before safeguards", stats: sys.spot.raw },
   { key: 'final', name: 'Spot', sub: 'Guided, plus code checks and a verifier', stats: sys.spot.final },
 ] as const;
@@ -28,18 +28,18 @@ const totalQueries = report.cases.reduce((n, c) => n + c.queries.length, 0);
 const [unguided, guided, spot] = COLUMNS.map((c) => c.stats);
 
 const STAGES = [
-  { title: 'Labeled cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'cases' as const },
-  { title: 'Runner', text: 'Runs every development case three times for the model systems. The offline rules and the sealed set run once. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
+  { title: 'Labeled test cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'cases' as const },
+  { title: 'Harness runner', text: 'Runs every development case three times for the model systems. The offline rules and the sealed set run once. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
   { title: 'Systems', text: '', path: null },
   { title: 'Scoring', text: 'Plain code compares each answer with the label. No model grades a model.', path: 'score' as const },
   { title: 'Report and traces', text: 'One JSON report per run plus every request and response for offline review.', path: 'results' as const },
 ];
 
 const DECISIONS = [
-  ['Labels first', 'Every score compares against an answer written before inference.'],
+  ['Ground-truth labels first', 'Every score compares against an answer written before inference.'],
   ['Three runs per development case', 'One run hides variance. Three show when the same input gets different answers. The sealed set ran once.'],
-  ['Before and after the safeguards', 'Each change the safeguards make is counted as helped, hurt, or wrong either way, so a regression points to one component.'],
-  ['A sealed set that runs once', '14 cases were held back from development. They have now been run once, and a lock file stops a second run.'],
+  ['Ablation: before and after the code checks', 'Each change the code checks make is counted as helped, hurt, or wrong either way, so a regression points to one component.'],
+  ['A held-out set that runs once', '14 cases were held back from development. They have now been run once, and a lock file stops a second run.'],
   ['A spend cap', 'The runner refuses unpriced models and stops before a call would cross the cap.'],
 ];
 
@@ -54,8 +54,8 @@ const AGENT_METRICS = [
 
 const ESCI_ROWS = [
   ['Accuracy on exact and irrelevant rows', 'accuracy'],
-  ['Wrong blocks on exact matches', 'wrongBlocks'],
-  ['Irrelevant rows blocked', 'irrelevantBlocked'],
+  ['False-positive blocks on exact matches', 'wrongBlocks'],
+  ['Block recall: irrelevant rows blocked', 'irrelevantBlocked'],
 ] as const;
 
 const LIMITS = [
@@ -101,10 +101,10 @@ export default function EvalsPage() {
       </header>
 
       <section id="held-out" className={styles.section} aria-labelledby="held-out-h">
-        <Eyebrow>01 Held-out result</Eyebrow>
-        <h2 id="held-out-h" className={styles.h2}>Spot found every intended block</h2>
+        <Eyebrow>01 Held-out test set</Eyebrow>
+        <h2 id="held-out-h" className={styles.h2}>Spot caught every intended block on unseen cases</h2>
         <p className={styles.sealedNote}>
-          I ran {held.queries} searches from {held.cases} held-out synthetic cases once. One person wrote the labels.
+          Held-out test set: I ran {held.queries} searches from {held.cases} synthetic cases once, after development was done. One person wrote the labels.
         </p>
         <ul className={styles.cards}>
           {held.columns.map((c) => (
@@ -117,11 +117,11 @@ export default function EvalsPage() {
               </p>
               <dl className={styles.sysRows}>
                 <div>
-                  <dt>Intended blocks caught</dt>
+                  <dt>Block recall: intended blocks caught</dt>
                   <dd>{c.caught} of {c.caughtOf}</dd>
                 </div>
                 <div>
-                  <dt>Wrong blocks</dt>
+                  <dt>False-positive blocks: wrong blocks</dt>
                   <dd className={c.wrong > 0 ? styles.bad : styles.ok}>{c.wrong} of {c.wrongOf}</dd>
                 </div>
               </dl>
@@ -143,7 +143,7 @@ export default function EvalsPage() {
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Searches correct</th>
+                <th scope="row">Accuracy (all five actions)<span className={styles.sub}>Searches given the expected action</span></th>
                 {held.columns.map((c) => (
                   <td key={c.key} className={c.key === 'spot' ? styles.spotCol : undefined}>
                     <span className={styles.big}>{c.correct} of {c.total}</span>
@@ -151,7 +151,7 @@ export default function EvalsPage() {
                 ))}
               </tr>
               <tr>
-                <th scope="row">Intended blocks caught</th>
+                <th scope="row">Block recall<span className={styles.sub}>Intended blocks caught</span></th>
                 {held.columns.map((c) => (
                   <td key={c.key} className={c.key === 'spot' ? styles.spotCol : undefined}>
                     <span className={styles.mid}>{c.caught} of {c.caughtOf}</span>
@@ -160,8 +160,8 @@ export default function EvalsPage() {
               </tr>
               <tr>
                 <th scope="row">
-                  Wrong blocks
-                  <span className={styles.sub}>Recommended blocking a search that should stay live</span>
+                  False-positive blocks
+                  <span className={styles.sub}>Wrong blocks: blocked a search that should stay live</span>
                 </th>
                 {held.columns.map((c) => (
                   <td key={c.key} className={c.key === 'spot' ? styles.spotCol : undefined}>
@@ -181,10 +181,10 @@ export default function EvalsPage() {
       </section>
 
       <section id="results" className={styles.section} aria-labelledby="results-h">
-        <Eyebrow>02 Development results</Eyebrow>
-        <h2 id="results-h" className={styles.h2}>Guidance did most of the work. The safeguards cost one answer.</h2>
+        <Eyebrow>02 Dev set results</Eyebrow>
+        <h2 id="results-h" className={styles.h2}>Prompt guidance did most of the work. The code checks cost one answer.</h2>
         <p className={styles.devNote}>
-          Development set: these cases were visible while I built Spot, so the scores are optimistic. Model systems ran three times each. The held-out result above is the one to weigh first.
+          Dev set: these cases were visible while I built Spot, so the scores are optimistic. Model systems ran three times each. The held-out test set above is the one to weigh first.
         </p>
         <ul className={styles.cards}>
           {COLUMNS.map((c) => (
@@ -197,11 +197,11 @@ export default function EvalsPage() {
               </p>
               <dl className={styles.sysRows}>
                 <div>
-                  <dt>Wrong blocks</dt>
+                  <dt>False-positive blocks: wrong blocks</dt>
                   <dd className={wrong(c.stats) > 0 ? styles.bad : styles.ok}>{wrong(c.stats)}</dd>
                 </div>
                 <div>
-                  <dt>Expected blocks found</dt>
+                  <dt>Block recall: expected blocks found</dt>
                   <dd>{c.stats.exclude.tp} of {c.stats.exclude.tp + c.stats.exclude.fn}</dd>
                 </div>
               </dl>
@@ -223,7 +223,7 @@ export default function EvalsPage() {
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Decision accuracy</th>
+                <th scope="row">Accuracy (all five actions)<span className={styles.sub}>Decisions matching the label</span></th>
                 {COLUMNS.map((c) => (
                   <td key={c.key} className={c.key === 'final' ? styles.spotCol : undefined}>
                     <span className={styles.big}>{pct(c.stats.decisionAccuracy)}</span>
@@ -233,8 +233,8 @@ export default function EvalsPage() {
               </tr>
               <tr>
                 <th scope="row">
-                  Wrong blocks
-                  <span className={styles.sub}>Recommended blocking a search that should stay live</span>
+                  False-positive blocks
+                  <span className={styles.sub}>Wrong blocks: blocked a search that should stay live</span>
                 </th>
                 {COLUMNS.map((c) => (
                   <td key={c.key} className={c.key === 'final' ? styles.spotCol : undefined}>
@@ -243,7 +243,7 @@ export default function EvalsPage() {
                 ))}
               </tr>
               <tr>
-                <th scope="row">Expected blocks found</th>
+                <th scope="row">Block recall<span className={styles.sub}>Expected blocks found</span></th>
                 {COLUMNS.map((c) => (
                   <td key={c.key} className={c.key === 'final' ? styles.spotCol : undefined}>
                     <span className={styles.mid}>{c.stats.exclude.tp} of {c.stats.exclude.tp + c.stats.exclude.fn}</span>
@@ -254,13 +254,13 @@ export default function EvalsPage() {
           </table>
         </div>
         <p className={styles.meta}>
-          Development set: {report.caseCount} synthetic accounts · {totalQueries} searches · {report.runs} runs each · {spot.expectedQueries} decisions · {report.model}
+          Dev set: {report.caseCount} synthetic accounts · {totalQueries} searches · {report.runs} runs each · {spot.expectedQueries} decisions · {report.model}
         </p>
         <p className={styles.body}>
-          The guided prompt removed all {wrong(unguided)} wrong blocks and raised accuracy from {pct(unguided.decisionAccuracy)} to {pct(guided.decisionAccuracy)}. The code safeguards then turned one correct block into a question, which dropped accuracy to {pct(spot.decisionAccuracy)}. Section 05 shows that run.
+          The guided prompt removed all {wrong(unguided)} wrong blocks and raised accuracy from {pct(unguided.decisionAccuracy)} to {pct(guided.decisionAccuracy)}. The code checks then turned one correct block into a question, which dropped accuracy to {pct(spot.decisionAccuracy)}. Section 05 traces that run. This is an ablation: raw model output against the final output after code checks.
         </p>
         <details className={styles.details}>
-          <summary>Every development prediction, all three runs (not the held-out set)</summary>
+          <summary>Every dev set prediction, all three runs (not the held-out set)</summary>
           <div className={styles.traceBox}>
             <EvaluationTrace />
           </div>
@@ -268,17 +268,20 @@ export default function EvalsPage() {
       </section>
 
       <section id="behaviors" className={styles.section} aria-labelledby="behaviors-h">
-        <Eyebrow>03 What I test</Eyebrow>
-        <h2 id="behaviors-h" className={styles.h2}>Nine behaviors, each tied to a saved case</h2>
+        <Eyebrow>03 Eval suite</Eyebrow>
+        <h2 id="behaviors-h" className={styles.h2}>Nine behaviors, each tied to a saved test case</h2>
         <p className={styles.body}>
-          Each case is a small synthetic ad account: business facts, ads, landing pages and the searches that triggered them. I wrote the expected action for every search before running anything. The nine behaviors fall under six benchmark categories.
+          Each case is a small synthetic ad account: business facts, ads, landing pages and the searches that triggered them. I wrote the expected action for every search before running anything. The nine behaviors fall under six test categories.
+        </p>
+        <p className={styles.body}>
+          Metrics: accuracy over all five actions, block recall (intended blocks caught) and false-positive blocks (wrong blocks). Baselines: a keyword-overlap rule, a click-threshold rule and the unguided model. Ablation: the guided model&apos;s raw output against Spot&apos;s final output after code checks.
         </p>
         <BehaviorGrid behaviors={behaviors} />
       </section>
 
       <section id="pipeline" className={styles.section} aria-labelledby="pipeline-h">
-        <Eyebrow>04 How it runs</Eyebrow>
-        <h2 id="pipeline-h" className={styles.h2}>One command, scored by code</h2>
+        <Eyebrow>04 Eval harness</Eyebrow>
+        <h2 id="pipeline-h" className={styles.h2}>One command runs every system and scores it with code</h2>
         <ol className={styles.pipeline}>
           {STAGES.map((st, i) => (
             <li key={st.title} className={styles.stage}>
@@ -287,11 +290,11 @@ export default function EvalsPage() {
               {st.title === 'Systems' ? (
                 <ul className={styles.lanes}>
                   <li>
-                    <strong>Rule baselines</strong>
+                    <strong>Baselines: keyword and click-threshold rules</strong>
                     <SourceLink to="baselines" />
                   </li>
                   <li>
-                    <strong>Unguided model</strong>
+                    <strong>Baseline: unguided model</strong>
                     <span>Plain prompt, no checks</span>
                     <SourceLink to="interpret" />
                   </li>
@@ -312,7 +315,7 @@ export default function EvalsPage() {
             </li>
           ))}
         </ol>
-        <h3 className={styles.h3}>Decisions that make the numbers trustworthy</h3>
+        <h3 className={styles.h3}>Design choices that keep the numbers trustworthy</h3>
         <dl className={styles.dl}>
           {DECISIONS.map(([t, d]) => (
             <div key={t} className={styles.dlRow}>
@@ -324,8 +327,8 @@ export default function EvalsPage() {
       </section>
 
       <section id="failure" className={styles.section} aria-labelledby="failure-h">
-        <Eyebrow>05 Where it failed</Eyebrow>
-        <h2 id="failure-h" className={styles.h2}>One regression, traced to one rule</h2>
+        <Eyebrow>05 Error analysis</Eyebrow>
+        <h2 id="failure-h" className={styles.h2}>One regression, traced to one code check</h2>
         <FailureTrace trace={trace} codeHref={sourceUrl(SOURCE.unsupportedExclusion)} />
         <p className={styles.body}>
           The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why the development model runs repeat each case three times. The fix is a better fact lookup, not a looser rule.
@@ -333,9 +336,9 @@ export default function EvalsPage() {
         <p className={styles.meta}>
           The check: <SourceLink to="guardSupport" />. The fact lookup: <SourceLink to="support" />. The saved run: <SourceLink to="report" />.
         </p>
-        <h3 className={styles.h3}>Does it hold up outside my own cases?</h3>
+        <h3 className={styles.h3}>External proxy dataset: Amazon ESCI</h3>
         <p className={styles.body}>
-          I ran the same systems on 500 rows sampled from Amazon&apos;s ESCI product search data and scored the 250 rows labeled exact or irrelevant. The safeguards made Spot the most cautious: the fewest wrong blocks on exact matches, but the lowest accuracy. My own benchmark alone does not show that Spot generalizes.
+          As a check outside my own cases, I ran the same systems on 500 rows sampled from the training split of Amazon&apos;s ESCI product search data (a proxy dataset, not the test split) and scored the 250 rows labeled exact or irrelevant. The code checks made Spot the most cautious: the fewest wrong blocks on exact matches, but the lowest accuracy. My own benchmark alone does not show that Spot generalizes.
         </p>
         <ul className={styles.cards}>
           {(['raw', 'guided', 'spot'] as const).map((sk) => (
@@ -397,8 +400,8 @@ export default function EvalsPage() {
       </section>
 
       <section id="reproduce" className={styles.section} aria-labelledby="reproduce-h">
-        <Eyebrow>06 Reproduce</Eyebrow>
-        <h2 id="reproduce-h" className={styles.h2}>Run it yourself</h2>
+        <Eyebrow>06 Reproducibility</Eyebrow>
+        <h2 id="reproduce-h" className={styles.h2}>Every number can be replayed from saved reports</h2>
         <dl className={styles.facts}>
           {facts.map(([k, v, mono]) => (
             <div key={k} className={styles.fact}>
@@ -407,15 +410,15 @@ export default function EvalsPage() {
             </div>
           ))}
         </dl>
-        <p className={styles.cmdLabel}>Replay the saved development report, no model calls</p>
+        <p className={styles.cmdLabel}>Replay the saved dev set report, no model calls</p>
         <pre className={styles.cmd}><code>npx tsx eval/intent/replay-dev.ts</code></pre>
         <p className={styles.meta}>
-          Replay script: <SourceLink to="replay" />. Held-out report: <SourceLink to="sealedReport" />. Sealed-set lock: <SourceLink to="sealedLock">the line that refuses a second run</SourceLink>.
+          Replay script: <SourceLink to="replay" />. Held-out test set report: <SourceLink to="sealedReport" />. Sealed-set lock: <SourceLink to="sealedLock">the line that refuses a second run</SourceLink>.
         </p>
-        <p className={styles.cmdLabel}>The live development run behind the section 02 numbers</p>
+        <p className={styles.cmdLabel}>The live dev set run behind the section 02 numbers</p>
         <pre className={styles.cmd}><code>{report.command}</code></pre>
 
-        <h3 className={styles.h3}>A second suite for the full agent</h3>
+        <h3 className={styles.h3}>A second eval suite for the full agent</h3>
         <p className={styles.body}>
           The intent benchmark tests single decisions. A separate suite runs the whole agent on 15 scenarios. Ten are built around five traps: a one-day dip on low volume, cheap clicks with poor leads, a brand term with weak numbers, conversions that haven&apos;t arrived yet, and a term that looks wasteful but brings high-value orders. The other five are straightforward.
         </p>
