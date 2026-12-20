@@ -120,7 +120,8 @@ export function RightCustomerWrongPage() {
             </span>
           </div>
           <p className={s.meta}>
-            {q.clicks} clicks · {usd(q.costCents)} · {leads}
+            <span className={s.nb}>{q.clicks} clicks</span> · <span className={s.nb}>{usd(q.costCents)}</span> ·{' '}
+            <span className={s.nb}>{leads}</span>
           </p>
         </article>
 
@@ -167,7 +168,7 @@ export function RightCustomerWrongPage() {
               </div>
               {missing ? (
                 <div className={s.slot}>
-                  <span>Financing</span>
+                  <span>Financing (missing)</span>
                 </div>
               ) : null}
             </div>

@@ -178,7 +178,7 @@
 @keyframes blink { 50% { opacity: 0.25; } }
 
 @media (min-width: 48rem) {
-  .root { padding: 4.5rem 1.5rem 5rem; }
+  .root { padding: 4.5rem 1.5rem 2rem; }
   .paper { padding: 1.2rem 1.4rem 1rem; }
   .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto; column-gap: 0; row-gap: 0; }
   .rule { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
