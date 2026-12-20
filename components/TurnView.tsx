@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Decision, LedgerEntry, Proposal, Turn } from '../lib/types';
 import { clientGet, clientPost, STATIC_DEMO } from './api';
+import { GuidedFlow } from './GuidedFlow';
 import { IntentRow } from './IntentRow';
 import { buildRows, canDecide, groupRows, isAlreadyBlocked, usd, type IntentAudit } from './intent-view';
 import { StorySwitcher } from './StorySwitcher';
@@ -37,6 +38,7 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [focusToken, setFocusToken] = useState(0);
   const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
 
   const current = useRef(turnId);
   current.current = turnId;
@@ -64,6 +66,7 @@ export function TurnView({ turnId }: { turnId: string }) {
     setActionError(null);
     setRetryError(null);
     setJump(null);
+    setAtEnd(false);
     setLoading(true);
     void refetch();
   }, [refetch]);
@@ -197,6 +200,8 @@ export function TurnView({ turnId }: { turnId: string }) {
   const needs = hasFindings ? groups.filter((g) => g.decision === 'exclude' || g.decision === 'investigate') : [];
   const noAction = hasFindings ? groups.filter((g) => g.decision !== 'exclude' && g.decision !== 'investigate') : [];
   const story = business ? storyByBusiness(business.id) : undefined;
+  // The guided walkthrough drives the prepared demo. A live backend keeps the plain list.
+  const guided = STATIC_DEMO && hasFindings && !readOnly && !outdated && !!business && !!audit && !!turn && rows.length > 0 && rows.every((r) => r.decision !== null);
 
   function scrollToSection(id: string) {
     const el = document.getElementById(id);
@@ -231,10 +236,10 @@ export function TurnView({ turnId }: { turnId: string }) {
       <header className={s.hero}>
         <div className={s.heroMain}>
           <p className={s.eyebrow}>Search review · fictional account</p>
-          <h1 className={s.title}>{name && !navigating ? name : 'Search review'}</h1>
+          <h1 className={s.title}>{name && !navigating && !guided ? name : 'Search review'}</h1>
           {story && !navigating ? <p className={s.lede}>{story.hook}</p> : null}
         </div>
-        {!!turn && !navigating && !working && audit && business && !readOnly && !outdated && !starting ? (
+        {!!turn && !navigating && !working && audit && business && !readOnly && !outdated && !starting && !(guided && atEnd) ? (
           <StorySwitcher key={`${turnId}:${business.id}`} businessId={business.id} bare className={s.switchBare} />
         ) : null}
         <p className={s.demo}>
@@ -264,7 +269,7 @@ export function TurnView({ turnId }: { turnId: string }) {
           focusToken={fromNav || navigating ? focusToken : 0}
           retrying={starting}
           retryError={retryError}
-          canJump={(id) => rowIds.has(id) && settled}
+          canJump={(id) => !guided && rowIds.has(id) && settled}
           onJump={(id) => {
             setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }));
           }}
@@ -287,7 +292,34 @@ export function TurnView({ turnId }: { turnId: string }) {
       ) : null}
       {audit && !audit.findings && settled ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
 
-      {settled && audit && business ? (
+      {guided && audit && business && turn ? (
+        <GuidedFlow
+          key={turnId}
+          story={story}
+          name={business.name}
+          audit={audit}
+          rows={rows}
+          turnId={turnId}
+          accountId={turn.accountId}
+          readOnly={readOnly}
+          answer={clarification ? { question: clarification.question, answer: clarification.answer } : null}
+          ownerFact={ownerFact}
+          onChanged={() => void refetch()}
+          onNavigate={(id) => goTo(id, true)}
+          onReset={resetStory}
+          resetting={starting}
+          switcher={business ? <StorySwitcher key={`${turnId}:${business.id}:end`} businessId={business.id} bare className={s.switchBare} /> : null}
+          allRows={groups.map((g) => (
+            <section key={g.decision} className={s.group} aria-label={g.title}>
+              <h3 className={s.groupTitle}>{g.title}<span className={s.count}>{g.rows.length}</span></h3>
+              {renderRows(g)}
+            </section>
+          ))}
+          onEnd={setAtEnd}
+        />
+      ) : null}
+
+      {!guided && settled && audit && business ? (
         <section className={s.summary} aria-labelledby="sum-h">
           <div className={s.sumTop}>
             <h2 className={s.sumTitle} id="sum-h">Spot reviewed {totals.count} {totals.count === 1 ? 'search' : 'searches'}</h2>
@@ -336,7 +368,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         </section>
       ) : null}
 
-      {needs.length > 0 ? (
+      {!guided && needs.length > 0 ? (
         <section className={s.zone} aria-labelledby="zone-needs">
           <h2 className={s.zoneTitle} id="zone-needs">Needs you</h2>
           {needs.map((g) => {
@@ -360,7 +392,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         </section>
       ) : null}
 
-      {noAction.length > 0 ? (
+      {!guided && noAction.length > 0 ? (
         <section className={s.zone} aria-labelledby="zone-none">
           <h2 className={s.zoneTitle} id="zone-none">No action needed</h2>
           {noAction.map((g) => (
@@ -389,7 +421,7 @@ export function TurnView({ turnId }: { turnId: string }) {
         </details>
       ) : null}
 
-      {turn && !navigating && !outdated && !(failed && clarification) ? (
+      {turn && !navigating && !outdated && !(failed && clarification) && !(guided && atEnd) ? (
         <footer className={s.foot}>
           {STATIC_DEMO ? (
             <button type="button" className={s.btn} onClick={resetStory} disabled={starting}>

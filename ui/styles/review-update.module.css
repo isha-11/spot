@@ -2,7 +2,7 @@
 .panel:focus { outline:none; }
 .panel:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .eyebrow { text-transform:uppercase; letter-spacing:.16em; font-size:.75rem; color:var(--accent); margin:0 0 .3rem; font-weight:700; }
-.title { font-family:var(--sans); font-weight:800; letter-spacing:-.035em; font-size:1.6rem; line-height:1.1; margin:0 0 .75rem; overflow-wrap:anywhere; }
+.title { font-family:var(--sans); font-weight:800; letter-spacing:-.015em; font-size:1.6rem; line-height:1.1; margin:0 0 .75rem; overflow-wrap:anywhere; }
 .answer { margin:0 0 .9rem; padding:.6rem .9rem; border:1px solid var(--line); border-left:5px solid var(--accent); background:var(--soft, light-dark(#e3f1ea, rgba(127, 240, 196, 0.1))); border-radius:14px; overflow-wrap:anywhere; }
 .answer p { margin:.15rem 0; }
 .meta { font-size:.9rem; color:var(--muted); }
@@ -29,7 +29,7 @@
 .outcome { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); align-items:start; }
 .target, .rest { min-width:0; }
 .target { background:var(--soft, light-dark(#e3f1ea, rgba(127, 240, 196, 0.1))); border:1px solid var(--line); border-radius:16px; padding:.9rem 1rem; }
-.verdict { font-family:var(--sans); font-weight:800; letter-spacing:-.03em; font-size:1.5rem; margin:0 0 .2rem; }
+.verdict { font-family:var(--sans); font-weight:800; letter-spacing:-.015em; font-size:1.5rem; margin:0 0 .2rem; }
 .from { color:var(--muted); }
 .to { font-weight:800; color:var(--accent); }
 .lead { margin:0 0 .5rem; }
@@ -68,3 +68,13 @@
 .strip .jump { min-height:2.75rem; }
 @media (max-width:40rem) { .strip { padding:.6rem .85rem; } .strip .verdict { font-size:1.15rem; } .counts { font-size:.78rem; } }
 .strip .summary { flex-wrap:wrap; row-gap:0; } .strip .summary > span:first-child { white-space:nowrap; }
+
+/* The answer lands: the panel rises, the old verdict fades, an arrow and the new verdict arrive. */
+.strip { animation: ruRise .4s cubic-bezier(.2,.7,.2,1); }
+.strip .verdict .from { animation: ruOld .4s ease .15s both; text-decoration: line-through; text-decoration-thickness: 2px; }
+.strip .verdict .to { display: inline-block; animation: ruNew .4s cubic-bezier(.2,.7,.2,1) .45s both; }
+.strip .approval { animation: ruNew .4s cubic-bezier(.2,.7,.2,1) .7s both; }
+@keyframes ruRise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ruOld { from { opacity: 1; } to { opacity: .55; } }
+@keyframes ruNew { from { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .strip, .strip .verdict .from, .strip .verdict .to, .strip .approval { animation: none; } }

@@ -1,10 +1,10 @@
 .paper { --paper:var(--bg); --forest:var(--accent); --mute:var(--muted);
-  color:var(--ink); max-width:62rem; margin:0 auto; font-family:var(--sans); line-height:1.55; font-size:1.0625rem; min-width:0; }
+  color:var(--ink); max-width:50rem; margin:0 auto; font-family:var(--sans); line-height:1.55; font-size:1.0625rem; min-width:0; }
 .hero { padding:1.5rem 0 1.25rem; margin-bottom:1.25rem; border-bottom:1px solid var(--line); }
 .eyebrow { text-transform:uppercase; letter-spacing:.16em; font-size:.75rem; color:var(--forest); margin:0 0 .5rem; font-weight:700; }
 .inlineLink { color:var(--forest); text-underline-offset:.2em; }
 .title, .groupTitle, .query, .ctxTitle { font-family:var(--sans); font-weight:800; }
-.title { font-size:clamp(2rem,6vw,3rem); line-height:1.05; margin:0 0 .5rem; letter-spacing:-.03em; overflow-wrap:anywhere; }
+.title { font-size:clamp(2rem,6vw,3rem); line-height:1.05; margin:0 0 .5rem; letter-spacing:-.015em; overflow-wrap:anywhere; }
 .lede { color:var(--ink); margin:0 0 .75rem; font-size:1.1rem; }
 .switchBare { margin:0 0 .75rem; }
 .switchBare > div { display:block; }
@@ -12,7 +12,7 @@
 .demo { margin:0; font-size:.9rem; color:var(--mute); }
 .readonly { margin:.75rem 0 0; padding:.6rem .9rem; border:1px solid var(--warn); border-left-width:5px; border-radius:12px; background:var(--warn-bg, light-dark(#fff3e0, rgba(255, 193, 94, 0.12))); }
 .working { padding:.7rem .9rem; background:var(--soft, light-dark(#e3f1ea, rgba(127, 240, 196, 0.1))); border:1px solid var(--forest); border-radius:12px; }
-.ctxTitle { font-size:1.25rem; margin:0 0 .5rem; letter-spacing:-.02em; }
+.ctxTitle { font-size:1.25rem; margin:0 0 .5rem; letter-spacing:-.015em; }
 .facts { margin:0 0 .75rem; padding-left:1.1rem; }
 .facts li { margin:.15rem 0; }
 .nextText { font-size:1.05rem; margin:.9rem 0 0; font-weight:600; }
@@ -21,7 +21,7 @@
 .totals dt { font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); }
 .group { margin-top:1.75rem; }
 .group:first-of-type { margin-top:1rem; }
-.groupTitle { display:flex; align-items:center; gap:.6rem; font-size:1.3rem; margin:0 0 .2rem; color:var(--ink); letter-spacing:-.02em; }
+.groupTitle { display:flex; align-items:center; gap:.6rem; font-size:1.3rem; margin:0 0 .2rem; color:var(--ink); letter-spacing:-.015em; }
 .count { font-family:var(--sans); font-size:.8rem; background:var(--forest); color:var(--on-accent, light-dark(#fff, #04130d)); border-radius:999px; padding:.05rem .6rem; vertical-align:middle; font-weight:700; }
 
 .list { list-style:none; padding:0; margin:.75rem 0 0; display:grid; gap:0; border:1px solid var(--line); border-radius:14px; background:var(--surface, light-dark(#fff, #121c18)); overflow:hidden; }
@@ -92,7 +92,7 @@
 .eyebrow { text-transform:uppercase; letter-spacing:.14em; font-size:.75rem; color:var(--forest); margin:0 0 .4rem; font-weight:700; }
 .summary { background:var(--surface, light-dark(#fff, #121c18)); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.25rem; margin:0 0 1.5rem; }
 .sumTop { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.5rem 2rem; margin-bottom:.8rem; }
-.sumTitle { font-size:1.35rem; margin:0; letter-spacing:-.02em; font-weight:800; }
+.sumTitle { font-size:1.35rem; margin:0; letter-spacing:-.015em; font-weight:800; }
 .totals div { min-width:0; }
 .totals dt { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); }
 .totals dd { margin:0; font-weight:800; font-size:1.15rem; font-variant-numeric:tabular-nums; font-family:var(--mono); }
@@ -111,7 +111,7 @@
 .swatch { display:inline-block; width:.75rem; height:.75rem; border-radius:3px; flex:none; }
 .legendCount { font-weight:700; font-variant-numeric:tabular-nums; font-family:var(--mono); }
 .zone { margin:0 0 2rem; }
-.zoneTitle { font-size:1.6rem; font-weight:800; letter-spacing:-.02em; margin:0 0 .25rem; padding-bottom:.4rem; border-bottom:2px solid var(--forest); }
+.zoneTitle { font-size:1.6rem; font-weight:800; letter-spacing:-.015em; margin:0 0 .25rem; padding-bottom:.4rem; border-bottom:2px solid var(--forest); }
 .stepNo { display:inline-grid; place-items:center; width:1.9rem; height:1.9rem; border-radius:50%; background:var(--forest); color:var(--on-accent, light-dark(#fff, #04130d)); font-size:.95rem; font-weight:800; flex:none; }
 .about { margin:1.5rem 0 0; padding:.25rem 1.1rem; border:1px solid var(--line); border-radius:14px; }
 .about[open] { padding-bottom:.9rem; }
