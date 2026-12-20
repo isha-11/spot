@@ -56,10 +56,10 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
     <li className={s.row} id={idp}>
       <div className={s.rowHead}>
         <h4 className={s.query} id={`${idp}-t`}>“{row.text}”</h4>
-        <p className={s.stats}>
-          <span><b>{usd(row.costCents)}</b> spent so far</span>
-          <span><b>{row.qualifiedLeads}</b> qualified {row.qualifiedLeads === 1 ? 'lead' : 'leads'} so far</span>
-        </p>
+        <dl className={s.stats}>
+          <div><dt>Spent so far</dt><dd>{usd(row.costCents)}</dd></div>
+          <div><dt>Qualified leads</dt><dd>{row.qualifiedLeads}</dd></div>
+        </dl>
       </div>
       {already ? (
         <p className={s.why}><span className={s.whyLabel}>Already blocked</span> An existing negative keyword in your account already stops this search, so there is nothing to answer or approve.</p>
@@ -70,11 +70,11 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
       {!already && row.blockedReason ? (
         <p className={s.blocked} role="status">Held back by a safety check: {row.blockedReason}</p>
       ) : null}
-      {outcome ? (
+      {outcome && row.proposal?.state !== 'awaiting_approval' ? (
         <p className={`${s.pill} ${s[`tone_${outcome.tone}`]}`} role="status">
           {outcome.label}
           {outcome.detail ? <span className={s.pillDetail}> · {outcome.detail}</span> : null}
-          {STATIC_DEMO ? <span className={s.pillDetail}> · Simulated, no account changed.</span> : null}
+          {STATIC_DEMO ? <span className={s.pillDetail}> · Simulated</span> : null}
         </p>
       ) : null}
       {row.decisionRecord ? (
@@ -87,7 +87,6 @@ export function IntentRow({ row, audit, turnId, accountId, readOnly, onChanged, 
 
       {canDecide(row, readOnly) ? (
         <div className={s.decide} role="group" aria-labelledby={`${idp}-t`}>
-          <p className={s.scope}>Only this exact search in this group of ads.</p>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={() => decide('approve')} disabled={busy}>Approve block</button>
             <button type="button" className={s.btnGhost} onClick={() => decide('reject')} disabled={busy}>Reject</button>

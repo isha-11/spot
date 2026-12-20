@@ -7,7 +7,7 @@ import { STORIES, storyByBusiness, type Story } from '../app/stories/stories';
 import { clientPost } from './api';
 import s from '../ui/styles/stories.module.css';
 
-export function StorySwitcher({ businessId }: { businessId: string }) {
+export function StorySwitcher({ businessId, bare = false, className }: { businessId: string; bare?: boolean; className?: string }) {
   const router = useRouter();
   const current = storyByBusiness(businessId);
   const [open, setOpen] = useState(false);
@@ -44,23 +44,25 @@ export function StorySwitcher({ businessId }: { businessId: string }) {
 
   return (
     <section
-      className={`${s.switcher} ${current ? s[current.id] : ''}`}
+      className={`${bare ? className ?? '' : s.switcher} ${current ? s[current.id] : ''}`}
       aria-label="Demo story"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open && !busy.current) setOpen(false);
       }}
     >
       <div className={s.intro}>
-        {current ? (
+        {current && !bare ? (
           <span className={`${s.icon} ${s.iconSm}`}>
             <StoryIcon id={current.id} size={28} />
           </span>
         ) : null}
-        <div className={s.introText}>
-          <p className={s.kicker}>Demo story</p>
-          <p className={s.introName}>{current ? current.name : 'Practice account'}</p>
-          {current ? <p className={s.introHook}>{current.hook}</p> : null}
-        </div>
+        {bare ? null : (
+          <div className={s.introText}>
+            <p className={s.kicker}>Demo story</p>
+            <p className={s.introName}>{current ? current.name : 'Practice account'}</p>
+            {current ? <p className={s.introHook}>{current.hook}</p> : null}
+          </div>
+        )}
         <button
           ref={toggleRef}
           type="button"
