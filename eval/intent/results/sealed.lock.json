@@ -1,0 +1,6 @@
+{
+  "suite": "sealed",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "benchmarkSha256": "ef2ac3d9214abc47a4c3570f3394439ed367c9b6a70ca0e75dfa2f2c7931733c",
+  "note": "Presence of this file means the sealed run was started."
+}
