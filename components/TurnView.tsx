@@ -8,6 +8,7 @@ import { clientGet, clientPost, STATIC_DEMO } from './api';
 import { IntentRow } from './IntentRow';
 import { buildRows, canDecide, groupRows, isAlreadyBlocked, usd, type IntentAudit } from './intent-view';
 import { StorySwitcher } from './StorySwitcher';
+import { storyByBusiness } from '../app/stories/stories';
 import { ReviewUpdate, type UpdatePhase } from './ReviewUpdate';
 import { compareReviews, latestOwnerFact, type Clarification } from './review-change';
 import { useTurnRefresh } from './useTurnRefresh';
@@ -31,13 +32,11 @@ export function TurnView({ turnId }: { turnId: string }) {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<string>('all');
   const [navTo, setNavTo] = useState<string | null>(null);
   const [navAnswered, setNavAnswered] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
   const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
-  const filtersRef = useRef<HTMLElement>(null);
 
   const current = useRef(turnId);
   current.current = turnId;
@@ -64,7 +63,6 @@ export function TurnView({ turnId }: { turnId: string }) {
     setError(null);
     setActionError(null);
     setRetryError(null);
-    setFilter('all');
     setJump(null);
     setLoading(true);
     void refetch();
@@ -128,7 +126,6 @@ export function TurnView({ turnId }: { turnId: string }) {
   function goTo(id: string, answered: boolean) {
     setNavTo(id);
     setNavAnswered(answered);
-    setFilter('all');
     setJump(null);
     setFocusToken((n) => n + 1);
     router.push(`/t/${id}`);
@@ -149,8 +146,7 @@ export function TurnView({ turnId }: { turnId: string }) {
     if (!jump) return;
     const el = document.getElementById(`r-${jump.id}`);
     if (!el) return;
-    const nav = filtersRef.current;
-    const sticky = nav && getComputedStyle(nav).position === 'sticky' ? nav.getBoundingClientRect().height : 0;
+    const sticky = 0;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - sticky - 12), behavior: reduce ? 'auto' : 'smooth' });
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
@@ -195,25 +191,56 @@ export function TurnView({ turnId }: { turnId: string }) {
           : questions > 0 && !readOnly
             ? `Spot has ${questions} ${questions === 1 ? 'question' : 'questions'} for you. Your answer starts a new review.`
             : 'Nothing needs your approval right now.';
-  const activeFilter = groups.some((g) => g.decision === filter) ? filter : 'all';
-  const shown = activeFilter === 'all' ? groups : groups.filter((g) => g.decision === activeFilter);
-
-  useEffect(() => {
-    if (filter !== 'all' && !groups.some((g) => g.decision === filter)) setFilter('all');
-  }, [filter, groups]);
-
   const rowIds = useMemo(() => new Set(rows.map((r) => r.queryId)), [rows]);
   const searchText = clarification ? rows.find((r) => r.queryId === clarification.queryId)?.text ?? null : null;
+
+  const needs = hasFindings ? groups.filter((g) => g.decision === 'exclude' || g.decision === 'investigate') : [];
+  const noAction = hasFindings ? groups.filter((g) => g.decision !== 'exclude' && g.decision !== 'investigate') : [];
+  const story = business ? storyByBusiness(business.id) : undefined;
+
+  function scrollToSection(id: string) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+  }
+
+  const renderRows = (g: (typeof groups)[number]) => (
+    <ul className={s.list}>
+      {g.rows.map((r) => (
+        <IntentRow
+          key={r.queryId}
+          row={r}
+          audit={audit!}
+          turnId={turnId}
+          accountId={turn!.accountId}
+          readOnly={readOnly}
+          onChanged={() => void refetch()}
+          onNavigate={(id) => goTo(id, true)}
+        />
+      ))}
+    </ul>
+  );
+
+  let step = 0;
 
   return (
     <div className={s.paper}>
       <header className={s.hero}>
-        <h1 className={s.title}>{name && !navigating ? `Search review: ${name}` : 'Search review'}</h1>
-        {hasFindings && !outdated ? <p className={s.lede}>Each search below has a recommended next move.</p> : null}
+        <div className={s.heroMain}>
+          <p className={s.eyebrow}>Search review · fictional account</p>
+          <h1 className={s.title}>{name && !navigating ? name : 'Search review'}</h1>
+          {story && !navigating ? <p className={s.lede}>{story.hook}</p> : null}
+        </div>
+        {!!turn && !navigating && !working && audit && business && !readOnly && !outdated && !starting ? (
+          <StorySwitcher key={`${turnId}:${business.id}`} businessId={business.id} bare className={s.switchBare} />
+        ) : null}
         <p className={s.demo}>
           {STATIC_DEMO
-            ? 'Prepared demo. Decisions stay in this browser. No live model calls or real ad spend.'
-            : 'Demo: made-up business and numbers. No real spend.'}
+            ? 'Simulated: made-up business and numbers, decisions stay in this browser, and nothing changes a real account.'
+            : 'Simulated: made-up business and numbers. Nothing here changes a real account.'}
         </p>
         {outdated ? (
           <p className={s.readonly} role="status">
@@ -239,7 +266,6 @@ export function TurnView({ turnId }: { turnId: string }) {
           retryError={retryError}
           canJump={(id) => rowIds.has(id) && settled}
           onJump={(id) => {
-            setFilter('all');
             setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }));
           }}
           onRetry={() => void retryReview()}
@@ -261,85 +287,107 @@ export function TurnView({ turnId }: { turnId: string }) {
       ) : null}
       {audit && !audit.findings && settled ? <p className={s.fine}>Spot has no findings yet for these searches.</p> : null}
 
-      {!!turn && !navigating && !working && audit && business && !readOnly && !outdated && !starting ? (
-        <StorySwitcher key={`${turnId}:${business.id}`} businessId={business.id} />
-      ) : null}
-
       {settled && audit && business ? (
-        <section className={s.context} aria-labelledby="ctx-h">
-          <div>
-            <h2 className={s.ctxTitle} id="ctx-h">About {business.name}</h2>
-            <p className={s.ctxLine}>{business.facts[0]?.text ?? 'No business facts were provided.'}</p>
-            {ownerFact ? (
-              <div className={s.ownerFact}>
-                <p className={s.ownerLabel}>Latest saved answer from the owner</p>
-                {ownerFact.question ? <p className={s.fine}>Question: {ownerFact.question}</p> : null}
-                <p className={s.ownerAnswer}>{ownerFact.answer}</p>
-              </div>
-            ) : null}
-            <details className={s.details}>
-              <summary>View business details</summary>
-              {business.facts.length > 1 ? (
-                <ul className={s.facts}>
-                  {business.facts.slice(1).map((f) => <li key={f.id}>{f.text}</li>)}
-                </ul>
-              ) : null}
-              <p className={s.fine}>A <b>qualified lead</b> is a visitor who took a real step, such as asking for a quote. A click alone does not count.</p>
-            </details>
-          </div>
-          <div className={s.next}>
-            <h2 className={s.ctxTitle}>Your next step</h2>
-            <p className={s.nextText}>{nextStep}</p>
-            {outdated ? <Link className={s.inlineLink} href={`/t/${encodeURIComponent(latestId!)}`}>View latest review</Link> : null}
+        <section className={s.summary} aria-labelledby="sum-h">
+          <div className={s.sumTop}>
+            <h2 className={s.sumTitle} id="sum-h">Spot reviewed {totals.count} {totals.count === 1 ? 'search' : 'searches'}</h2>
             <dl className={s.totals}>
-              <div><dt>Searches</dt><dd>{totals.count}</dd></div>
               <div><dt>Spent so far</dt><dd>{usd(totals.cost)}</dd></div>
               <div><dt>Qualified leads</dt><dd>{totals.leads}</dd></div>
             </dl>
           </div>
-        </section>
-      ) : null}
-
-      {hasFindings && groups.length > 0 ? (
-        <nav ref={filtersRef} className={s.filters} aria-label="Filter searches by recommendation">
-          <button type="button" className={s.chip} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>
-            All <span className={s.chipCount}>{rows.length}</span>
-          </button>
-          {groups.map((g) => (
-            <button key={g.decision} type="button" className={s.chip} aria-pressed={activeFilter === g.decision} onClick={() => setFilter(g.decision)}>
-              {g.short} <span className={s.chipCount}>{g.rows.length}</span>
-            </button>
-          ))}
-        </nav>
-      ) : null}
-
-      {(hasFindings ? shown : []).map((g) => (
-        <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
-          <h2 id={`g-${g.decision}`} className={s.groupTitle}>
-            {g.title} <span className={s.count}>{g.rows.length}</span>
-          </h2>
-          <p className={s.fine}>{g.blurb} <span className={s.consequence}>{g.consequence}</span></p>
-          {g.decision === 'exclude' && g.rows.some((r) => canDecide(r, readOnly)) ? (
-            <div className={s.explain}>
-              <p><b>Reject</b> means not now. The search keeps running and nothing changes. It is not a block.</p>
+          {hasFindings && groups.length > 0 ? (
+            <>
+              <div className={s.bar} role="list" aria-label="Searches by recommendation">
+                {groups.map((g) => (
+                  <button
+                    key={g.decision}
+                    type="button"
+                    role="listitem"
+                    className={`${s.seg} ${s[`seg_${g.decision}`]}`}
+                    style={{ flexGrow: g.rows.length }}
+                    aria-label={`${g.short}: ${g.rows.length}. Jump to this group.`}
+                    title={`${g.short}: ${g.rows.length}`}
+                    onClick={() => scrollToSection(`g-${g.decision}`)}
+                  />
+                ))}
+              </div>
+              <ul className={s.legend}>
+                {groups.map((g) => (
+                  <li key={g.decision}>
+                    <button type="button" className={s.legendBtn} onClick={() => scrollToSection(`g-${g.decision}`)}>
+                      <span className={`${s.swatch} ${s[`seg_${g.decision}`]}`} aria-hidden="true" />
+                      {g.short} <span className={s.legendCount}>{g.rows.length}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <p className={s.nextText}>{nextStep}</p>
+          {outdated ? <Link className={s.inlineLink} href={`/t/${encodeURIComponent(latestId!)}`}>View latest review</Link> : null}
+          {ownerFact ? (
+            <div className={s.ownerFact}>
+              <p className={s.ownerLabel}>Latest saved answer from the owner</p>
+              {ownerFact.question ? <p className={s.fine}>Question: {ownerFact.question}</p> : null}
+              <p className={s.ownerAnswer}>{ownerFact.answer}</p>
             </div>
           ) : null}
-          <ul className={s.list}>
-            {g.rows.map((r) => (
-              <IntentRow
-                key={r.queryId}
-                row={r}
-                audit={audit!}
-                turnId={turnId}
-                accountId={turn!.accountId}
-                readOnly={readOnly}
-                onChanged={() => void refetch()}
-                onNavigate={(id) => goTo(id, true)}
-              />
-            ))}
-          </ul>
         </section>
-      ))}
+      ) : null}
+
+      {needs.length > 0 ? (
+        <section className={s.zone} aria-labelledby="zone-needs">
+          <h2 className={s.zoneTitle} id="zone-needs">Needs you</h2>
+          {needs.map((g) => {
+            step += 1;
+            const decidable = g.decision === 'exclude' && g.rows.some((r) => canDecide(r, readOnly));
+            return (
+              <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
+                <h3 id={`g-${g.decision}`} className={s.groupTitle}>
+                  <span className={s.stepNo} aria-hidden="true">{step}</span>
+                  {g.decision === 'exclude' ? 'Review blocks' : g.rows.length === 1 ? 'Answer one question' : 'Answer the owner questions'}
+                  <span className={s.count}>{g.rows.length}</span>
+                </h3>
+                <p className={s.fine}>{g.blurb} {g.consequence}</p>
+                {decidable ? (
+                  <p className={s.fine}>Each approval covers only that exact search in its group of ads. <b>Reject</b> means not now: the search keeps running and nothing changes.</p>
+                ) : null}
+                {renderRows(g)}
+              </section>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {noAction.length > 0 ? (
+        <section className={s.zone} aria-labelledby="zone-none">
+          <h2 className={s.zoneTitle} id="zone-none">No action needed</h2>
+          {noAction.map((g) => (
+            <section key={g.decision} className={s.group} aria-labelledby={`g-${g.decision}`}>
+              <h3 id={`g-${g.decision}`} className={s.groupTitle}>
+                {g.title}
+                <span className={s.count}>{g.rows.length}</span>
+              </h3>
+              <p className={s.fine}>{g.blurb} {g.consequence}</p>
+              {renderRows(g)}
+            </section>
+          ))}
+        </section>
+      ) : null}
+
+      {settled && audit && business ? (
+        <details className={s.about}>
+          <summary>About {business.name} and what counts as a lead</summary>
+          <p className={s.ctxLine}>{business.facts[0]?.text ?? 'No business facts were provided.'}</p>
+          {business.facts.length > 1 ? (
+            <ul className={s.facts}>
+              {business.facts.slice(1).map((f) => <li key={f.id}>{f.text}</li>)}
+            </ul>
+          ) : null}
+          <p className={s.fine}>A <b>qualified lead</b> is a visitor who took a real step, such as asking for a quote. A click alone does not count.</p>
+        </details>
+      ) : null}
 
       {turn && !navigating && !outdated && !(failed && clarification) ? (
         <footer className={s.foot}>
