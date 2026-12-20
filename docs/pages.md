@@ -16,7 +16,7 @@ Output goes to `out/` (git-ignored).
 - Always publish only the contents of `out/`, never the repo root, to the separate public repo `isha-11/spot-demo`, branch `main`.
 - Never run `git init` (or keep a `.git`) inside `out/`: every build deletes and recreates `out/`. Copy its contents into a separate checkout of `isha-11/spot-demo` and commit there.
 - Keep `out/.nojekyll` in what you publish so GitHub Pages serves `_next/` as is.
-- What the Pages repo serves is compiled, minified JS, CSS, HTML and the one eval report. The source lives in the public repo `isha-11/spot`; `.env` files and traces are never committed to either.
+- What the Pages repo serves is compiled, minified JS, CSS, HTML and the eval reports (dev and the aggregate sealed summary). The source lives in the public repo `isha-11/spot`; `.env` files and traces are never committed to either.
 - The site links into `isha-11/spot` on `main`. Every link is listed in `lib/source.ts`, and `tests/source-links.test.ts` fails if a linked file is missing or a line anchor drifts, so push source before deploying Pages.
 
 ## How it works
@@ -25,7 +25,7 @@ Output goes to `out/` (git-ignored).
 
 1. Creates `.pages-stage-XXXX/` inside the repo (git-ignored, deleted afterwards).
 2. Copies only `app/` (without `app/api` and `app/ledger`), `components/`, `ui/`, `lib/`, and `eval/intent/{cli,score,baselines}.ts`. `.env*`, `.git`, `.next` and source maps are never copied. `node_modules` is symlinked.
-3. Copies exactly one eval report, `eval/intent/results/dev-live-verified.json`. No sealed reports, other results or traces.
+3. Copies the eval reports the page reads: `eval/intent/results/dev-live-verified.json` and the aggregate-only sealed summary `eval/intent/results/sealed.json` (counts only, no per-query content). No other results or traces.
 4. Applies staging-only changes from `scripts/pages/`:
    - `next.config.ts`: `output: 'export'`, `trailingSlash: true`, `basePath: '/spot-demo'`, unoptimized images, no browser source maps.
    - `turn-page.tsx` replaces `app/t/[turnId]/page.tsx` with `generateStaticParams` for `northwind`, `northpeak`, `coolbreeze`, `northwind-yes`, `northwind-no` (`dynamicParams = false`).

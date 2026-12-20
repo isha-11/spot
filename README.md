@@ -2,9 +2,11 @@
 
 **A dog who audits ad accounts. He shows his evidence.**
 
-Spot is a guarded, human-in-the-loop LLM agent with deterministic verification, durable Postgres worker execution, idempotent write revalidation, and reproducible evals—applied to paid-search intent audits.
+Spot is an agent that tells wrong traffic apart from the right buyer sent to the wrong landing page. It lets you preview the impact of each exact ad-group exclusion before you approve it, in a simulated account ([live demo](https://isha-11.github.io/spot-demo/)).
 
-Per search query, Spot decides whether a paid-search click is wrong traffic or right traffic sent to the wrong destination. A model classifies intent from business facts, the query, the ad, and the landing page (with an optional second check on unverified exclusions). Deterministic code guards the output, simulates negative-match collateral, and computes the numbers. A person approves or rejects each proposed exclusion, and only then does an exact ad-group negative keyword reach the account.
+### Held-out result
+
+In a single run on 14 held-out synthetic cases, Spot flagged all 8 searches labeled for blocking and 1 of the 25 others. Across all five actions, Spot matched 26 of 33 labels, compared with 25 for the unguided model. [See the comparison](#evaluation).
 
 ### Engineering highlights
 
@@ -134,8 +136,9 @@ The intent benchmark is 34 synthetic cases (20 dev, 14 sealed). Offline baseline
 ```bash
 npx tsx eval/intent/cli.ts                                                    # threshold + dictionary baselines, dev
 npx tsx eval/intent/cli.ts --live --runs 3 --model <priced-model> --cost-cap 1  # llm-raw and spot, dev
-npx tsx eval/intent/cli.ts --suite sealed --live --confirm-sealed-once --runs 1  # sealed, once only
 ```
+
+The sealed suite was run once. The CLI refuses to run it again while its report or lock file exists, so there is no sealed command here.
 
 Documentation: [`docs/intent-scoring.md`](docs/intent-scoring.md) (flags, systems, outputs, sealed lock), [`eval/intent/README.md`](eval/intent/README.md) (cases and label rules), [`docs/intent-baselines.md`](docs/intent-baselines.md) (baselines), and [`docs/negative-matching.md`](docs/negative-matching.md) (collateral simulation).
 
@@ -143,11 +146,12 @@ Committed reports (`eval/intent/results/dev.json` is the offline baseline run):
 
 | Suite | Result | Caveats | Report |
 |---|---|---|---|
+| Synthetic sealed (14 cases, 33 queries, 1 run, `deepseek/deepseek-v4.1-flash`) | Spot **26/33** vs 25/33 unguided; 8/8 intended blocks flagged, 1 of 25 other searches wrongly flagged (unguided: 2 wrong blocks) | Held out; one run, 14 synthetic cases, one author's labels. Every block requires approval | [`sealed.json`](eval/intent/results/sealed.json), [`sealed.lock.json`](eval/intent/results/sealed.lock.json) |
 | Synthetic dev (37 queries x 3 runs) | **108/111**, 0 wrong blocks | Synthetic and not held out | [`dev-live-verified.json`](eval/intent/results/dev-live-verified.json) |
 | Probes | **17/18** (1 service-area conflict miss) | Small synthetic probe set | [`probes-live-verified.json`](eval/intent/results/probes-live-verified.json) |
 | Amazon ESCI `train-v1` diagnostic | **169/250** vs 183/250 unguided (14/125 exact excluded; 71/125 irrelevant caught) | Titles only, synthetic single-product shop, 500 sampled rows; substitute/complement descriptive | [`train-v1.json`](eval/esci/results/train-v1.json) |
 
-These scores are not comparable with each other, and they make no real-world claim. The sealed suite remains unused. Failure reviews: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md).
+These scores are not comparable with each other, and they make no real-world claim. The sealed report carries generic dev-oriented `limitations` text (for example "20 cases"), which does not describe the sealed suite. The suite metadata in the report (14 cases, 33 queries, 1 run, model, benchmark hash) is authoritative. Failure reviews: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md).
 
 The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](docs/eval-protocol.md)) is kept as the regression baseline and is not the product benchmark.
 
@@ -155,7 +159,7 @@ The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](
 
 - **Structural, not semantic.** The guard and the scorer check ids, citations, syntax, simulated collateral, whether an exclusion's cited fact explicitly excludes the query, and whether numbers in prose are grounded. The support and claim checks are keyword and pattern based with a small synonym table, not understanding: they can miss paraphrased evidence (which only downgrades to `investigate`) and they do not judge whether an argument is sensible. Each change the guard makes is reported as an intervention code for the scorer.
 - **Second check is also a model.** It reduces lexical misses but shares the first call's model and blind spots, and its candidate cap and context limit leave some exclusions unverified, which is the safe direction.
-- **Synthetic data.** Accounts and the benchmark are synthetic; labels are one author's judgment. Dev cases were visible while building, so dev scores are optimistic. 20 dev cases is a small sample. Nothing here says how Spot behaves on real accounts.
+- **Synthetic data.** Accounts and the benchmark are synthetic; labels are one author's judgment. Dev cases were visible while building, so dev scores are optimistic. 20 dev cases is a small sample, and the one sealed run (14 cases) is also small. Nothing here says how Spot behaves on real accounts.
 - **Simulated matching.** Negative-match effects use an offline approximation of Google Ads rules, not Google's serving behaviour ([`docs/negative-matching.md`](docs/negative-matching.md)).
 - **Mock Ads API.** Accounts are fake, state is in memory, it runs as a single replica and loses sandboxes on restart. It injects faults on purpose (429, 401, 500, partial batch, slow reads); real APIs fail in more ways.
 - **Scope.** Only exact ad-group negatives are executable. Budgets, bids, copy, landing pages, and pausing are out of scope.
