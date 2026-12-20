@@ -1,4 +1,4 @@
-# Intent audit benchmark (34 synthetic cases)
+# Intent audit benchmark (34 synthetic cases: 20 development, 14 held-out)
 
 One JSON file per case in `cases/`. Each case holds a business with facts, a date, queries with stats, ads and pages, and one expected decision per query: `exclude`, `keep`, `mismatch`, `investigate` or `wait`.
 

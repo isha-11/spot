@@ -176,7 +176,7 @@ function BlockStep({ row, rows, audit, readOnly, fresh, heading, nextLabel, onNe
             <button type="button" className={g.bigGhost} onClick={() => void decide('reject')} disabled={busy}>Reject</button>
           </div>
           <p className={cx(g.fine, g.decideNote)}>
-            {STATIC_DEMO ? 'Simulated: this is saved in your browser only and changes no real account. ' : ''}Reject means not now: the search keeps running.
+            {STATIC_DEMO ? 'Practice only: saved in this browser, no real account changes. ' : ''}Reject keeps the search running.
           </p>
           {error ? <p className={s.error} role="alert">{error}</p> : null}
         </>

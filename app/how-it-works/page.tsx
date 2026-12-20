@@ -220,21 +220,23 @@ export default function HowItWorksPage() {
                 quote your business fact. No quote, no block.
               </li>
               <li>
-                <b>What it cannot do.</b> The second look never overrides the checks for qualified leads, blocking other
-                searches, or approval. It is not proof: the same model can make the same mistake twice.
+                <b>What it cannot do.</b> The second look cannot override the checks on qualified leads, on blocking other
+                searches, or on approval. It is not proof: the same model can make the same mistake twice.
               </li>
               <li>
-                <b>What you see.</b> The final answer is what you see before you approve anything. It reaches the account only
-                if you approve. A block whose explanation can’t be verified is always stopped. Only for keep, wait or
-                fix-the-page answers with complete citations may unverifiable wording be withheld without changing the answer.
+                <b>What you see.</b> You see the checked answer before you approve anything, and nothing reaches the account
+                unless you approve. If Spot can’t verify why a search should be blocked, it does not block it. For Keep, Wait
+                or Fix the page, when the citations are complete but some wording can’t be verified, Spot hides that wording
+                and keeps the answer.
               </li>
             </ul>
           </Section>
 
           <Section id="demo" title="Try the demo">
             <p className={s.lede}>
-              Your first visit gives you a private copy of Northwind, tied to your browser. Come back and “Try the demo” reopens your latest Northwind review, with your saved progress, instead of starting over. It replays a saved review. Nothing reaches a real ad
-              account.
+              {STATIC_DEMO
+                ? 'This version has no server. Prepared Northwind data runs in your browser, and your choices are saved in this browser only. Come back and “Try the demo” picks up where you left off. Nothing reaches a real ad account.'
+                : 'Your first visit gives you a private copy of Northwind, tied to your browser. Come back and “Try the demo” reopens your latest review with your progress saved. Nothing reaches a real ad account.'}
             </p>
             <ol className={s.procedure}>
               <li>Press “Try the demo”. Searches are grouped under Block, Ask the owner, Fix the page, Wait and Keep.</li>
