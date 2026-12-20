@@ -21,16 +21,15 @@ In a single run on 14 held-out synthetic cases, Spot flagged all 8 searches labe
 
 These are prepared examples. Decisions are simulated in your browser. No account or model credits needed. This is not the full backend (see [Static demo vs full local backend](#static-demo-vs-full-local-backend)).
 
-A 60-second path:
+A guided walkthrough, starting at [the Northwind story](https://isha-11.github.io/spot-demo/t/northwind/):
 
-1. Click **Try the demo**.
-2. Open the **Ask the owner** item.
-3. Answer **No** for refurbished machines.
-4. Click **Go to this search**, then **View evidence and impact**.
-5. In **Preview a block**, enter `free` in **Phrase to test**. You will see the free installation leads it would also catch, while the exact preview stays unchanged.
-6. Click **Approve block** on the refurbished search to see the simulated confirmation.
+1. The opening scene sorts each search into a verdict. Use **Replay** to watch it again.
+2. **Same word, different searcher** shows two searches that share a word but get different verdicts.
+3. **Step 1 of 5** is the first search to review. Click **Approve block** and the simulated write plays out as approved, rechecked, written, read back. Then click **Next search**. **Reject** is there too.
+4. One step is a question for the owner. Choose an answer (for example "No, we do not sell refurbished commercial espresso machines.") and Spot starts a new review. If the answer is broader than the question, it asks you to check the scope first.
+5. After the last step, **See your summary** opens **Here is what you did**: your blocks, your answer, and what Spot left alone, with a reason for each. **Go to this step** returns to any step.
 
-Returning visitor? Click **Reset story** first.
+Returning visitor? Click **Reset story** on the summary to start over. **Skip to summary** is available at any point. Everything is simulated in your browser.
 
 Offline reviews of how Spot behaves, with the failures included: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md). Scores and caveats are in [Evaluation](#evaluation) and [Limits](#limits).
 
@@ -131,7 +130,7 @@ This is the server-backed demo you run yourself, not the GitHub Pages site (see 
 
 ## Evaluation
 
-The intent benchmark is 34 synthetic cases (20 dev, 14 sealed). Offline baselines run with no model:
+The intent benchmark is 34 synthetic cases: 20 development and 14 held-out (the sealed set). Offline baselines run with no model:
 
 ```bash
 npx tsx eval/intent/cli.ts                                                    # threshold + dictionary baselines, dev
@@ -148,10 +147,17 @@ Committed reports (`eval/intent/results/dev.json` is the offline baseline run):
 |---|---|---|---|
 | Synthetic sealed (14 cases, 33 queries, 1 run, `deepseek/deepseek-v4.1-flash`) | Spot **26/33** vs 25/33 unguided; 8/8 intended blocks flagged, 1 of 25 other searches wrongly flagged (unguided: 2 wrong blocks) | Held out; one run, 14 synthetic cases, one author's labels. Every block requires approval | [`sealed.json`](eval/intent/results/sealed.json), [`sealed.lock.json`](eval/intent/results/sealed.lock.json) |
 | Synthetic dev (37 queries x 3 runs) | **108/111**, 0 wrong blocks | Synthetic and not held out | [`dev-live-verified.json`](eval/intent/results/dev-live-verified.json) |
+| Full agent, development cases (15 cases x 3 runs, `nvidia/nemotron-3-ultra-550b-a55b`) | 42/42 proposals matched a label, 39/39 required proposals made, 30/30 trap runs passed across 5 traps, 42/42 evidence checks accurate; explanation judge **4.23/5** over 36 runs | Development cases only, no held-out set. The judge is a model, and its agreement with hand labels was not measured. Evidence checks cover cited rows and numbers, not prose | [`agent-suite-data.ts`](components/agent-suite-data.ts), [protocol](docs/eval-protocol.md) |
 | Probes | **17/18** (1 service-area conflict miss) | Small synthetic probe set | [`probes-live-verified.json`](eval/intent/results/probes-live-verified.json) |
 | Amazon ESCI `train-v1` diagnostic | **169/250** vs 183/250 unguided (14/125 exact excluded; 71/125 irrelevant caught) | Titles only, synthetic single-product shop, 500 sampled rows; substitute/complement descriptive | [`train-v1.json`](eval/esci/results/train-v1.json) |
 
 These scores are not comparable with each other, and they make no real-world claim. The sealed report carries generic dev-oriented `limitations` text (for example "20 cases"), which does not describe the sealed suite. The suite metadata in the report (14 cases, 33 queries, 1 run, model, benchmark hash) is authoritative. Failure reviews: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md).
+
+### The regression that replay caught
+
+In one development run of an earlier guard ([`dev-live-grounded.json`](eval/intent/results/dev-live-grounded.json), 37 queries x 3 runs, 111 decisions), the model's raw answers were right on 104 of 111. After the deterministic checks, 10 of 111 were right. The checks overturned 96 right answers and fixed 2 wrong ones, and 30 of the 37 searches had a right raw answer overturned in all three runs. Of the 101 changes, 75 came from the `unsupported_claim` code and 26 from `unsupported_exclusion`.
+
+Spot saves every raw model answer next to the final decision, so the saved answers could be replayed through the checks with no new model calls. That showed the cause: the checks had tangled three questions, which are whether the recommendation is right, whether its explanation is supported, and whether the block is safe to execute. A valid recommendation with one unsupported claim in its prose was rejected whole. The fix keeps them separate in [`lib/intent/guard.ts`](lib/intent/guard.ts): for decisions that do not execute anything, unsupported prose is replaced with a neutral explanation and the recommendation stays. Exclusions, the only executable action, are still blocked on any unsupported claim or missing evidence, so unsafe blocks never run. How each change is attributed (helped, hurt, wrong either way) is described in [`docs/intent-scoring.md`](docs/intent-scoring.md). This report is the kept record of the regression, not the current score. The revised agent, which also adds a second model check on uncertain blocks, scored 108 of 111 on the same development set with no wrong blocks ([`dev-live-verified.json`](eval/intent/results/dev-live-verified.json)). The development cases were visible while tuning; the held-out result is above.
 
 The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](docs/eval-protocol.md)) is kept as the regression baseline and is not the product benchmark.
 
