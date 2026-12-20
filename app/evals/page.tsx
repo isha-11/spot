@@ -64,8 +64,16 @@ const LIMITS = [
   'With 125 rows per label, confidence intervals are wide.',
 ];
 
-function Eyebrow({ children }: { children: string }) {
-  return <p className={styles.eyebrow}>{children}</p>;
+function SectionHead({ id, num, term, finding }: { id: string; num: string; term: string; finding: string }) {
+  return (
+    <>
+      <h2 id={id} className={styles.sectionTitle}>
+        <span className={styles.sectionNum} aria-hidden="true">{num}</span>
+        {term}
+      </h2>
+      <p className={styles.finding}>{finding}</p>
+    </>
+  );
 }
 
 export default function EvalsPage() {
@@ -100,8 +108,7 @@ export default function EvalsPage() {
       </header>
 
       <section id="held-out" className={styles.section} aria-labelledby="held-out-h">
-        <Eyebrow>01 Held-out test set</Eyebrow>
-        <h2 id="held-out-h" className={styles.h2}>Spot caught every intended block on unseen cases</h2>
+        <SectionHead id="held-out-h" num="01" term="Held-out test set" finding="Spot caught every intended block on unseen cases" />
         <p className={styles.sealedNote}>
           Held-out test set: I ran {held.queries} searches from {held.cases} synthetic cases once, after development was done. One person wrote the labels.
         </p>
@@ -180,8 +187,7 @@ export default function EvalsPage() {
       </section>
 
       <section id="results" className={styles.section} aria-labelledby="results-h">
-        <Eyebrow>02 Dev set results</Eyebrow>
-        <h2 id="results-h" className={styles.h2}>Prompt guidance did most of the work. The code checks cost one answer.</h2>
+        <SectionHead id="results-h" num="02" term="Dev set results" finding="Prompt guidance did most of the work. The code checks cost one answer." />
         <p className={styles.devNote}>
           Dev set: these cases were visible while I built Spot, so the scores are optimistic. Model systems ran three times each. The held-out test set above is the one to weigh first.
         </p>
@@ -267,8 +273,7 @@ export default function EvalsPage() {
       </section>
 
       <section id="behaviors" className={styles.section} aria-labelledby="behaviors-h">
-        <Eyebrow>03 Eval suite</Eyebrow>
-        <h2 id="behaviors-h" className={styles.h2}>Nine behaviors, each tied to a saved test case</h2>
+        <SectionHead id="behaviors-h" num="03" term="Eval suite" finding="Nine behaviors, each tied to a saved test case" />
         <p className={styles.body}>
           Each case is a small synthetic ad account: business facts, ads, landing pages and the searches that triggered them. I wrote the expected action for every search before running anything. The nine behaviors fall under six test categories.
         </p>
@@ -279,8 +284,7 @@ export default function EvalsPage() {
       </section>
 
       <section id="pipeline" className={styles.section} aria-labelledby="pipeline-h">
-        <Eyebrow>04 Eval harness</Eyebrow>
-        <h2 id="pipeline-h" className={styles.h2}>One command runs every system and scores it with code</h2>
+        <SectionHead id="pipeline-h" num="04" term="Eval harness" finding="One command runs every system and scores it with code" />
         <ol className={styles.pipeline}>
           {STAGES.map((st, i) => (
             <li key={st.title} className={styles.stage}>
@@ -326,8 +330,7 @@ export default function EvalsPage() {
       </section>
 
       <section id="failure" className={styles.section} aria-labelledby="failure-h">
-        <Eyebrow>05 Error analysis</Eyebrow>
-        <h2 id="failure-h" className={styles.h2}>One regression, traced to one code check</h2>
+        <SectionHead id="failure-h" num="05" term="Error analysis" finding="One regression, traced to one code check" />
         <FailureTrace trace={trace} codeHref={sourceUrl(SOURCE.unsupportedExclusion)} />
         <p className={styles.body}>
           The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why the development model runs repeat each case three times. The fix is a better fact lookup, not a looser rule.
@@ -399,8 +402,7 @@ export default function EvalsPage() {
       </section>
 
       <section id="reproduce" className={styles.section} aria-labelledby="reproduce-h">
-        <Eyebrow>06 Reproducibility</Eyebrow>
-        <h2 id="reproduce-h" className={styles.h2}>Every number can be replayed from saved reports</h2>
+        <SectionHead id="reproduce-h" num="06" term="Reproducibility" finding="Every number can be replayed from saved reports" />
         <dl className={styles.facts}>
           {facts.map(([k, v, mono]) => (
             <div key={k} className={styles.fact}>
