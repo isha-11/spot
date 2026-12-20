@@ -53,6 +53,8 @@ export function buildSealed() {
     spentUsd: sealed.spend.spentUsd,
     capUsd: sealed.spend.capUsd,
     hash: sealed.benchmarkSha256,
+    spot: by('spot'),
+    unguided: by('llm-raw'),
     spotLead: by('spot').correct - by('llm-raw').correct,
   };
 }

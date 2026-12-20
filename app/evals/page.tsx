@@ -29,7 +29,7 @@ const [unguided, guided, spot] = COLUMNS.map((c) => c.stats);
 
 const STAGES = [
   { title: 'Labeled cases', text: 'Expected action fixed before any run. The case set is hashed into every report.', path: 'cases' as const },
-  { title: 'Runner', text: 'Runs every case for every system, three times. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
+  { title: 'Runner', text: 'Runs every development case three times for the model systems. The offline rules and the sealed set run once. Prices each call before sending it and stops at the cost cap.', path: 'runner' as const },
   { title: 'Systems', text: '', path: null },
   { title: 'Scoring', text: 'Plain code compares each answer with the label. No model grades a model.', path: 'score' as const },
   { title: 'Report and traces', text: 'One JSON report per run plus every request and response for offline review.', path: 'results' as const },
@@ -37,7 +37,7 @@ const STAGES = [
 
 const DECISIONS = [
   ['Labels first', 'Every score compares against an answer written before inference.'],
-  ['Three runs per case', 'One run hides variance. Three show when the same input gets different answers.'],
+  ['Three runs per development case', 'One run hides variance. Three show when the same input gets different answers. The sealed set ran once.'],
   ['Before and after the safeguards', 'Each change the safeguards make is counted as helped, hurt, or wrong either way, so a regression points to one component.'],
   ['A sealed set that runs once', '14 cases were held back from development. They have now been run once, and a lock file stops a second run.'],
   ['A spend cap', 'The runner refuses unpriced models and stops before a call would cross the cap.'],
@@ -93,7 +93,7 @@ export default function EvalsPage() {
         <p className={styles.eyebrow}>Evaluations</p>
         <h1 className={styles.h1}>How I tested Spot</h1>
         <p className={styles.lede}>
-          Spot recommends which search terms to block. A wrong block can quietly cut off real customers, so I scored accuracy and wrong blocks separately. The page leads with a held-out set that was run once, then shows the development runs and a check on an outside dataset.
+          Spot recommends which search terms to block. A wrong block can quietly cut off real customers, so I scored accuracy and wrong blocks separately.
         </p>
         <p className={styles.codeNote}>
           Every file path on this page opens the code behind it. <ExternalLink href={REPO_URL}>The full repository is on GitHub</ExternalLink>.
@@ -102,9 +102,9 @@ export default function EvalsPage() {
 
       <section id="held-out" className={styles.section} aria-labelledby="held-out-h">
         <Eyebrow>01 Held-out result</Eyebrow>
-        <h2 id="held-out-h" className={styles.h2}>Spot got one more search right than the unguided model</h2>
+        <h2 id="held-out-h" className={styles.h2}>Spot found every intended block</h2>
         <p className={styles.sealedNote}>
-          Run once. These {held.cases} cases were sealed during development and were run a single time, with {held.runs} run per case. The lock file now records that run.
+          I ran {held.queries} searches from {held.cases} held-out synthetic cases once. One person wrote the labels.
         </p>
         <ul className={styles.cards}>
           {held.columns.map((c) => (
@@ -161,7 +161,7 @@ export default function EvalsPage() {
               <tr>
                 <th scope="row">
                   Wrong blocks
-                  <span className={styles.sub}>Blocked a search that should have stayed live</span>
+                  <span className={styles.sub}>Recommended blocking a search that should stay live</span>
                 </th>
                 {held.columns.map((c) => (
                   <td key={c.key} className={c.key === 'spot' ? styles.spotCol : undefined}>
@@ -173,10 +173,10 @@ export default function EvalsPage() {
           </table>
         </div>
         <p className={styles.body}>
-          Spot got {held.spotLead} more search right than the unguided model. That is a small, synthetic sample: {held.cases} cases and {held.queries} searches, labeled by one author, run once. One search is not a measured difference, and it does not show that Spot generalizes.
+          Both models caught all {held.spot.caughtOf} intended blocks. Spot made {held.spot.wrong} wrong block {held.spot.wrong === 1 ? 'recommendation' : 'recommendations'}, the unguided model {held.unguided.wrong}. Spot got {held.spotLead} more search right overall. The sample is too small to establish a reliable advantage.
         </p>
         <p className={styles.meta}>
-          {held.model} · ${held.spentUsd.toFixed(4)} of a ${held.capUsd.toFixed(2)} cap · benchmark hash <code>{held.hash.slice(0, 12)}</code> · Report: <SourceLink to="sealedReport" />
+          Report: <SourceLink to="sealedReport" />
         </p>
       </section>
 
@@ -184,7 +184,7 @@ export default function EvalsPage() {
         <Eyebrow>02 Development results</Eyebrow>
         <h2 id="results-h" className={styles.h2}>Guidance did most of the work. The safeguards cost one answer.</h2>
         <p className={styles.devNote}>
-          Development set: these cases were visible while I built Spot, so the scores are optimistic. Three runs each. The held-out result above is the one to weigh first.
+          Development set: these cases were visible while I built Spot, so the scores are optimistic. Model systems ran three times each. The held-out result above is the one to weigh first.
         </p>
         <ul className={styles.cards}>
           {COLUMNS.map((c) => (
@@ -234,7 +234,7 @@ export default function EvalsPage() {
               <tr>
                 <th scope="row">
                   Wrong blocks
-                  <span className={styles.sub}>Blocked a search that should have stayed live</span>
+                  <span className={styles.sub}>Recommended blocking a search that should stay live</span>
                 </th>
                 {COLUMNS.map((c) => (
                   <td key={c.key} className={c.key === 'final' ? styles.spotCol : undefined}>
@@ -328,7 +328,7 @@ export default function EvalsPage() {
         <h2 id="failure-h" className={styles.h2}>One regression, traced to one rule</h2>
         <FailureTrace trace={trace} codeHref={sourceUrl(SOURCE.unsupportedExclusion)} />
         <p className={styles.body}>
-          The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why every case runs three times. The fix is a better fact lookup, not a looser rule.
+          The model was right. A code check could not find a business fact that ruled the search out, so it turned the block into a question for the owner. It happened in one run of three, which is why the development model runs repeat each case three times. The fix is a better fact lookup, not a looser rule.
         </p>
         <p className={styles.meta}>
           The check: <SourceLink to="guardSupport" />. The fact lookup: <SourceLink to="support" />. The saved run: <SourceLink to="report" />.

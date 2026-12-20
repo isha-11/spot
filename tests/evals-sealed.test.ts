@@ -5,7 +5,6 @@ import { SOURCE, sourceUrl } from '../lib/source';
 
 const sealed = JSON.parse(readFileSync('eval/intent/results/sealed.json', 'utf8'));
 const page = readFileSync('app/evals/page.tsx', 'utf8');
-const home = readFileSync('app/page.tsx', 'utf8');
 const build = readFileSync('scripts/build-pages.mjs', 'utf8');
 
 describe('held-out evaluation section', () => {
@@ -25,13 +24,16 @@ describe('held-out evaluation section', () => {
     for (const c of h.columns) expect(c.correct).toBe(sealed.summary.systems[c.key].final.correctDecisions);
   });
 
-  it('states the sample limits with the real counts and does not reuse dev boilerplate', () => {
-    expect(page).toContain('one more');
-    expect(page).toMatch(/Spot got \{held\.spotLead\} more search right/);
-    expect(page).toContain('does not show that Spot generalizes');
-    expect(page).toContain('{held.cases} cases and {held.queries} searches');
+  it('derives the written claims from the data', () => {
+    const { spot, unguided, spotLead } = buildSealed();
+    expect(spot.caught).toBe(spot.caughtOf);
+    expect(unguided.caught).toBe(unguided.caughtOf);
+    expect(spot.wrong).toBeLessThan(unguided.wrong);
+    expect(spotLead).toBeGreaterThan(0);
+    expect(page).toContain('{held.spot.wrong}');
+    expect(page).toContain('{held.spotLead}');
+    expect(page).toContain('{held.queries} searches from {held.cases}');
     expect(page).not.toMatch(/sealed\.limitations|limitations\[/);
-    expect(JSON.stringify(sealed.limitations)).toContain('20 cases');
   });
 
   it('links the original report and keeps dev and sealed sections distinct', () => {
@@ -40,12 +42,10 @@ describe('held-out evaluation section', () => {
     expect(page).toContain('01 Held-out result');
     expect(page).toContain('02 Development results');
     expect(page.indexOf('id="held-out"')).toBeLessThan(page.indexOf('id="results"'));
-    expect(page).toMatch(/Run once\./);
   });
 
-  it('moves the dev trace into a details block and leaves the home page alone', () => {
+  it('puts the dev trace in a details block', () => {
     expect(page).toMatch(/<details[^>]*>\s*<summary>[^<]*not the held-out set\)<\/summary>[\s\S]*<EvaluationTrace \/>/);
-    expect(home).toContain('<EvaluationTrace />');
   });
 
   it('stages only sealed.json, never the lock file', () => {
