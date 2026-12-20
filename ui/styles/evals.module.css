@@ -1,21 +1,24 @@
-.page { max-width: 62rem; margin: 0 auto; padding-bottom: 3rem; color: var(--ink); font-family: var(--sans); min-width: 0; overflow-wrap: break-word; }
+.page { max-width: 56rem; margin: 0 auto; padding-bottom: 3rem; color: var(--ink); font-family: var(--sans); min-width: 0; overflow-wrap: break-word; }
 .page code { font-family: var(--mono); }
 .header { padding: 1.5rem 0 1rem; }
 .eyebrow { margin: 0 0 0.4rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
 .h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; margin: 0 0 0.8rem; }
-.lede { font-size: 1.125rem; line-height: 1.55; max-width: 44rem; margin: 0; }
+.lede { font-size: 1.125rem; line-height: 1.55; margin: 0; }
 .section { margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--line); min-width: 0; }
-.h2 { font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.2; margin: 0 0 1rem; max-width: 40rem; }
-.h3 { font-size: 1.15rem; margin: 2rem 0 0.6rem; }
-.body { line-height: 1.6; max-width: 44rem; margin: 1rem 0 0; }
+.h2 { letter-spacing: -0.02em; font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.2; margin: 0 0 1rem; }
+.h3 { letter-spacing: -0.02em; font-size: 1.15rem; margin: 2rem 0 0.6rem; }
+.body { line-height: 1.6; margin: 1rem 0 0; }
 .meta { color: var(--muted); font-size: 0.9rem; margin: 0.8rem 0 0; }
 .meta code { color: var(--ink); }
 
 .tableWrap { overflow-x: auto; margin-top: 0.5rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .table { width: 100%; min-width: 34rem; border-collapse: collapse; }
 .table th, .table td { padding: 0.8rem 0.9rem; text-align: right; vertical-align: top; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.table thead th, .table thead td { border-top: 0; vertical-align: bottom; font-size: 0.95rem; }
-.table tbody th { text-align: left; font-weight: 600; max-width: 14rem; }
+.table thead th, .table thead td { border-top: 0; white-space: nowrap; vertical-align: bottom; font-size: 0.95rem; }
+.table tbody th { text-align: left; font-weight: 600; min-width: 13rem; width: 28%; }
+.table thead th { min-width: 9.5rem; }
+.table td .big { white-space: nowrap; }
+.table thead .sub { white-space: normal; }
 .spotCol { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .table thead .spotCol { box-shadow: inset 0 3px 0 var(--accent); }
 .sub { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--muted); line-height: 1.35; }
@@ -69,7 +72,7 @@
 .dl dt { font-weight: 700; }
 .dl dd { margin: 0; }
 
-.terminal { margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; font-family: var(--mono); font-size: 0.9rem; min-width: 0; }
+.terminal { margin-top: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; font-size: 0.9rem; min-width: 0; }
 .traceHead { margin: 0 0 0.2rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
 .traceContext { margin: 0 0 0.8rem; font-family: var(--sans); color: var(--muted); }
 .runTabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
@@ -105,8 +108,8 @@
 .sysAcc { margin: 0 0 0.5rem; }
 .sysRows { margin: 0; display: grid; gap: 0.3rem; }
 .sysRows > div { display: flex; justify-content: space-between; gap: 0.8rem; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); padding-top: 0.3rem; }
-.sysRows dt { color: var(--muted); font-size: 0.9rem; }
-.sysRows dd { margin: 0; font-weight: 600; text-align: right; }
+.sysRows dt { color: var(--muted); font-size: 0.9rem; text-transform: none; letter-spacing: 0; }
+.sysRows dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
 @media (min-width: 40rem) {
   .cards { display: none; }
   .tableOnly { display: block; }
@@ -133,6 +136,6 @@
 .traceLink { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
 .traceLink:hover { color: var(--accent); }
 
-.sealedNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; max-width: 44rem; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; background: var(--card); font-size: 0.95rem; line-height: 1.5; }
-.devNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; max-width: 44rem; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
+.sealedNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; background: var(--card); font-size: 0.95rem; line-height: 1.5; }
+.devNote { margin: 0 0 0.6rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
 .traceBox { margin-top: 0.8rem; min-width: 0; overflow-wrap: anywhere; }

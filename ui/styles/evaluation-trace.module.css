@@ -1,6 +1,6 @@
 .trace { margin: 1rem 0 2.5rem; }
 .trace { --pass: light-dark(#387863, #59b297); }
-.trace p { color: var(--muted); max-width: 43rem; margin: .55rem 0; font-size: 1.04rem; line-height: 1.62; }
+.trace p { color: var(--muted); margin: .55rem 0; font-size: 1.04rem; line-height: 1.62; }
 .key { display: flex; gap: 1rem; margin: 1rem 0; color: var(--accent); font-weight: 600; }
 .key span:nth-child(2), .detail [data-error=true] { color: var(--bad); font-weight: 700; }
 .key span:last-child, .detail .missing { color: var(--warn); }

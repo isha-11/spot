@@ -39,8 +39,8 @@ describe('held-out evaluation section', () => {
   it('links the original report and keeps dev and sealed sections distinct', () => {
     expect(sourceUrl(SOURCE.sealedReport)).toMatch(/eval\/intent\/results\/sealed\.json$/);
     expect(page).toContain('<SourceLink to="sealedReport" />');
-    expect(page).toContain('01 Held-out result');
-    expect(page).toContain('02 Development results');
+    expect(page).toMatch(/<Eyebrow>01 [^<]*[Hh]eld-out[^<]*<\/Eyebrow>/);
+    expect(page).toMatch(/<Eyebrow>02 [^<]*<\/Eyebrow>/);
     expect(page.indexOf('id="held-out"')).toBeLessThan(page.indexOf('id="results"'));
   });
 

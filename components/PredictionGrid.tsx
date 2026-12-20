@@ -19,7 +19,7 @@ export function PredictionGrid({ queries, runs }: { queries: Query[]; runs: numb
   const correct = sample.final.filter(d => d === sample.expected).length;
   return (
     <div className={s.trace}>
-      <p>Per-query accuracy · {queries.length} synthetic searches × {runs} runs. Each column is one search. We score the unguided baseline, Spot’s raw prediction and its final decision against the same expected label.</p>
+      <p>Per-query accuracy · {queries.length} synthetic searches × {runs} runs. Each column is one search. We score the unguided baseline, Spot’s raw model output (before code checks) and its final output (after code checks) against the same expected label.</p>
       <div className={s.key}><span>■ Correct</span><span>× Wrong</span><span>– Missing</span></div>
       {layers.map(([name, stage]) => {
         const results = queries.flatMap(q => q[stage].map(d => d === null ? null : d === q.expected));
