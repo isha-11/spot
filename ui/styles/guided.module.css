@@ -4,7 +4,6 @@
 .root { --ease: cubic-bezier(.2,.7,.2,1); display: grid; gap: 1.75rem; min-width: 0; }
 .root * { box-sizing: border-box; }
 .wide { min-width: 0; }
-@media (min-width: 64rem) { .wide { margin-inline: -4rem; } }
 
 .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; color: var(--accent); margin: 0 0 .4rem; font-weight: 700; }
 .h2 { font-family: var(--sans); font-weight: 780; font-size: 1.5rem; line-height: 1.15; letter-spacing: -.015em; margin: 0; overflow-wrap: anywhere; }
