@@ -27,10 +27,10 @@ Output goes to `out/` (git-ignored).
 2. Copies only `app/` (without `app/api` and `app/ledger`), `components/`, `ui/`, `lib/`, and `eval/intent/{cli,score,baselines}.ts`. `.env*`, `.git`, `.next` and source maps are never copied. `node_modules` is symlinked.
 3. Copies the eval reports the page reads: `eval/intent/results/dev-live-verified.json` and the aggregate-only sealed summary `eval/intent/results/sealed.json` (counts only, no per-query content). No other results or traces.
 4. Applies staging-only changes from `scripts/pages/`:
-   - `next.config.ts`: `output: 'export'`, `trailingSlash: true`, `basePath: '/spot-demo'`, unoptimized images, no browser source maps.
+   - `next.config.ts`: `output: 'export'`, `trailingSlash: true`, `basePath` from `PAGES_BASE` (default `/spot-demo`), unoptimized images, no browser source maps.
    - `turn-page.tsx` replaces `app/t/[turnId]/page.tsx` with `generateStaticParams` for `northwind`, `northpeak`, `coolbreeze`, `northwind-yes`, `northwind-no` (`dynamicParams = false`).
    - `export const dynamic = 'force-dynamic'` is stripped from `app/evals/page.tsx` (the build fails if that line disappears).
-5. Runs `next build` with `NEXT_PUBLIC_SPOT_STATIC=1` (`DATABASE_URL` removed from the environment), copies `out/` to the repo root, adds `.nojekyll`, then checks: required routes exist, no `.map` files, no `api/` or `ledger/`, assets are under `/spot-demo/_next/`.
+5. Runs `next build` with `NEXT_PUBLIC_SPOT_STATIC=1` and `PAGES_BASE` (`DATABASE_URL` removed from the environment), copies `out/` to the repo root, adds `.nojekyll`, then checks: required routes exist, no `.map` files, no `api/` or `ledger/`, assets are under `${PAGES_BASE}/_next/` (default `/spot-demo/_next/`).
 
 ## Routes
 

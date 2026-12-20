@@ -186,6 +186,8 @@ The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](
 
 Not npm scripts: `npx tsx eval/intent/cli.ts` (intent benchmark), `npx tsx scripts/reset-demo.ts` (demo reset).
 
+To build the same static export for another GitHub Pages project path: `PAGES_BASE=/spot-demo-preview NEXT_PUBLIC_SITE_URL=https://isha-11.github.io/spot-demo-preview npm run build:pages` (defaults: `/spot-demo` and `https://isha-11.github.io/spot-demo`).
+
 ## Stack
 
 TypeScript strict, Node 26, npm, Next.js App Router, React 19, Postgres 16, `pg`, `zod`, `express`, `tsx`, `vitest`.

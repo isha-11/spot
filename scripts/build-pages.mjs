@@ -10,7 +10,26 @@ const outDir = join(root, 'out');
 const REPORT = 'dev-live-verified.json';
 const SEALED_REPORT = 'sealed.json';
 const TURN_IDS = ['northwind', 'northpeak', 'coolbreeze', 'northwind-yes', 'northwind-no'];
-const BASE = '/spot-demo';
+const DEFAULT_BASE = '/spot-demo';
+
+// PAGES_BASE is '' (domain root) or a single path segment such as '/spot-demo-preview'.
+function resolveBase(raw) {
+  if (raw === undefined) return DEFAULT_BASE;
+  const base = raw.endsWith('/') ? raw.slice(0, -1) : raw;
+  if (base === '') return '';
+  if (!/^\/(?!\.\.?$)[A-Za-z0-9._-]+$/.test(base)) {
+    throw new Error(`invalid PAGES_BASE ${JSON.stringify(raw)}: use '' for the site root or a single path like '/spot-demo' (leading slash, no trailing slash)`);
+  }
+  return base;
+}
+
+let BASE;
+try {
+  BASE = resolveBase(process.env.PAGES_BASE);
+} catch (e) {
+  console.error(String(e instanceof Error ? e.message : e));
+  process.exit(1);
+}
 
 const stage = mkdtempSync(join(root, '.pages-stage-'));
 let failed = false;
@@ -46,7 +65,7 @@ try {
   writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'spot-pages', private: true, type: 'module' }));
   symlinkSync(join(root, 'node_modules'), join(stage, 'node_modules'), 'dir');
 
-  const env = { ...process.env, NEXT_PUBLIC_SPOT_STATIC: '1', NEXT_TELEMETRY_DISABLED: '1' };
+  const env = { ...process.env, NEXT_PUBLIC_SPOT_STATIC: '1', NEXT_TELEMETRY_DISABLED: '1', PAGES_BASE: BASE };
   delete env.DATABASE_URL;
   const res = spawnSync(process.execPath, [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'], { cwd: stage, env, stdio: 'inherit' });
   if (res.status !== 0) throw new Error(`next build failed (${res.status})`);
