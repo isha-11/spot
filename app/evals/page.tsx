@@ -8,11 +8,17 @@ import { ESCI, buildBehaviors, buildTrace } from '../../components/evals-data';
 import { EvaluationTrace } from '../../components/EvaluationTrace';
 import { buildSealed } from '../../components/sealed-data';
 import report from '../../eval/intent/results/dev-live-verified.json';
+import { socialMetadata } from '../../lib/seo';
 import styles from '../../ui/styles/evals.module.css';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Evaluations · Spot' };
+export const metadata: Metadata = socialMetadata({
+  title: 'Evaluations · Spot',
+  description:
+    'How Spot was tested: held-out and dev sets, intended blocks caught, wrong blocks, and the code checks behind every answer.',
+  path: '/evals',
+});
 
 const sys = report.summary.systems;
 const COLUMNS = [

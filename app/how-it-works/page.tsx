@@ -4,12 +4,14 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { TryButton } from '../../components/TryButton';
 import { showcaseFindings, showcaseInput } from '../../lib/intent/showcase';
+import { socialMetadata } from '../../lib/seo';
 import s from '../../ui/styles/how-it-works.module.css';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = socialMetadata({
   title: 'How Spot works · Spot',
   description: 'Who Spot is for, what it reads, what it tells you, and how to try the practice demo.',
-};
+  path: '/how-it-works',
+});
 
 const usd = (cents: number) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });

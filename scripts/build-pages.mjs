@@ -20,6 +20,7 @@ try {
     return !/(^|\/)(\.env[^/]*|\.git|node_modules|\.next|\.DS_Store)(\/|$)/.test(rel) && !/\.map$/.test(rel);
   };
   for (const dir of ['components', 'ui', 'lib']) cpSync(join(root, dir), join(stage, dir), { recursive: true, filter: skip });
+  if (existsSync(join(root, 'public'))) cpSync(join(root, 'public'), join(stage, 'public'), { recursive: true, filter: skip });
   cpSync(join(root, 'app'), join(stage, 'app'), {
     recursive: true,
     filter: (src) => {
@@ -60,7 +61,7 @@ try {
   const files = walk(outDir);
   const bad = files.filter((f) => /\.map$/.test(f));
   if (bad.length) throw new Error(`source maps in output: ${bad.join(', ')}`);
-  const required = ['index.html', 'evals/index.html', 'how-it-works/index.html', 'stories/index.html', '404.html', ...TURN_IDS.map((t) => `t/${t}/index.html`)];
+  const required = ['index.html', 'evals/index.html', 'how-it-works/index.html', 'stories/index.html', 'og.png', '404.html', ...TURN_IDS.map((t) => `t/${t}/index.html`)];
   const missing = required.filter((r) => !existsSync(join(outDir, r)));
   if (missing.length) throw new Error(`missing static routes: ${missing.join(', ')}`);
   if (existsSync(join(outDir, 'api')) || existsSync(join(outDir, 'ledger'))) throw new Error('api or ledger leaked into output');

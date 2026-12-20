@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import { TryButton } from '../../components/TryButton';
 import s from '../../ui/styles/stories.module.css';
 import { StoryIcon } from '../../ui/icons/StoryIcon';
+import { socialMetadata } from '../../lib/seo';
 import { STORIES } from './stories';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = socialMetadata({
   title: 'Demo stories · Spot',
   description: 'Three small businesses, each with a paid search problem. Pick one and open its practice audit.',
-};
+  path: '/stories',
+});
 
 export default function StoriesPage() {
   return (

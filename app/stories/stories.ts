@@ -81,3 +81,9 @@ export const DEFAULT_STORY: StoryId = 'northwind';
 export function storyByBusiness(businessId: string): Story | undefined {
   return STORIES.find((s) => s.businessId === businessId);
 }
+
+/** Maps a prepared turn id (including the northwind-yes/no follow-ups) to its story. */
+export function storyForTurnId(turnId: string): Story | undefined {
+  const base = turnId.replace(/-(yes|no)$/, '');
+  return STORIES.find((s) => s.id === turnId || s.id === base);
+}
