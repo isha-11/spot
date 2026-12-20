@@ -1,99 +1,69 @@
-'use client';
-
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { useBelow, useReveal, type RevealState } from './useReveal';
+import report from '../eval/intent/results/sealed.json';
 import styles from '../ui/styles/proof-sequence.module.css';
 
-const FAILURE_REVIEW = 'https://github.com/isha-11/spot/blob/main/eval/esci/failure-review.md';
+const spot = report.summary.systems.spot.final;
 
-export type ProofRow = { label: string; right: number; total: number; tone: 'spot' | 'plain' };
-export type ProofPanel = { id: string; kicker: string; title: string; note: string; rows: ProofRow[] };
+/** Figures derived from eval/intent/results/sealed.json (Spot, final decisions). */
+export const SEALED = {
+  cases: report.caseCount,
+  searches: spot.expectedQueries,
+  blocksExpected: spot.exclude.tp + spot.exclude.fn,
+  blocksFound: spot.exclude.tp,
+  otherSearches: spot.harmfulExclusions.expectedNonExclude,
+  otherFlagged: spot.harmfulExclusions.count,
+  correct: spot.correctDecisions,
+};
 
-export const PROOF_PANELS: ProofPanel[] = [
-  {
-    id: 'dev',
-    kicker: 'Synthetic development suite',
-    title: '37 searches, three runs each',
-    note: 'Harmful blocks: Spot 0, unguided model 6.',
-    rows: [
-      { label: 'Spot', right: 108, total: 111, tone: 'spot' },
-      { label: 'Unguided', right: 94, total: 111, tone: 'plain' },
-    ],
-  },
-  {
-    id: 'esci',
-    kicker: 'Amazon ESCI training diagnostic',
-    title: '250 scored product matches',
-    note: 'Only Exact and Irrelevant labels were scored.',
-    rows: [
-      { label: 'Spot', right: 169, total: 250, tone: 'spot' },
-      { label: 'Unguided', right: 183, total: 250, tone: 'plain' },
-    ],
-  },
-];
-
-export function pct(right: number, total: number): number {
-  return Math.round((right / total) * 1000) / 10;
-}
-
-function BarPanel({ p, stacked, group }: { p: ProofPanel; stacked: boolean; group: RevealState }) {
-  const own = useReveal<HTMLElement>({ enabled: stacked });
+function Marks({ total, filled, tone }: { total: number; filled: number; tone: 'caught' | 'flagged' }) {
   return (
-    <figure ref={own.ref} data-reveal={stacked ? own.state : group} className={styles.panel}>
-      <figcaption>
-        <span className={styles.kicker}>{p.kicker}</span>
-        <span className={styles.panelTitle}>{p.title}</span>
-      </figcaption>
-      <div className={styles.rows}>
-        {p.rows.map((r, i) => {
-          const v = pct(r.right, r.total);
-          return (
-            <div key={r.label} className={styles.row} data-tone={r.tone}>
-              <div className={styles.rowHead}>
-                <span>{r.label}</span>
-                <span className={styles.fig}>
-                  {r.right}/{r.total} <span className={styles.dim}>({v}%)</span>
-                </span>
-              </div>
-              <div
-                className={styles.track}
-                role="img"
-                aria-label={`${p.kicker}: ${r.label} ${r.right} of ${r.total}, ${v} percent`}
-              >
-                <span className={styles.fill} style={{ ['--w' as string]: `${v}%`, ['--d' as string]: `${i * 0.18}s` }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p className={styles.panelNote}>{p.note}</p>
-    </figure>
+    <span className={styles.marks} data-tone={tone} aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={styles.mark} data-hit={i < filled ? 'yes' : 'no'} />
+      ))}
+    </span>
   );
 }
 
-export function ProofSequence({ children }: { children: ReactNode }) {
-  const stacked = useBelow(52);
-  const bars = useReveal<HTMLDivElement>({ enabled: !stacked });
-
+export function ProofSequence() {
+  const d = SEALED;
   return (
     <div className={styles.root}>
-      <section className={styles.section} aria-labelledby="proof-bars-h">
-        <p className={styles.eyebrow}>Evaluation</p>
-        <h2 id="proof-bars-h" className={styles.h2}>How often did Spot get it right?</h2>
-        {children}
-        <p className={styles.lede}>Spot beat the unguided model on simulated ad searches and fell behind on Amazon product matches.</p>
-        <div ref={bars.ref} className={styles.panels}>
-          {PROOF_PANELS.map((p) => (
-            <BarPanel key={p.id} p={p} stacked={stacked} group={bars.state} />
-          ))}
-        </div>
-        <p className={styles.caveat}>
-          Neither test measures real ad savings.{' '}
-          <Link href="/evals" className={styles.link}>Development results</Link>
-          {' · '}
-          <a href={FAILURE_REVIEW} className={styles.link} target="_blank" rel="noopener noreferrer">ESCI failure review<span className={styles.sr}> (opens GitHub)</span></a>
+      <section className={styles.section} aria-labelledby="proof-h">
+        <p className={styles.eyebrow}>Held-out evaluation</p>
+        <h2 id="proof-h" className={styles.h2}>Can Spot flag the wrong searches without blocking buyers?</h2>
+        <p className={styles.lede}>
+          One run on {d.cases} held-out synthetic cases. These are recommendations, not changes to a live account.
         </p>
+
+        <div className={styles.results}>
+          <figure className={styles.result} data-kind="caught">
+            <p className={styles.big}>
+              {d.blocksFound}<span className={styles.of}>/{d.blocksExpected}</span>
+            </p>
+            <figcaption className={styles.cap}>expected blocks identified</figcaption>
+            <Marks total={d.blocksExpected} filled={d.blocksFound} tone="caught" />
+          </figure>
+
+          <figure className={styles.result} data-kind="safe">
+            <p className={styles.big}>
+              {d.otherFlagged}<span className={styles.of}>/{d.otherSearches}</span>
+            </p>
+            <figcaption className={styles.cap}>other searches incorrectly flagged</figcaption>
+            <Marks total={d.otherSearches} filled={d.otherFlagged} tone="flagged" />
+          </figure>
+
+          <div className={styles.rule}>
+            <p className={styles.big} style={{ fontSize: '1.35rem' }}>Human approval</p>
+            <p className={styles.cap}>Every block needs your sign-off before Spot can apply it.</p>
+            <span className={styles.ruleIcon} aria-hidden="true">✓</span>
+          </div>
+        </div>
+
+        <p className={styles.context}>
+          Across all action types, Spot chose correctly on {d.correct} of {d.searches} searches.
+        </p>
+        <Link href="/evals" className={styles.cta}>View full evaluation</Link>
       </section>
     </div>
   );
