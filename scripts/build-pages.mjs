@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const templates = join(root, 'scripts', 'pages');
 const outDir = join(root, 'out');
 const REPORT = 'dev-live-verified.json';
+const SEALED_REPORT = 'sealed.json';
 const TURN_IDS = ['northwind', 'northpeak', 'coolbreeze', 'northwind-yes', 'northwind-no'];
 const BASE = '/spot-demo';
 
@@ -29,7 +30,8 @@ try {
   const intentDir = join(stage, 'eval', 'intent');
   mkdirSync(join(intentDir, 'results'), { recursive: true });
   for (const f of ['cli.ts', 'score.ts', 'baselines.ts']) copyFileSync(join(root, 'eval', 'intent', f), join(intentDir, f));
-  copyFileSync(join(root, 'eval', 'intent', 'results', REPORT), join(intentDir, 'results', REPORT));
+  // Only these two aggregates are staged. No other result file or lock goes into the build.
+  for (const f of [REPORT, SEALED_REPORT]) copyFileSync(join(root, 'eval', 'intent', 'results', f), join(intentDir, 'results', f));
 
   const evalsPage = join(stage, 'app', 'evals', 'page.tsx');
   const src = readFileSync(evalsPage, 'utf8');
