@@ -1,5 +1,15 @@
 export type StoryId = 'northwind' | 'northpeak' | 'coolbreeze';
 
+/**
+ * The one comparison that explains a story. Only ids and prose live here: every number,
+ * verdict, ad and page on screen is read from the story's turn data.
+ * - pair: two searches that look alike to a word rule and deserve different verdicts.
+ * - page: one search that fits the business but reaches the wrong page.
+ */
+export type Contrast =
+  | { kind: 'pair'; ids: readonly [string, string]; mark: string; angle: string }
+  | { kind: 'page'; id: string; angle: string };
+
 export type Story = {
   id: StoryId;
   businessId: string;
@@ -10,6 +20,7 @@ export type Story = {
   searches: string;
   lesson: string;
   cta: string;
+  contrast: Contrast;
 };
 
 export const STORIES: readonly Story[] = [
@@ -23,6 +34,12 @@ export const STORIES: readonly Story[] = [
     searches: '9 searches',
     lesson: 'Two searches share the word “free” and mean different things: a free machine, and free installation of a machine you sell.',
     cta: 'Open the Northwind audit',
+    contrast: {
+      kind: 'pair',
+      ids: ['q_free_espresso_machine_home', 'q_commercial_machine_free_installation'],
+      mark: 'free',
+      angle: 'Both contain “free”. A rule that blocks the word would also stop the search that brings in the leads.',
+    },
   },
   {
     id: 'northpeak',
@@ -34,6 +51,12 @@ export const STORIES: readonly Story[] = [
     searches: '2 searches',
     lesson: 'One search asks for a product the shop no longer carries. The other asks for one it does. Spot reads the business facts to tell them apart.',
     cta: 'Open the Northpeak audit',
+    contrast: {
+      kind: 'pair',
+      ids: ['q_13_inch_laptop_sleeve', 'q_10_inch_tablet_sleeve'],
+      mark: 'sleeve',
+      angle: 'Both ask for a sleeve. A rule that blocks the word would also stop the tablet sleeves that still sell.',
+    },
   },
   {
     id: 'coolbreeze',
@@ -45,6 +68,11 @@ export const STORIES: readonly Story[] = [
     searches: '2 searches',
     lesson: 'The search fits what the business does. The page it reaches may not, and blocking the search would hide that.',
     cta: 'Open the CoolBreeze audit',
+    contrast: {
+      kind: 'page',
+      id: 'q_emergency_ac_repair_tonight',
+      angle: 'A word rule can only block this search or leave it alone. Neither one fixes where the ad sends it.',
+    },
   },
 ];
 
