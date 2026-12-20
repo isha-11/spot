@@ -22,18 +22,18 @@
 /* hero: copy and CTA beside the headline so the journey starts in the first fold */
 .hero { display: grid; gap: 1rem 3rem; padding: 1.75rem 0 1.25rem; align-items: end; }
 @media (min-width: 62rem) { .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding: 2rem 0 1.5rem; } }
-.eyebrow { font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--h-mint); margin: 0 0 0.7rem; }
+.eyebrow { font-size: var(--fs-eyebrow); letter-spacing: 0.14em; font-weight: 700; text-transform: uppercase; color: var(--h-mint); margin: 0 0 0.7rem; }
 .title {
   font-family: var(--sans);
-  font-weight: 730;
-  font-size: clamp(2.3rem, 8vw, 4.4rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-weight: 800;
+  font-size: var(--fs-h1);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   margin: 0;
   color: var(--h-text);
 }
 .title span { color: var(--h-mint); }
-.sub { font-size: clamp(1.05rem, 2.2vw, 1.18rem); color: var(--h-text); max-width: 34rem; margin: 0 0 1.1rem; line-height: 1.5; }
+.sub { font-size: clamp(1.05rem, 2.2vw, 1.18rem); color: var(--h-text); margin: 0 0 1.1rem; line-height: 1.5; }
 .heroSide { min-width: 0; }
 .cta { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; }
 .cta :global(button.big), .pick :global(button.big) {
@@ -66,7 +66,7 @@
   border: 1px solid var(--h-line); border-radius: 16px; padding: 0.9rem; min-width: 0;
 }
 .tag { margin: 0 0 0.6rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--h-mint); }
-.meta { margin: 0.65rem 0 0; font: 0.78rem ui-monospace, Menlo, monospace; color: var(--h-dim); }
+.meta { margin: 0.65rem 0 0; font: 0.78rem var(--mono); color: var(--h-dim); }
 
 .pill { display: flex; align-items: center; gap: 0.6rem; background: #f4f7f5; color: #101a15; border-radius: 999px; padding: 0.55rem 0.9rem; font-size: 0.95rem; font-weight: 500; }
 .pill svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: #54635b; stroke-width: 2; stroke-linecap: round; }
@@ -108,13 +108,13 @@
 .slot { margin-top: 0.6rem; border: 2px dashed #b8461a; border-radius: 6px; padding: 0.5rem; text-align: center; font-size: 0.85rem; color: #b8461a; background: repeating-linear-gradient(135deg, rgba(184, 70, 26, 0.07) 0 6px, transparent 6px 12px); }
 .slot span { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; }
 .note { display: flex; align-items: flex-start; gap: 0.4rem; padding: 0 0.9rem 0.6rem; color: #a8340f; }
-.note p { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 1rem; line-height: 1.2; padding-top: 0.35rem; }
+.note p { margin: 0; font-style: italic; font-weight: 600; font-size: 1rem; line-height: 1.2; padding-top: 0.35rem; }
 .note svg { width: 2.2rem; height: 1.9rem; flex: none; fill: none; stroke: #a8340f; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .note path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
 .verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1.2rem; border-top: 1px solid var(--h-line); padding-top: 0.8rem; }
 .vIn { display: contents; }
-.verdict p { margin: 0; flex: 1 1 16rem; color: var(--h-dim); font-size: 0.98rem; line-height: 1.45; max-width: 44rem; }
+.verdict p { margin: 0; flex: 1 1 16rem; color: var(--h-dim); font-size: 0.98rem; line-height: 1.45; }
 .stamp { font-weight: 800; font-size: clamp(1.3rem, 4.5vw, 1.8rem); letter-spacing: 0.02em; text-transform: uppercase; border: 3px solid currentColor; border-radius: 10px; padding: 0.2rem 0.8rem; transform: rotate(-3deg); color: var(--h-mint); text-shadow: 0 0 18px color-mix(in srgb, var(--h-mint) 45%, transparent); white-space: nowrap; display: inline-block; }
 
 /* motion: content is settled by default (server render, no JS, reduced motion, already scrolled past).
@@ -172,8 +172,8 @@
 
 /* try it yourself */
 .pickWrap { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--h-line); }
-.pickH { font-family: var(--sans); font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: -0.03em; margin: 0 0 0.4rem; }
-.pickSub { margin: 0 0 1.4rem; color: var(--h-dim); max-width: 36rem; line-height: 1.5; }
+.pickH { font-family: var(--sans); font-weight: 700; font-size: var(--fs-h2); letter-spacing: -0.02em; margin: 0 0 0.4rem; }
+.pickSub { margin: 0 0 1.4rem; color: var(--h-dim); line-height: 1.5; }
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
 @media (min-width: 47rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pick {

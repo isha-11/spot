@@ -1,6 +1,6 @@
 .section { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--h-line); }
-.label { font: 700 .78rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0; }
-.section h2 { font: 700 clamp(1.7rem, 4vw, 2.65rem)/1.1 var(--sans); letter-spacing: -.025em; margin: .6rem 0 1.6rem; text-wrap: balance; }
+.label { font: 700 var(--fs-eyebrow) var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+.section h2 { font: 700 var(--fs-h2)/1.1 var(--sans); letter-spacing: -.02em; margin: .6rem 0 1.6rem; text-wrap: balance; }
 .workspace { display: grid; align-items: start; gap: 1.25rem 4vw; }
 .query { font: 620 clamp(1.45rem, 3vw, 2rem)/1.22 var(--sans); letter-spacing: -.025em; margin: 0; text-wrap: balance; }
 .stats, .status, .log p { font-size: .97rem; margin: .6rem 0 0; color: var(--muted); }
