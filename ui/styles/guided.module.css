@@ -131,7 +131,7 @@
 @media (max-width: 40rem) { .impact { grid-template-columns: minmax(0, 1fr); } .impactCol + .impactCol { border-left: 0; border-top: 1px solid var(--line); } }
 
 .decide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.big, .bigGhost { font: inherit; font-weight: 700; font-size: 1.1rem; min-height: 3.5rem; padding: .6rem 1.2rem; border-radius: 14px; cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
+.big, .bigGhost { font: inherit; font-weight: 700; font-size: 1.1rem; min-height: 3.5rem; padding: .6rem 1.2rem; border-radius: 999px; cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
 .big { background: var(--accent); color: var(--on-accent); border: 1.5px solid var(--accent); }
 .bigGhost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
 .big:hover:not(:disabled) { box-shadow: 0 6px 22px -8px var(--accent); transform: translateY(-1px); }
