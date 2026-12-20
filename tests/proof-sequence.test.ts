@@ -9,15 +9,20 @@ const sealed = read('eval/intent/results/sealed.json');
 const spot = sealed.summary.systems.spot.final;
 
 describe('Homepage sealed results', () => {
-  it('matches the sealed held-out report', () => {
-    expect(sealed.caseCount).toBe(SEALED.cases);
-    expect(sealed.runs).toBe(SEALED.runs);
-    expect(spot.expectedQueries).toBe(SEALED.searches);
-    expect(spot.exclude.tp).toBe(SEALED.blocksFound);
-    expect(spot.exclude.tp + spot.exclude.fn).toBe(SEALED.blocksExpected);
-    expect(spot.harmfulExclusions.count).toBe(SEALED.otherFlagged);
-    expect(spot.harmfulExclusions.expectedNonExclude).toBe(SEALED.otherSearches);
-    expect(spot.correctDecisions).toBe(SEALED.correct);
+  it('derives every figure from the sealed report', () => {
+    expect(SEALED).toEqual({
+      cases: sealed.caseCount,
+      searches: spot.expectedQueries,
+      blocksExpected: spot.exclude.tp + spot.exclude.fn,
+      blocksFound: spot.exclude.tp,
+      otherSearches: spot.harmfulExclusions.expectedNonExclude,
+      otherFlagged: spot.harmfulExclusions.count,
+      correct: spot.correctDecisions,
+    });
+  });
+  it('matches the reported headline numbers', () => {
+    expect(SEALED).toMatchObject({ cases: 14, searches: 33, blocksFound: 8, blocksExpected: 8, otherFlagged: 1, otherSearches: 25, correct: 26 });
+    expect(sealed.runs).toBe(1);
     expect(SEALED.blocksExpected + SEALED.otherSearches).toBe(SEALED.searches);
   });
 });
