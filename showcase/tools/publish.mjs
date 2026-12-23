@@ -11,7 +11,7 @@ for (const f of COPY) cpSync(join(ROOT, f), join(out, f), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
 writeFileSync(join(out, 'README.md'), `# Spot's live site
 
-The finished files behind https://isha-11.github.io/spot-demo/. The source is in [\`showcase/\`](https://github.com/isha-11/spot/tree/main/showcase) in the Spot repo. Edit it there: publishing replaces everything here.
+These are the built files for https://isha-11.github.io/spot-demo/. The source is in [\`showcase/\`](https://github.com/isha-11/spot/tree/main/showcase) in the Spot repo. Make changes there, because publishing overwrites this repo.
 `);
 const page = (title, head, body) => `<!doctype html>
 <html lang="en">
