@@ -11,7 +11,7 @@ const THREE = {
 };
 const importMap = JSON.stringify({ imports: Object.fromEntries(Object.entries(THREE).map(([k, [p]]) => [k, CDN + p])), integrity: Object.fromEntries(Object.values(THREE).map(([p, h]) => [CDN + p, h])) });
 const SITE = 'https://isha-11.github.io/spot-demo/';
-const PIN = '59f2b2dc845f175d64972b3d2756cf126584cc3f', BLOB = `https://github.com/isha-11/spot/blob/${PIN}/`;
+const PIN = '9796c4efd32055d699e11770f9acccf1b373f6ac', BLOB = `https://github.com/isha-11/spot/blob/${PIN}/`;
 const NAV = [['evals', 'Evaluations', 'evals/'], ['stories', 'Demo stories', 'stories/'], ['how', 'How it works', 'how-it-works/']];
 
 // The other pages, each offered by the question it opens with.

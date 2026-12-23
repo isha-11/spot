@@ -71,7 +71,7 @@
 </section>
 
 <section class="sec" id="reproduce"><h2>Reproduce it</h2>
-  <div class="twocol tight gap"><div><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 59f2b2dc845f175d64972b3d2756cf126584cc3f</span><span>npm install</span><span># the two rule systems, no model calls</span><span>npx tsx eval/intent/cli.ts</span><span># the live run, needs an API key and saves its raw answers</span><span id="live"></span></pre></div><p class="cp"><button class="btn quiet" type="button" data-copy="cmd">Copy</button></p></div>
+  <div class="twocol tight gap"><div><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 9796c4efd32055d699e11770f9acccf1b373f6ac</span><span>npm install</span><span># the two rule systems, no model calls</span><span>npx tsx eval/intent/cli.ts</span><span># the live run, needs an API key and saves its raw answers</span><span id="live"></span></pre></div><p class="cp"><button class="btn quiet" type="button" data-copy="cmd">Copy</button></p></div>
   <div class="tablewrap"><table id="meta"></table></div></div>
   <p>The reports are in the repo. The raw answer files are not, so replaying a check needs a live run of your own first. The held-out report keeps totals, not each answer. Its limitations note was carried over from the development set, so it says 20 cases when it means 14.</p>
   <p class="files"><a href="src:eval/intent/results/sealed.json">Held-out report</a><a href="src:eval/intent/results/dev-live-verified.json">Development report</a><a href="src:eval/esci/README.md">ESCI method</a></p>

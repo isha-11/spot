@@ -4,7 +4,7 @@ Written before any prediction is run. No tuning, label leakage, or performance c
 
 ## Baseline
 
-Spot baseline is tag `spot-pre-esci-v1` at `8540485`. It stays unchanged.
+Spot baseline is tag `spot-pre-esci-v1` at `17bfb0c`. It stays unchanged.
 
 ## Data
 

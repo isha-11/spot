@@ -29,7 +29,7 @@ node tools/pages.mjs
 The site links to exact lines of Spot's code, so it's tied to one commit. To run the tests, you need a copy of Spot at that commit:
 
 ```
-git worktree add ../../spot-pin 59f2b2dc845f175d64972b3d2756cf126584cc3f
+git worktree add ../../spot-pin 9796c4efd32055d699e11770f9acccf1b373f6ac
 node tools/test.mjs ../../spot-pin
 ```
 

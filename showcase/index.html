@@ -98,7 +98,7 @@
       <div id="write-code"></div>
     </div>
   </div>
-  <p class="label"><b>Real:</b> Spot’s applier, recheck, event log code and mock Ads API, unchanged apart from removed types. <b>Simulated:</b> the Postgres server, the network and the clock, so 60 seconds pass in one. So are two small libraries, for checking data shapes and hashing. Row locking is not shown here: <a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/tests/intent-execute.test.ts#L374-L383" target="_blank" rel="noopener">the repo tests two workers racing on real Postgres</a>.</p>
+  <p class="label"><b>Real:</b> Spot’s applier, recheck, event log code and mock Ads API, unchanged apart from removed types. <b>Simulated:</b> the Postgres server, the network and the clock, so 60 seconds pass in one. So are two small libraries, for checking data shapes and hashing. Row locking is not shown here: <a href="https://github.com/isha-11/spot/blob/9796c4efd32055d699e11770f9acccf1b373f6ac/tests/intent-execute.test.ts#L374-L383" target="_blank" rel="noopener">the repo tests two workers racing on real Postgres</a>.</p>
 </section>
 
 <section class="sec" id="checks" aria-labelledby="checks-h">
@@ -139,7 +139,7 @@
     <p>On <span id="e-n"></span> rows of Amazon shopping data, the plain prompt got <b id="e-raw"></b> right and Spot got <b id="e-spot"></b>. His checks blocked slightly fewer good matches, and let far more bad ones through. <a href="evals/#esci">The full comparison</a></p></div>
 
   <h3 class="rep-h">Run it yourself</h3>
-  <div class="rep"><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 59f2b2dc845f175d64972b3d2756cf126584cc3f</span><span>npm install</span><span>npx tsx eval/intent/cli.ts   # rule baselines, no model needed</span></pre><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/results/sealed.json" target="_blank" rel="noopener">Held-out results file: eval/intent/results/sealed.json ↗</a></div>
+  <div class="rep"><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 9796c4efd32055d699e11770f9acccf1b373f6ac</span><span>npm install</span><span>npx tsx eval/intent/cli.ts   # rule baselines, no model needed</span></pre><a href="https://github.com/isha-11/spot/blob/9796c4efd32055d699e11770f9acccf1b373f6ac/eval/intent/results/sealed.json" target="_blank" rel="noopener">Held-out results file: eval/intent/results/sealed.json ↗</a></div>
   <div><button class="btn quiet" type="button" data-copy="cmd">Copy</button><p class="small soft">The model runs need an API key and a spending cap. Spot’s own results files record the command that made them. <a href="evals/">All evaluations, search by search</a></p></div></div>
 </section>
 

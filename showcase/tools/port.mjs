@@ -7,7 +7,7 @@ import { dirname, join, posix } from 'node:path';
 
 const SRC = process.argv[2];
 const OUT = join(import.meta.dirname, '..', 'engine');
-export const PIN = '59f2b2dc845f175d64972b3d2756cf126584cc3f';
+export const PIN = '9796c4efd32055d699e11770f9acccf1b373f6ac';
 const head = execFileSync('git', ['-C', SRC, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 if (head !== PIN) throw new Error(`clone is at ${head}, expected ${PIN}`);
 
