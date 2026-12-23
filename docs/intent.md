@@ -1,6 +1,6 @@
 # Intent auditor: contracts and migration map
 
-Not a PRD. `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol.md` are legacy (v0/v1). v0/v1 behaviour is the regression baseline (git tag `spot-v1-baseline`); do not rewrite it, add alongside it. The benchmark was frozen at tag `spot-intent-benchmark-v1`. Setup and limits: `README.md`.
+Not a PRD. `PRD.md`, `CONTRACTS.md`, `docs/decisions.md` and `docs/eval-protocol.md` are legacy (v0/v1). v0/v1 behaviour is the regression baseline; do not rewrite it, add alongside it. The benchmark was frozen before model work. Setup and limits: `README.md`.
 
 ## Where things are
 | Topic | File |

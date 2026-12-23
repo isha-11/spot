@@ -205,8 +205,6 @@ TypeScript strict, Node 26, npm, Next.js App Router, React 19, Postgres 16, `pg`
 <details>
 <summary><strong>History &amp; legacy baselines</strong></summary>
 
-- Git tag `spot-v1-baseline`: the legacy v0/v1 agent (edit, pause, tool-calling audit loop) and its results. It is the regression baseline; do not rewrite it.
-- Git tag `spot-intent-benchmark-v1`: the synthetic intent benchmark, frozen before model work.
 - [`PRD.md`](PRD.md), [`CONTRACTS.md`](CONTRACTS.md), [`docs/decisions.md`](docs/decisions.md), and [`docs/eval-protocol.md`](docs/eval-protocol.md) describe the legacy design and carry a status banner. `scripts/demo-kill-worker.sh` targets that legacy flow and is not part of the current setup.
 
 </details>
