@@ -194,6 +194,6 @@ To build the earlier static demo for another GitHub Pages project path: `PAGES_B
 
 TypeScript strict, Node 26, npm, Next.js App Router, React 19, Postgres 16, `pg`, `zod`, `express`, `tsx`, `vitest`.
 
-## Old docs
+## Old code
 
-[`PRD.md`](PRD.md), [`CONTRACTS.md`](CONTRACTS.md), [`docs/decisions.md`](docs/decisions.md) and [`docs/eval-protocol.md`](docs/eval-protocol.md) describe the first version (v0/v1). `scripts/demo-kill-worker.sh` is from then too and isn't part of the current setup.
+[`docs/eval-protocol.md`](docs/eval-protocol.md) and `scripts/demo-kill-worker.sh` are from the first version (v0/v1) and aren't part of the current setup.

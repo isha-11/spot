@@ -39,7 +39,7 @@ Spend guard: `SPEND_CAP_USD` (default 20) is checked against `SUM(cost)` in `eva
 
 ## Outputs
 
-- `eval_runs` rows, one per run, shaped as in CONTRACTS.md, served by `GET /api/evals`.
+- `eval_runs` rows, one per run, served by `GET /api/evals`.
 - `eval/results/<timestamp>.json` and `latest.json`: args, per-run scores and counts, and the aggregate summary (gitignored; see `eval/results/README.md`).
 - `eval/traces/<runId>/` (gitignored): `run.json`, `prompt.system.txt`, `prompt.user.txt`, `events.jsonl`, `proposals.json`, `steps/NN-model.json` (request, response, tokens, ms) and `steps/NN-<tool>-<k>.json` (args, result, ms). `trace_path` in the row points here.
 
