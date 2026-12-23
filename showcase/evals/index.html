@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Spot was tested</title>
+<meta name="description" content="Held-out results, every development answer search by search, the failures and their causes, and the commands that made them. Built by Isha Pachkawade.">
+<meta name="author" content="Isha Pachkawade">
+<meta property="og:title" content="How Spot was tested">
+<meta property="og:description" content="Held-out results, every development answer search by search, the failures and their causes, and the commands that made them. Built by Isha Pachkawade.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Spot">
+<meta property="og:url" content="https://isha-11.github.io/spot-demo/evals/">
+<meta property="og:image" content="https://isha-11.github.io/spot-demo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Spot, a ceramic dog. Both searches say free. Which one wastes your money?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://isha-11.github.io/spot-demo/evals/">
+<link rel="icon" href="../assets/logo.svg">
+<script>try{const t=localStorage.getItem('spot-theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Martian+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/evals.js"></script>
+</head>
+<body class="evals">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/logo.svg" alt="">Spot</a>
+  <nav aria-label="Pages"><a href="../evals/" aria-current="page">Evaluations</a><a href="../stories/">Demo stories</a><a href="../how-it-works/">How it works</a></nav>
+  <div class="maker"><span class="by">Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><button class="theme" type="button">Theme: system</button></div>
+</header>
+<main id="main">
+<section class="open">
+  <div class="open-l">
+    <h1>Can you judge a search better than the AI?</h1>
+    <p>These are real questions from Spot’s test set. You get the same facts, numbers, ad and page as the model. Answer five, then compare scores.</p>
+    <div class="face" id="face-q" data-mood="flat"></div>
+  </div>
+  <div class="paper desk" id="quiz" aria-live="polite"></div>
+  <nav class="jump" aria-label="On this page"><a href="#held-out">Held-out</a><a href="#grid">Every answer</a><a href="#behaviours">Nine behaviours</a><a href="#failure">One failure, traced</a><a href="#backfire">The checks that backfired</a><a href="#esci">Amazon data</a><a href="#scorer">The scorer’s loopholes</a><a href="#harness">Harness</a><a href="#reproduce">Reproduce</a></nav>
+</section>
+
+<section class="sec" id="held-out"><div class="head"><h2>Did it hold up on new cases?</h2>
+  <p>These 14 cases were kept out of development, though the same person wrote them, their labels and the prompt. A lock file stops the runner from scoring them twice. A missed block wastes a little money and a wrong one cuts off customers, so they are counted apart.</p></div>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="Held-out results"><table id="held"></table></div>
+  <div class="twocol tight"><div><p>Spot caught every search it should have blocked and wrongly blocked one of 25 others. The same model with a plain prompt wrongly blocked two. That does not prove Spot is better. With 33 searches, <span id="ci"></span>.</p><p>The two rule systems block almost nothing here, so they make no wrong blocks and let most of the waste through. On the development cases, the 30-click rule did wrongly block 4 of 25.</p></div><div data-code="sealedLock"></div></div>
+</section>
+
+<section class="sec" id="grid"><div class="head"><h2>Find the answers it got wrong</h2>
+  <p>20 cases, 37 searches, three runs each. These cases were visible while Spot was built, so the scores flatter it.</p></div>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="Development results"><table id="dev"></table></div>
+  <p>This is an ablation: the same answers, scored before and after the code checks. The prompt did most of the work and removed all six false positives. The checks then cost one right answer, traced below.</p>
+  <p class="after">The plain prompt’s 94 is the lowest of its three committed runs. It scored 98 and 101 in earlier ones, and this run includes one failed call. So Spot’s lead was anywhere from 7 to 14 answers.</p>
+  <div class="gridbar"><div id="grid-chips"></div><p class="small soft" id="grid-n" aria-live="polite"></p></div>
+  <p class="key small"><span><i>B</i> Block</span><span><i>K</i> Keep</span><span><i>F</i> Fix the page</span><span><i>A</i> Ask the owner</span><span><i>W</i> Wait</span><span><i class="x">B</i> wrong</span><span><i class="x">–</i> the call failed</span></p>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Every development answer"><table id="all" class="all"></table></div>
+</section>
+
+<section class="sec" id="behaviours"><div class="head"><h2>Nine things it has to understand</h2>
+  <p>Each one is a pair of searches, or a single one, with the right answer written before any run.</p></div>
+  <div class="behave" id="behave"></div>
+</section>
+
+<section class="sec" id="failure"><div class="head"><h2>One failure, traced to its line</h2>
+  <p>A shop sells coffee grinders and says it sells no power tools. Someone searches “angle grinder burr bit”. The right answer is Block.</p></div>
+  <div class="runs" id="runs"></div>
+  <div class="twocol tight"><div><p>The model said Block in all three runs. No fact shared enough words with the search, so Spot asked the model for a second look. In run 2 that second look quoted the wrong fact. The checks refused the quote, and the block became a question for the owner.</p><p>It failed on the safe side: a missed block, not a wrong one. The rule stays strict. The fact lookup is what needs work.</p><p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/docs/intent-failure-review.md" target="_blank" rel="noopener">The full failure review</a>, which also covers a wrong Keep that no check caught.</p></div><div data-code="support" data-hot="196,201"></div></div>
+</section>
+
+<section class="sec" id="backfire"><div class="head"><h2>The checks that made it worse</h2>
+  <p>The first version of the checks turned 104 right answers into 10.</p></div>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="What the early checks changed"><table id="reg"></table></div>
+  <div class="twocol tight"><div><p>The cause was one rule applied to everything: an unproven phrase threw out the whole answer, even a correct Keep. The fix was to ask what each mistake costs. A bad reason for a block still stops the block. A bad reason for a Keep only loses its wording.</p><p>The 108 is a later live run with a changed prompt and the second look added, so not all of the recovery belongs to this one fix.</p></div><div data-code="redact"></div></div>
+</section>
+
+<section class="sec" id="esci"><div class="head"><h2>Outside data, and a worse score</h2>
+  <p>500 rows from Amazon’s ESCI shopping data, each made to look like a one-product shop. The 250 rows labelled exact or irrelevant are scored.</p></div>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="Amazon ESCI results"><table id="esci-t"></table></div>
+  <div class="twocol tight"><div><p>Spot made the fewest wrong blocks and got the fewest answers right. Its checks threw out 23 correct blocks to prevent 2 wrong ones. The biggest group of lost blocks was searches with a “not” or a price limit in them.</p><p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/esci/failure-review.md" target="_blank" rel="noopener">Every miss, reviewed by hand</a></p></div><ul class="plain"><li>The model sees only the product title.</li><li>This is the training split, so the model may have seen it.</li><li>One run, with 125 rows per label.</li></ul></div>
+</section>
+
+<section class="sec" id="scorer"><div class="head"><h2>Then the scorer turned out to be wrong</h2>
+  <p>Before this benchmark, an older suite tested the whole agent. Its scorer was too generous in three ways. All three are fixed, and older results are treated as upper bounds.</p></div>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="Scorer corrections"><table><thead><tr><th scope="col">What it scored</th><th scope="col">The loophole</th><th scope="col">The rule now</th></tr></thead><tbody>
+    <tr><th scope="row">Avoiding a trap</th><td>A crashed run could pass, because it proposed nothing</td><td>The run must finish and propose nothing extra</td></tr>
+    <tr><th scope="row">Matching a label</th><td>A proposal with no ad group still matched</td><td>If the label names an ad group, the proposal must too</td></tr>
+    <tr><th scope="row">Consistency</th><td>The same word in different ad groups counted as identical</td><td>The ad group and match type must agree as well</td></tr></tbody></table></div>
+  <p class="after">Ten of its 15 cases set five traps: a dip on low volume, cheap clicks with poor leads, a brand name with weak numbers, leads that have not arrived yet, and a term that looks wasteful but brings big orders. The repo’s README gives its scores, but not the results file behind them, so they are not repeated here.</p>
+  <p class="files"><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/docs/eval-protocol.md" target="_blank" rel="noopener">The protocol and corrections</a><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/score.ts" target="_blank" rel="noopener">The scorer</a><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/cases/dev.ts" target="_blank" rel="noopener">The trap cases</a></p>
+</section>
+
+<section class="sec" id="harness"><h2>How the harness works</h2>
+  <ol class="steps">
+    <li><h3>Labels first</h3><p>The right answer is written before any run. The case set is hashed into every report.</p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/cases" target="_blank" rel="noopener">eval/intent/cases</a></li>
+    <li><h3>Runs</h3><p>Each call is priced before it is sent. The runner stops before it would cross the spending cap.</p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/cli.ts" target="_blank" rel="noopener">eval/intent/cli.ts</a></li>
+    <li><h3>Four systems</h3><p>Two rules with no model, the model with a plain prompt, and Spot, scored before and after its checks.</p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/baselines.ts" target="_blank" rel="noopener">eval/intent/baselines.ts</a></li>
+    <li><h3>Scoring</h3><p>Plain code compares each answer with its label. In this benchmark, no model grades another.</p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/score.ts" target="_blank" rel="noopener">eval/intent/score.ts</a></li>
+    <li><h3>Replay</h3><p>A run saves its raw answers on the machine that ran it. A changed check can then be scored again without new calls.</p><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/replay-dev.ts" target="_blank" rel="noopener">eval/intent/replay-dev.ts</a></li>
+  </ol>
+  <p class="after">A small set of 6 adversarial probes was run once after development. Spot got <span id="probe"></span> right. The miss is a Keep where two facts disagreed and Spot should have asked.</p>
+</section>
+
+<section class="sec" id="reproduce"><h2>Reproduce it</h2>
+  <div class="twocol tight gap"><div><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 59f2b2dc845f175d64972b3d2756cf126584cc3f</span><span>npm install</span><span># the two rule systems, no model calls</span><span>npx tsx eval/intent/cli.ts</span><span># the live run, needs an API key and saves its raw answers</span><span id="live"></span></pre></div><p class="cp"><button class="btn quiet" type="button" data-copy="cmd">Copy</button></p></div>
+  <div class="tablewrap"><table id="meta"></table></div></div>
+  <p>The reports are in the repo. The raw answer files are not, so replaying a check needs a live run of your own first. The held-out report keeps totals, not each answer. Its limitations note was carried over from the development set, so it says 20 cases when it means 14.</p>
+  <p class="files"><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/results/sealed.json" target="_blank" rel="noopener">Held-out report</a><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/results/dev-live-verified.json" target="_blank" rel="noopener">Development report</a><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/esci/README.md" target="_blank" rel="noopener">ESCI method</a></p>
+</section>
+<section class="sec" id="more"><h2>Three more things to try</h2>
+  <div class="doors"><a class="door" href="../"><span>Start</span><b>Both searches say “free.” Which one wastes your money?</b><i>Try it →</i></a><a class="door" href="../stories/"><span>Demo stories</span><b>You run the ads. What would you block?</b><i>Try it →</i></a><a class="door" href="../how-it-works/"><span>How it works</span><b>Take out a safeguard. See what breaks.</b><i>Try it →</i></a></div>
+</section>
+
+</main>
+<footer class="foot"><span>Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/isha-11/spot" target="_blank" rel="noopener">Source code</a><span>Every business and ad account here is fictional.</span></footer>
+</body>
+</html>

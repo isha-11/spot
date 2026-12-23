@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot: which search wastes your ad money?</title>
+<meta name="description" content="Spot is an AI agent that checks the searches your ads pay for, shows its evidence, and blocks nothing until you approve. Built by Isha Pachkawade.">
+<meta name="author" content="Isha Pachkawade">
+<meta property="og:title" content="Spot: which search wastes your ad money?">
+<meta property="og:description" content="Spot is an AI agent that checks the searches your ads pay for, shows its evidence, and blocks nothing until you approve. Built by Isha Pachkawade.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Spot">
+<meta property="og:url" content="https://isha-11.github.io/spot-demo/">
+<meta property="og:image" content="https://isha-11.github.io/spot-demo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Spot, a ceramic dog. Both searches say free. Which one wastes your money?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://isha-11.github.io/spot-demo/">
+<link rel="icon" href="assets/logo.svg">
+<script>try{const t=localStorage.getItem('spot-theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Martian+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/home.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/environments/RoomEnvironment.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js","three/addons/geometries/RoundedBoxGeometry.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js":"sha256-CP11RdE9LH+2WraRUwqALa/v1jhZZQGFTyZ9D7E8Oec=","https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js":"sha256-hYab3SL3zwsi5o3O/my3EEgK8PXJAadvendk/Qf8gBQ=","https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js":"sha256-0grq9wd8RZqNlS0hVzjXtE+6AoRAu4YthLYio08MgLs="}}</script>
+<script type="module" src="assets/site.js"></script>
+<script type="module" src="assets/home.js"></script>
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="brand" href="./" aria-current="page"><img src="assets/logo.svg" alt="">Spot</a>
+  <nav aria-label="Pages"><a href="evals/">Evaluations</a><a href="stories/">Demo stories</a><a href="how-it-works/">How it works</a></nav>
+  <div class="maker"><span class="by">Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><button class="theme" type="button">Theme: system</button></div>
+</header>
+<main id="main">
+<section class="hero" id="ask" aria-labelledby="ask-h">
+  <canvas id="dog" role="img" aria-label="Spot, a ceramic dog, holding two paper slips in his mouth. Each slip is a search that contains the word free."></canvas>
+  <div class="say" id="say" aria-live="polite">
+    <p id="scene">You run Northwind. You sell espresso machines to cafes, and pay for every ad click.</p>
+    <h1 id="ask-h">Both searches say “free.” Which one wastes your money?</h1>
+    <p id="say-p">Spot is an AI agent that finds the wasteful ones. He blocks nothing until you approve.</p>
+  </div>
+  <div class="pulls">
+    <p id="pull-l">Pull out the wasteful one:</p>
+    <div id="slips"></div>
+    <div id="after" hidden><a class="btn" href="#why">See why he said that</a><button class="btn quiet" id="again" type="button">Put it back</button></div>
+    <p class="fiction">Hi, I’m Isha. I built Spot. Northwind is made up.</p>
+  </div>
+  <ol class="path" aria-label="What happens to a search">
+    <li><a href="#ask">A search arrives</a></li><li><a href="#why">Spot shows why</a></li><li><a href="#approve">You approve</a></li><li><a href="#write">A crash is survived</a></li><li><a href="#checks">Code can refuse</a></li><li><a href="#results">Results</a></li>
+  </ol>
+</section>
+
+<section class="sec" id="why" aria-labelledby="why-h">
+  <div class="head"><h2 id="why-h">Why he said that</h2>
+  <p>Follow a search from the click to the page, then see which facts about your shop Spot checked it against. The marked words decided it.</p></div>
+  <div id="why-chips"></div>
+  <div class="trip" id="trip"></div>
+  <p class="label"><b>Hand-written answers, real checks.</b> No model runs on this page. These answers ship with Spot’s demo account, and Spot’s own checks run on them in your browser each time you pick one.</p>
+</section>
+
+<section class="sec" id="approve" aria-labelledby="approve-h">
+  <div class="head"><h2 id="approve-h">Block the word, or block the search?</h2>
+  <p>A wider block stops more waste, and more buyers. Try one and see which of Northwind’s nine searches would stop showing the ad.</p></div>
+  <div class="reach">
+    <div class="reach-l">
+      <div id="reach-chips"></div>
+      <form id="own"><label for="own-t">Or type your own</label><div class="own"><input id="own-t" autocomplete="off" maxlength="80" placeholder="kitchen"><select id="own-m" aria-label="How wide the block reaches"><option value="broad">any order</option><option value="phrase">as a phrase</option><option value="exact">exactly this</option></select></div></form>
+      <div class="toll" id="toll" aria-live="polite"></div>
+      <div id="gate"></div>
+    </div>
+    <ul class="nine" id="nine" aria-label="Northwind’s nine searches"></ul>
+  </div>
+  <p class="label"><b>Real.</b> This is Spot’s own matching code. It approximates Google’s published rules and is not Google’s behaviour.</p>
+</section>
+
+<section class="sec" id="write" aria-labelledby="write-h">
+  <div class="head"><h2 id="write-h">What if it breaks halfway through?</h2>
+  <p id="write-p">Say you approved one block. The connection can still die before Spot hears back, and he cannot tell if the change was made. Break it below, and see how many changes reach the account.</p></div>
+  <div id="fault-chips"></div>
+  <div class="rig" id="rig">
+    <ol class="nodes" id="nodes" aria-label="Parts of the system">
+      <li data-n="log"><b>Event log</b><span>Postgres</span></li>
+      <li data-n="worker"><b id="w-name">Worker 1</b><span id="w-state">idle</span></li>
+      <li data-n="recheck"><b>Recheck</b><span>same facts, same block?</span></li>
+      <li data-n="api"><b>Ads API</b><span id="api-state">mock</span></li>
+      <li data-n="ledger"><b>Ledger</b><span id="led-state">empty</span></li>
+    </ol>
+    <dl class="tally">
+      <div><dt>Write requests sent</dt><dd id="t-writes">0</dd></div>
+      <div><dt>Changes in the account</dt><dd id="t-changes">0</dd></div>
+      <div class="end"><div class="face" id="face-w" data-mood="flat"></div><dt>Outcome</dt><dd id="t-out" aria-live="polite">Not run yet</dd></div>
+    </dl>
+    <div class="rig-b">
+      <ol class="log" id="log" tabindex="0" aria-label="Live trace"><li class="soft">The trace appears here.</li></ol>
+      <div id="write-code"></div>
+    </div>
+  </div>
+  <p class="label"><b>Real:</b> Spot’s applier, recheck, event log code and mock Ads API, unchanged apart from removed types. <b>Simulated:</b> the Postgres server, the network and the clock, so 60 seconds pass in one. So are two small libraries, for checking data shapes and hashing. Row locking is not shown here: <a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/tests/intent-execute.test.ts#L374-L383" target="_blank" rel="noopener">the repo tests two workers racing on real Postgres</a>.</p>
+</section>
+
+<section class="sec" id="checks" aria-labelledby="checks-h">
+  <div class="head"><h2 id="checks-h">Now be the model, and try to get past the code</h2>
+  <p>Spot gives the model judgment, not authority. Pick a bad answer or write your own, and his checks will show the line of code that stopped it.</p></div>
+  <div id="bad-chips"></div>
+  <div class="lab">
+    <form class="paper ans" id="ans" onsubmit="return false">
+      <p class="ans-q">Search: <b id="ans-q"></b> <span id="ans-n"></span></p>
+      <label>The model answers <select id="ans-d"><option value="exclude">Block</option><option value="keep">Keep</option><option value="mismatch">Fix the page</option><option value="wait">Wait</option></select></label>
+      <label>Its reason <textarea id="ans-r" rows="3"></textarea></label>
+      <fieldset><legend>Business facts it cites</legend><div id="ans-f"></div></fieldset>
+    </form>
+    <div class="ruling"><div class="ruled"><div class="face" id="face-r" data-mood="flat"></div><div id="ruling" aria-live="polite"></div></div><div id="ruling-code"></div></div>
+  </div>
+  <p class="label"><b>Real.</b> The whole guard runs here on every keystroke. In the product, a block refused only because no fact matched the wording gets one second look from the model.</p>
+</section>
+
+<section class="sec" id="results" aria-labelledby="results-h">
+  <h2 id="results-h">The day the checks made Spot worse</h2>
+  <div class="twocol lead-result">
+    <div>
+      <p>An early version of the checks threw out any answer with one unproven phrase in it. The model was right <b id="r-raw"></b> times out of <span id="r-of"></span>. After the checks, <b id="r-final"></b>. Every raw answer had been saved, so replaying them through the checks found the cause without paying for new model calls.</p>
+      <p>Now only a block can be refused for its wording. Any other answer keeps its verdict and loses the unproven words.</p>
+    </div>
+    <div>
+      <div id="reg-chips"></div>
+      <div class="cells" id="cells" role="img"></div>
+      <p class="small soft" id="cells-l"></p>
+    </div>
+  </div>
+  <div class="head rep-h"><h3>How well it works now</h3>
+  <p>Spot was built on 20 made-up cases, then run once on 14 held-out ones. A lock file stops a second run.</p></div>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Held-out results"><table id="held"></table></div>
+  <p class="after-t">Spot got one more search right than the same model with a plain prompt. That is too close to call on 33 searches from one run. The code checks changed none of these answers, so any difference is down to the prompt. The checks are there for the answers you just gave.</p>
+
+  <div class="lost"><h3>Where a plain prompt still wins</h3>
+    <p>On <span id="e-n"></span> rows of Amazon shopping data, the plain prompt got <b id="e-raw"></b> right and Spot got <b id="e-spot"></b>. His checks blocked slightly fewer good matches, and let far more bad ones through. <a href="evals/#esci">The full comparison</a></p></div>
+
+  <h3 class="rep-h">Run it yourself</h3>
+  <div class="rep"><div class="codebox"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>git checkout 59f2b2dc845f175d64972b3d2756cf126584cc3f</span><span>npm install</span><span>npx tsx eval/intent/cli.ts   # rule baselines, no model needed</span></pre><a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/eval/intent/results/sealed.json" target="_blank" rel="noopener">Held-out results file: eval/intent/results/sealed.json ↗</a></div>
+  <div><button class="btn quiet" type="button" data-copy="cmd">Copy</button><p class="small soft">The model runs need an API key and a spending cap. Spot’s own results files record the command that made them. <a href="evals/">All evaluations, search by search</a></p></div></div>
+</section>
+
+<section class="sec" id="more"><h2>Three more things to try</h2>
+  <div class="doors"><a class="door" href="evals/"><span>Evaluations</span><b>Can you judge a search better than the AI?</b><i>Try it →</i></a><a class="door" href="stories/"><span>Demo stories</span><b>You run the ads. What would you block?</b><i>Try it →</i></a><a class="door" href="how-it-works/"><span>How it works</span><b>Take out a safeguard. See what breaks.</b><i>Try it →</i></a></div>
+</section>
+
+<section class="sec bill" id="maker" aria-labelledby="maker-h">
+  <div class="paper torn receipt">
+    <img src="assets/logo.svg" alt="" width="56" height="56">
+    <h2 id="maker-h">Thanks for stopping by</h2>
+    <p>I’m Isha. I’ve built frontend platforms for eight years, and I built the rest of Spot too: the AI agent, the backend and the evals.</p>
+    <dl id="bill"></dl>
+    <p class="talk">I’m looking for my next role. I can take an AI product from the model all the way to the screen.</p>
+    <div class="cta"><a class="btn" href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">Message me on LinkedIn</a><a class="btn quiet" href="https://github.com/isha-11" target="_blank" rel="noopener">See my GitHub</a></div>
+    <p class="small"><a href="https://github.com/isha-11/spot" target="_blank" rel="noopener">Spot’s source code</a></p>
+  </div>
+</section>
+</main>
+<footer class="foot"><span>Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/isha-11/spot" target="_blank" rel="noopener">Source code</a><span>Every business and ad account here is fictional.</span></footer>
+</body>
+</html>

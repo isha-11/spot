@@ -1,0 +1,25 @@
+<!--{"title":"Spot: what would you block?","desc":"Two made-up shops with a search problem. Make the call, then see what it costs, using Spot’s own matching code in your browser. Built by Isha Pachkawade.","css":"pages.css","js":"stories.js"}-->
+<main id="main">
+<section class="open">
+  <div class="open-l">
+    <h1>You run the ads. What would you block?</h1>
+    <p>Each shop has two searches and one problem. Make the call, and see what it costs.</p>
+    <div id="story-chips"></div>
+    <div class="face" id="face-s" data-mood="flat"></div>
+  </div>
+  <div class="paper desk">
+    <p id="st-p" tabindex="-1"></p>
+    <ul class="two" id="st-two"></ul>
+    <div id="st-calls"></div>
+    <div class="out" id="st-out" aria-live="polite"></div>
+  </div>
+</section>
+<section class="sec" id="why" hidden><div class="head"><h2>What Spot saw</h2>
+  <p>He reads the same trail you did: the search, the ad, the page, then what the shop says it sells.</p></div>
+  <div id="st-trips"></div>
+</section>
+<section class="sec">
+  <p class="label"><b>Fictional accounts, hand-written answers, real checks.</b> The businesses are made up and no model runs here. Spot’s own checks and matching code run on these answers in your browser. <a href="src:lib/intent/stories.ts">The accounts and answers</a>.</p>
+  <p class="next"><a class="btn" href="../#write">Now approve a block, and break it halfway</a></p>
+</section>
+</main>

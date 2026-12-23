@@ -46,7 +46,7 @@ Offline reviews of how Spot behaves, with the failures included: [`docs/intent-f
 | Model calls | None | Yes, if you configure a provider |
 | How to run | Open the link | [Run it locally](#run-it-locally) |
 
-The published files are in [`isha-11/spot-demo`](https://github.com/isha-11/spot-demo). Details on intent classification and guard rules: [`docs/intent.md`](docs/intent.md).
+The site's source is in [`showcase/`](showcase/README.md), and the published files are in [`isha-11/spot-demo`](https://github.com/isha-11/spot-demo). Details on intent classification and guard rules: [`docs/intent.md`](docs/intent.md).
 
 ## How it works
 

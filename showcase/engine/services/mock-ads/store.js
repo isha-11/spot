@@ -1,0 +1,542 @@
+import { randomBytes, randomUUID } from '../../shim/crypto.js';
+import { addDays, showcaseScenario } from '../../lib/scenarios.js';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const FAULT_MODES = ['none', '429', '401', '500', 'partial', 'delay']         ;
+export const TOKEN_TTL_MS = 5 * 60 * 1000;
+export const DEFAULT_AUDIT_WINDOW_DAYS = 30;
+
+export class HttpError extends Error {
+           status        ;
+           code        ;
+
+  constructor(status        , code        , message        ) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+
+
+
+
+
+
+
+
+function round2(value        )         {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function round6(value        )         {
+  return Math.round((value + Number.EPSILON) * 1e6) / 1e6;
+}
+
+function round4(value        )         {
+  return Math.round((value + Number.EPSILON) * 1e4) / 1e4;
+}
+
+function normalizeKeyword(keyword        )         {
+  return keyword.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function filterMetrics(metrics               , from        , to        )                {
+  return metrics.filter((metric) => metric.date >= from && metric.date <= to);
+}
+
+export function aggregateMetrics(metrics               )               {
+  let impressions = 0;
+  let clicks = 0;
+  let cost = 0;
+  let conversions = 0;
+  let conversionValue = 0;
+  let qualityWeighted = 0;
+  let qualityClicks = 0;
+  const dates = new Set        ();
+
+  for (const metric of metrics) {
+    impressions += metric.impressions;
+    clicks += metric.clicks;
+    cost += metric.cost;
+    conversions += metric.conversions;
+    conversionValue += metric.conversionValue;
+    dates.add(metric.date);
+    if (typeof metric.leadQuality === 'number') {
+      qualityWeighted += metric.leadQuality * metric.clicks;
+      qualityClicks += metric.clicks;
+    }
+  }
+
+  cost = round2(cost);
+  conversionValue = round2(conversionValue);
+
+  return {
+    impressions,
+    clicks,
+    cost,
+    conversions,
+    conversionValue,
+    ctr: impressions > 0 ? round6(clicks / impressions) : 0,
+    cpa: conversions > 0 ? round6(cost / conversions) : null,
+    roas: cost > 0 ? round6(conversionValue / cost) : null,
+    days: dates.size,
+    leadQuality: qualityClicks > 0 ? round4(qualityWeighted / qualityClicks) : null,
+  };
+}
+
+function toStoredNegative(negative                 , fallbackCreatedAt        )                  {
+  return {
+    id: negative.id,
+    keyword: negative.keyword,
+    matchType: negative.matchType,
+    adGroupId: negative.adGroupId ?? null,
+    createdAt: negative.createdAt || fallbackCreatedAt,
+  };
+}
+
+function toBatchError(error         )                                    {
+  if (error instanceof HttpError) {
+    return { code: error.code, message: error.message };
+  }
+  return {
+    code: 'internal_error',
+    message: error instanceof Error ? error.message : 'unexpected error',
+  };
+}
+
+
+
+
+
+
+
+export class MockAdsStore {
+                   staticToken        ;
+                   now              ;
+                   showcaseSpec              ;
+                   accounts = new Map                      ();
+                   issuedTokens = new Map                ();
+
+  constructor(options                      = {}) {
+    this.staticToken = options.staticToken ?? 'dev-mock-token';
+    this.now = options.now ?? (() => Date.now());
+    this.showcaseSpec = options.showcase ?? showcaseScenario();
+    this.reset();
+  }
+
+  reset()       {
+    this.accounts.clear();
+    this.issuedTokens.clear();
+    this.install(this.showcaseSpec);
+  }
+
+          install(spec              )       {
+    const cloned = structuredClone(spec);
+    const fallbackCreatedAt = new Date(this.now()).toISOString();
+    const account               = {
+      spec: cloned,
+      negatives: (cloned.negatives ?? []).map((negative) =>
+        toStoredNegative(negative, fallbackCreatedAt),
+      ),
+      faults: { mode: 'none' },
+      idempotency: new Map(),
+      changeSeq: 0,
+    };
+    this.accounts.set(cloned.id, account);
+  }
+
+  registerAccount(spec              )         {
+    if (this.accounts.has(spec.id)) {
+      throw new HttpError(409, 'conflict', `account ${spec.id} already exists`);
+    }
+    this.install(spec);
+    return spec.id;
+  }
+
+  getAccount(accountId        )               {
+    const account = this.accounts.get(accountId);
+    if (!account) {
+      throw new HttpError(404, 'not_found', `account ${accountId} not found`);
+    }
+    return account;
+  }
+
+  getMeta(accountId        )              {
+    const { spec } = this.getAccount(accountId);
+    return {
+      accountId: spec.id,
+      name: spec.name,
+      currency: spec.currency,
+      targetCac: spec.targetCac,
+      asOf: spec.asOf,
+      brandTerms: [...spec.brandTerms],
+    };
+  }
+
+  resolveWindow(account              , from         , to         )                               {
+    return {
+      from: from ?? addDays(account.spec.asOf, -(DEFAULT_AUDIT_WINDOW_DAYS - 1)),
+      to: to ?? account.spec.asOf,
+    };
+  }
+
+  getSummary(accountId        , from         , to         )                 {
+    const account = this.getAccount(accountId);
+    const window = this.resolveWindow(account, from, to);
+    const { spec } = account;
+
+    const campaigns = spec.campaigns.map((campaign) => {
+      const adGroups = campaign.adGroups.map((adGroup) => {
+        const keywordMetrics = adGroup.keywords.flatMap((keyword) =>
+          filterMetrics(keyword.metrics, window.from, window.to),
+        );
+        return {
+          adGroupId: adGroup.id,
+          name: adGroup.name,
+          totals: aggregateMetrics(keywordMetrics),
+        };
+      });
+      const campaignMetrics = campaign.adGroups.flatMap((adGroup) =>
+        adGroup.keywords.flatMap((keyword) => filterMetrics(keyword.metrics, window.from, window.to)),
+      );
+      return {
+        campaignId: campaign.id,
+        name: campaign.name,
+        totals: aggregateMetrics(campaignMetrics),
+        adGroups,
+      };
+    });
+
+    const allMetrics = spec.campaigns.flatMap((campaign) =>
+      campaign.adGroups.flatMap((adGroup) =>
+        adGroup.keywords.flatMap((keyword) => filterMetrics(keyword.metrics, window.from, window.to)),
+      ),
+    );
+
+    return {
+      accountId: spec.id,
+      name: spec.name,
+      currency: spec.currency,
+      targetCac: spec.targetCac,
+      window,
+      totals: aggregateMetrics(allMetrics),
+      campaigns,
+    };
+  }
+
+          keywordTexts(account              )                      {
+    const texts = new Map                ();
+    for (const campaign of account.spec.campaigns) {
+      for (const adGroup of campaign.adGroups) {
+        for (const keyword of adGroup.keywords) {
+          texts.set(keyword.id, keyword.text);
+        }
+      }
+    }
+    return texts;
+  }
+
+  getSearchTerms(
+    accountId        ,
+    query                                                                       = {},
+  )                            {
+    const account = this.getAccount(accountId);
+    const window = this.resolveWindow(account, query.from, query.to);
+    const minClicks = query.minClicks ?? 0;
+    const minCost = query.minCost ?? 0;
+    const keywordTexts = this.keywordTexts(account);
+    const rows                  = [];
+
+    for (const campaign of account.spec.campaigns) {
+      for (const adGroup of campaign.adGroups) {
+        for (const searchTerm of adGroup.searchTerms) {
+          const totals = aggregateMetrics(
+            filterMetrics(searchTerm.metrics, window.from, window.to),
+          );
+          if (totals.clicks < minClicks || totals.cost < minCost) continue;
+          rows.push({
+            searchTermId: searchTerm.id,
+            text: searchTerm.text,
+            keywordId: searchTerm.keywordId,
+            keywordText: keywordTexts.get(searchTerm.keywordId) ?? '',
+            adGroupId: adGroup.id,
+            adGroupName: adGroup.name,
+            campaignId: campaign.id,
+            campaignName: campaign.name,
+            metrics: totals,
+          });
+        }
+      }
+    }
+
+    return { rows };
+  }
+
+  getKeywords(
+    accountId        ,
+    query                                 = {},
+  )                         {
+    const account = this.getAccount(accountId);
+    const window = this.resolveWindow(account, query.from, query.to);
+    const rows               = [];
+
+    for (const campaign of account.spec.campaigns) {
+      for (const adGroup of campaign.adGroups) {
+        for (const keyword of adGroup.keywords) {
+          rows.push({
+            keywordId: keyword.id,
+            text: keyword.text,
+            matchType: keyword.matchType,
+            status: keyword.status,
+            adGroupId: adGroup.id,
+            adGroupName: adGroup.name,
+            campaignId: campaign.id,
+            campaignName: campaign.name,
+            metrics: aggregateMetrics(filterMetrics(keyword.metrics, window.from, window.to)),
+          });
+        }
+      }
+    }
+
+    return { rows };
+  }
+
+  getNegatives(accountId        )                          {
+    const account = this.getAccount(accountId);
+    return {
+      rows: account.negatives.map((negative) => ({
+        id: negative.id,
+        keyword: negative.keyword,
+        matchType: negative.matchType,
+        adGroupId: negative.adGroupId,
+        createdAt: negative.createdAt,
+      })),
+    };
+  }
+
+          nextChangeId(account              )         {
+    account.changeSeq += 1;
+    return `chg_${account.changeSeq}`;
+  }
+
+          findAdGroup(account              , adGroupId        )          {
+    return account.spec.campaigns.some((campaign) =>
+      campaign.adGroups.some((adGroup) => adGroup.id === adGroupId),
+    );
+  }
+
+          applyAddNegative(account              , input                  )                {
+    const keyword = input.keyword.trim();
+    const adGroupId = input.adGroupId ?? null;
+    if (adGroupId !== null && !this.findAdGroup(account, adGroupId)) {
+      throw new HttpError(404, 'not_found', `ad group ${adGroupId} not found`);
+    }
+    const duplicate = account.negatives.some(
+      (negative) =>
+        negative.adGroupId === adGroupId &&
+        negative.matchType === input.matchType &&
+        normalizeKeyword(negative.keyword) === normalizeKeyword(keyword),
+    );
+    if (duplicate) {
+      throw new HttpError(
+        409,
+        'conflict',
+        `negative keyword "${keyword}" (${input.matchType}) already exists`,
+      );
+    }
+    const changeId = this.nextChangeId(account);
+    const createdAt = new Date(this.now()).toISOString();
+    const negative                  = {
+      id: `neg_${randomUUID().replace(/-/g, '').slice(0, 16)}`,
+      keyword,
+      matchType: input.matchType,
+      adGroupId,
+      createdAt,
+    };
+    account.negatives.push(negative);
+    return {
+      changeId,
+      status: 'applied',
+      requested: {
+        accountId: account.spec.id,
+        adGroupId,
+        keyword,
+        matchType: input.matchType,
+      },
+      confirmed: {
+        id: negative.id,
+        keyword: negative.keyword,
+        matchType: negative.matchType,
+        adGroupId: negative.adGroupId,
+        createdAt: negative.createdAt,
+      },
+    };
+  }
+
+          applyPauseKeyword(account              , keywordId        )                {
+    let found                                                                                                                                       = null;
+    for (const campaign of account.spec.campaigns) {
+      for (const adGroup of campaign.adGroups) {
+        for (const keyword of adGroup.keywords) {
+          if (keyword.id === keywordId) {
+            found = { keyword, adGroupId: adGroup.id, campaignId: campaign.id };
+          }
+        }
+      }
+    }
+    if (!found) {
+      throw new HttpError(404, 'not_found', `keyword ${keywordId} not found`);
+    }
+    const changeId = this.nextChangeId(account);
+    found.keyword.status = 'paused';
+    return {
+      changeId,
+      status: 'applied',
+      requested: {
+        accountId: account.spec.id,
+        keywordId,
+        status: 'paused',
+      },
+      confirmed: {
+        keywordId,
+        text: found.keyword.text,
+        matchType: found.keyword.matchType,
+        status: 'paused',
+        adGroupId: found.adGroupId,
+        campaignId: found.campaignId,
+      },
+    };
+  }
+
+  addNegativeKeyword(
+    accountId        ,
+    input                  ,
+    idempotencyKey        ,
+  )                {
+    const account = this.getAccount(accountId);
+    const stored = account.idempotency.get(idempotencyKey);
+    if (stored) return structuredClone(stored);
+    const result = this.applyAddNegative(account, input);
+    account.idempotency.set(idempotencyKey, result);
+    return structuredClone(result);
+  }
+
+  pauseKeyword(accountId        , keywordId        , idempotencyKey        )                {
+    const account = this.getAccount(accountId);
+    const stored = account.idempotency.get(idempotencyKey);
+    if (stored) return structuredClone(stored);
+    const result = this.applyPauseKeyword(account, keywordId);
+    account.idempotency.set(idempotencyKey, result);
+    return structuredClone(result);
+  }
+
+  addNegativeKeywordsBatch(
+    accountId        ,
+    items                    ,
+    options                        = {},
+  )                    {
+    const account = this.getAccount(accountId);
+    const results                    = [];
+    items.forEach((item, index) => {
+      if (options.partial && index > 0) {
+        results.push({
+          ok: false,
+          error: { code: 'internal_error', message: 'injected partial failure' },
+        });
+        return;
+      }
+      try {
+        const result = this.applyAddNegative(account, item);
+        results.push({ ok: true, changeId: result.changeId });
+      } catch (error) {
+        results.push({ ok: false, error: toBatchError(error) });
+      }
+    });
+    return results;
+  }
+
+  pauseKeywordsBatch(
+    accountId        ,
+    items                              ,
+    options                        = {},
+  )                    {
+    const account = this.getAccount(accountId);
+    const results                    = [];
+    items.forEach((item, index) => {
+      if (options.partial && index > 0) {
+        results.push({
+          ok: false,
+          error: { code: 'internal_error', message: 'injected partial failure' },
+        });
+        return;
+      }
+      try {
+        const result = this.applyPauseKeyword(account, item.keywordId);
+        results.push({ ok: true, changeId: result.changeId });
+      } catch (error) {
+        results.push({ ok: false, error: toBatchError(error) });
+      }
+    });
+    return results;
+  }
+
+  setFaults(accountId        , config             )       {
+    const account = this.getAccount(accountId);
+    account.faults = {
+      mode: config.mode,
+      rate: config.rate ?? 1,
+      retryAfterSeconds: config.retryAfterSeconds ?? 1,
+      readDelayMs: config.readDelayMs ?? 200,
+    };
+  }
+
+  clearFaults(accountId        )       {
+    const account = this.getAccount(accountId);
+    account.faults = { mode: 'none' };
+  }
+
+  issueToken()                                       {
+    const token = `mkt_${randomBytes(24).toString('hex')}`;
+    const expiresAtMs = this.now() + TOKEN_TTL_MS;
+    this.issuedTokens.set(token, expiresAtMs);
+    return { token, expiresAt: new Date(expiresAtMs).toISOString() };
+  }
+
+  isTokenValid(token        )          {
+    if (token === this.staticToken) return true;
+    const expiresAt = this.issuedTokens.get(token);
+    if (expiresAt === undefined) return false;
+    if (expiresAt <= this.now()) {
+      this.issuedTokens.delete(token);
+      return false;
+    }
+    return true;
+  }
+
+  invalidateToken(token        )       {
+    if (this.issuedTokens.has(token)) {
+      this.issuedTokens.delete(token);
+    }
+  }
+}
+
+

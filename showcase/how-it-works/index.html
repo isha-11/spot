@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Spot works</title>
+<meta name="description" content="What goes in, what comes out, the checks between a model’s answer and an ad account, and how work survives a crash. Built by Isha Pachkawade.">
+<meta name="author" content="Isha Pachkawade">
+<meta property="og:title" content="How Spot works">
+<meta property="og:description" content="What goes in, what comes out, the checks between a model’s answer and an ad account, and how work survives a crash. Built by Isha Pachkawade.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Spot">
+<meta property="og:url" content="https://isha-11.github.io/spot-demo/how-it-works/">
+<meta property="og:image" content="https://isha-11.github.io/spot-demo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Spot, a ceramic dog. Both searches say free. Which one wastes your money?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://isha-11.github.io/spot-demo/how-it-works/">
+<link rel="icon" href="../assets/logo.svg">
+<script>try{const t=localStorage.getItem('spot-theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Martian+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/how.js"></script>
+</head>
+<body class="how">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/logo.svg" alt="">Spot</a>
+  <nav aria-label="Pages"><a href="../evals/">Evaluations</a><a href="../stories/">Demo stories</a><a href="../how-it-works/" aria-current="page">How it works</a></nav>
+  <div class="maker"><span class="by">Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><button class="theme" type="button">Theme: system</button></div>
+</header>
+<main id="main">
+<section class="open">
+  <div class="open-l">
+    <h1>Take out a safeguard. See what breaks.</h1>
+    <p>A model suggests which searches to stop paying for. Code checks it, a person approves, and code checks again.</p>
+    <div class="face" id="face-p" data-mood="flat"></div>
+  </div>
+  <div class="paper desk">
+    <h2 class="desk-h">Take out:</h2>
+    <div id="part-chips"></div>
+    <div aria-live="polite">
+      <p class="part-say" id="part-say">All three are in place. Pick one to remove it.</p>
+      <div class="pair" id="part-out"><ul class="two"><li><b>The write key</b><br>lets the API recognise a write it has already made.</li><li><b>The leads rule</b><br>protects any search that has brought in a real lead.</li><li><b>The last recheck</b><br>compares today’s facts with the ones you approved.</li></ul></div>
+      <p id="part-more"></p>
+    </div>
+    <p class="small soft">Spot’s real code and mock API, in your browser. The code is not changed. The demo skips the check, hides the key from the API, or shows the recheck old facts.</p>
+  </div>
+  <nav class="jump" aria-label="On this page"><a href="#io">In and out</a><a href="#system">The system</a><a href="#checks">Checks</a><a href="#durable">Surviving a crash</a><a href="#compare">Alternatives</a><a href="#limits">Limits</a><a href="#run">Run it</a></nav>
+</section>
+
+<section class="sec" id="io"><h2>What goes in, what comes out</h2>
+  <div class="twocol tight gap"><div><h3>In</h3><dl class="defs">
+    <div><dt>Business facts</dt><dd>What you sell and do not, in your words. Spot trusts only these.</dd></div>
+    <div><dt>Search numbers</dt><dd>Clicks, spend, qualified leads and days of data.</dd></div>
+    <div><dt>Ads and pages</dt><dd>The ad’s text and a saved copy of the page it opens.</dd></div></dl></div>
+  <div><h3>Out: one answer for each search</h3><dl class="defs">
+    <div><dt>Block</dt><dd>Wrong searcher, no leads. Proposes one exact block.</dd></div>
+    <div><dt>Keep</dt><dd>A real buyer, even if a word looks wrong.</dd></div>
+    <div><dt>Fix the page</dt><dd>Right searcher, but the ad or page lets them down.</dd></div>
+    <div><dt>Ask the owner</dt><dd>The facts do not say, so Spot asks one question.</dd></div>
+    <div><dt>Wait</dt><dd>Too new to judge against your sales cycle.</dd></div></dl></div></div>
+</section>
+
+<section class="sec" id="system"><div class="head"><h2>The system</h2>
+  <p>The browser and the worker never talk to each other. Everything goes through one event log in Postgres.</p></div>
+  <figure class="arch" role="img" aria-label="The browser talks to a Next.js app over HTTP and server-sent events. The app and a separate worker both read and write Postgres. Only the worker calls the ads API, with retries and a read-back.">
+    <div class="box"><b>Browser</b><span>Watches a review live</span></div><div class="wire"><span>HTTP, live events</span></div>
+    <div class="box"><b>Next.js app</b><span>Pages, API, live stream</span></div><div class="wire"><span>LISTEN / NOTIFY</span></div>
+    <div class="box main"><b>Postgres</b><span>Event log, proposals, decisions, ledger</span></div><div class="wire"><span>claim with a lease</span></div>
+    <div class="box"><b>Worker</b><span>Model, checks, applier</span></div><div class="wire"><span>keyed write, read back</span></div>
+    <div class="box"><b>Mock Ads API</b><span>Fails on purpose</span></div>
+  </figure>
+  <p class="small soft">TypeScript throughout: Next.js, a Node worker, Postgres, and zod for every model answer. Models are called through one interface, <a href="https://github.com/isha-11/spot/blob/59f2b2dc845f175d64972b3d2756cf126584cc3f/lib/llm" target="_blank" rel="noopener">lib/llm</a>.</p>
+</section>
+
+<section class="sec" id="checks"><h2>What stands between the model and the account</h2>
+  <ol class="ladder">
+    <li><div><h3>The whole answer has to make sense</h3><p>A missing search, a repeated one or an invented source throws out the entire answer.</p></div><div data-code="whole"></div></li>
+    <li><div><h3>Leads protect a search</h3><p>If a search has brought even one qualified lead, no reason is good enough to block it.</p></div><div data-code="leads"></div></li>
+    <li><div><h3>The block must touch nothing else</h3><p>Spot plays the block against every other search in the account before it proposes it.</p></div><div data-code="collateral"></div></li>
+    <li><div><h3>A cited fact has to rule the search out</h3><p>If code cannot tell from the wording, the model gets one second look. It is not shown its first answer, and it must quote the fact word for word.</p></div><div data-code="support"></div></li>
+  </ol>
+  <p class="after">These checks prove structure, not wisdom. A well-cited bad Keep gets through, and <a href="../evals/#harness">one did</a>. The same model can also make the same mistake twice.</p>
+</section>
+
+<section class="sec" id="durable"><div class="head"><h2>Surviving a crash</h2>
+  <p>A review can take many seconds and several model calls. A worker can die in any of them.</p></div>
+  <ol class="ladder">
+    <li><div><h3>Work is leased, not owned</h3><p>A worker claims a review for a limited time. If it dies, the lease runs out and another worker takes over.</p></div><div data-code="lease"></div></li>
+    <li><div><h3>Finished steps are read back, not run again</h3><p>Each step is saved as an event. The next worker finds the saved answer and does not pay for the model call twice.</p></div><div data-code="replay"></div></li>
+    <li><div><h3>An approval fits one block only</h3><p>Just before writing, Spot matches the approval to the saved review and its key. Any mismatch marks it stale, and nothing is sent.</p></div><div data-code="binding"></div></li>
+    <li><div><h3>Writes carry an idempotency key</h3><p>A repeated write with the same key gets the first answer back. Without it, the API refuses the repeat as a duplicate, and Spot records a failure for a block that is live. It needs an ads API that honours the key, as the mock does.</p><p>Spot then reads the account again. Only then does the ledger say confirmed.</p></div><div data-code="idem"></div></li>
+  </ol>
+  <p class="after"><a class="btn" href="../#write">Break a write and watch it recover</a></p>
+</section>
+
+<section class="sec" id="compare"><h2>Against the alternatives</h2>
+  <div class="tablewrap gap" tabindex="0" role="region" aria-label="Alternatives"><table><thead><tr><th scope="col">Approach</th><th scope="col">Does better</th><th scope="col">Falls short</th></tr></thead><tbody>
+    <tr class="us"><th scope="row">Spot</th><td>Tells a wrong searcher from a wrong page, cites evidence, previews each block</td><td>Narrow. Exact blocks only, on a mock account</td></tr>
+    <tr><th scope="row">Report and spreadsheet</th><td>Free, and you know your business best</td><td>Slow, and shows cost without the ad, page or facts</td></tr>
+    <tr><th scope="row">Platform rules</th><td>Always on, good for simple triggers</td><td>Mostly act on numbers, not on what you sell</td></tr>
+    <tr><th scope="row">General chatbot</th><td>Flexible, takes any pasted data</td><td>By default no fixed answers, block preview or approval</td></tr></tbody></table></div>
+</section>
+
+<section class="sec" id="limits"><div class="head start"><h2>Limits</h2>
+  <ul class="plain"><li>All accounts are synthetic, and one person wrote the labels. Nothing here shows how Spot does on a real account.</li><li>Block previews approximate Google’s published matching rules. They are not Google’s behaviour.</li><li>The ads API is a mock, held in memory. There is no sign-in, only a cookie.</li><li>Northwind spent <span class="mono">$752.50</span> of <span class="mono">$1,984.50</span> on the four searches marked Block. That is past spend, not a saving.</li><li>An exact block stops one wording. The same person can search again in other words.</li></ul></div>
+</section>
+
+<section class="sec" id="run"><div class="head"><h2>Run it on your machine</h2>
+  <p>You need Node 26 and Docker. The seeded account makes no model calls.</p></div>
+  <div class="codebox gap"><pre id="cmd" tabindex="0"><span>git clone https://github.com/isha-11/spot &amp;&amp; cd spot</span><span>npm install</span><span>cp .env.example .env</span><span>docker compose up -d        # Postgres</span><span>npm run db:migrate</span><span>npm run mock                # mock ads API on :4100, in its own terminal</span><span>npm run dev                 # web on :3000, in its own terminal</span><span>npm run worker              # in its own terminal</span><span>npm run seed                # the Northwind account</span></pre></div>
+  <p class="cp"><button class="btn quiet" type="button" data-copy="cmd">Copy</button></p>
+</section>
+<section class="sec" id="more"><h2>Three more things to try</h2>
+  <div class="doors"><a class="door" href="../"><span>Start</span><b>Both searches say “free.” Which one wastes your money?</b><i>Try it →</i></a><a class="door" href="../evals/"><span>Evaluations</span><b>Can you judge a search better than the AI?</b><i>Try it →</i></a><a class="door" href="../stories/"><span>Demo stories</span><b>You run the ads. What would you block?</b><i>Try it →</i></a></div>
+</section>
+
+</main>
+<footer class="foot"><span>Built by Isha Pachkawade</span><a href="https://www.linkedin.com/in/isha-pachkawade/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/isha-11" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/isha-11/spot" target="_blank" rel="noopener">Source code</a><span>Every business and ad account here is fictional.</span></footer>
+</body>
+</html>
