@@ -19,17 +19,21 @@ In a single run on 14 held-out synthetic cases, Spot flagged all 8 searches labe
 
 **[Open the live demo: https://isha-11.github.io/spot-demo/](https://isha-11.github.io/spot-demo/)**
 
-These are prepared examples. Decisions are simulated in your browser. No account or model credits needed. This is not the full backend (see [Static demo vs full local backend](#static-demo-vs-full-local-backend)).
+No account, install or model credits needed. You run Northwind, a made-up shop that sells espresso machines to cafes.
 
-A guided walkthrough, starting at [the Northwind story](https://isha-11.github.io/spot-demo/t/northwind/):
+1. **Spot the waste.** Two searches both say "free". Pull out the one that wastes your money.
+2. **See why.** Follow five searches from the click to the landing page, then to the facts Spot checked. For the refurbished machine he asks you a question, and your answer changes his verdict.
+3. **Block the word, or the search?** Try a wide block and watch which paying searches it would cut off. Then approve the one exact block Spot proposed.
+4. **Break it halfway.** Pick **Lose the API's reply** or **Kill the worker mid-write**. Spot sends the write twice, and the account still changes once. **Change the facts after approval** and he sends nothing.
+5. **Try to get past the checks.** Answer as the model would, and see the line of code that stops you. **Tell a careful lie** gets through, which is why a person approves every block.
 
-1. The opening scene sorts each search into a verdict. Use **Replay** to watch it again.
-2. **Same word, different searcher** shows two searches that share a word but get different verdicts.
-3. **Step 1 of 5** is the first search to review. Click **Approve block** and the simulated write plays out as approved, rechecked, written, read back. Then click **Next search**. **Reject** is there too.
-4. One step is a question for the owner. Choose an answer (for example "No, we do not sell refurbished commercial espresso machines.") and Spot starts a new review. If the answer is broader than the question, it asks you to check the scope first.
-5. After the last step, **See your summary** opens **Here is what you did**: your blocks, your answer, and what Spot left alone, with a reason for each. **Go to this step** returns to any step.
+Three more pages:
 
-Returning visitor? Click **Reset story** on the summary to start over. **Skip to summary** is available at any point. Everything is simulated in your browser.
+- [Evaluations](https://isha-11.github.io/spot-demo/evals/): judge five test searches yourself, then see every development answer, including the wrong ones.
+- [Demo stories](https://isha-11.github.io/spot-demo/stories/): make the call for two other shops.
+- [How it works](https://isha-11.github.io/spot-demo/how-it-works/): take out a safeguard and see what breaks.
+
+**What is real:** the checks, block matching, write and recovery code, and mock Ads API come from this repo and run in your browser with only their types removed. **What is simulated:** Postgres, the network, the clock, and two small libraries for checking data shapes and hashing. The model's answers are prepared, so no model runs. For the full system, see [Static demo vs full local backend](#static-demo-vs-full-local-backend).
 
 Offline reviews of how Spot behaves, with the failures included: [`docs/intent-failure-review.md`](docs/intent-failure-review.md) and [`eval/esci/failure-review.md`](eval/esci/failure-review.md). Scores and caveats are in [Evaluation](#evaluation) and [Limits](#limits).
 
@@ -37,12 +41,12 @@ Offline reviews of how Spot behaves, with the failures included: [`docs/intent-f
 
 | | Live demo (GitHub Pages) | Full local backend |
 |---|---|---|
-| Runs | Static files, scripted stories | Next.js app, worker, Postgres, Mock Ads API |
-| State | Private to your browser, not shared | Postgres, per visitor cookie |
+| Runs | Static files, with Spot's own checks and write code in your browser | Next.js app, worker, Postgres, Mock Ads API |
+| State | Nothing saved except your theme choice | Postgres, per visitor cookie |
 | Model calls | None | Yes, if you configure a provider |
 | How to run | Open the link | [Run it locally](#run-it-locally) |
 
-How the Pages build works: [`docs/pages.md`](docs/pages.md). Details on intent classification and guard rules: [`docs/intent.md`](docs/intent.md).
+The published files are in [`isha-11/spot-demo`](https://github.com/isha-11/spot-demo). Details on intent classification and guard rules: [`docs/intent.md`](docs/intent.md).
 
 ## How it works
 
@@ -180,7 +184,7 @@ The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](
 | `dev` | `next dev` | Next.js dev server |
 | `build` | `next build` | Production build |
 | `start` | `next start` | Serve the production build |
-| `build:pages` | `node scripts/build-pages.mjs` | Build the static GitHub Pages demo |
+| `build:pages` | `node scripts/build-pages.mjs` | Build the earlier static demo (no longer the live site, see [`docs/pages.md`](docs/pages.md)) |
 | `worker` | `tsx worker/index.ts` | Turn runner and Applier loops |
 | `mock` | `tsx services/mock-ads/index.ts` | Mock Ads API on port 4100 |
 | `db:migrate` | `tsx db/migrate.ts` | Apply `db/migrations/*.sql` in order |
@@ -192,7 +196,7 @@ The legacy v0/v1 harness (`npm run eval`, protocol in [`docs/eval-protocol.md`](
 
 Not npm scripts: `npx tsx eval/intent/cli.ts` (intent benchmark), `npx tsx scripts/reset-demo.ts` (demo reset).
 
-To build the same static export for another GitHub Pages project path: `PAGES_BASE=/spot-demo-preview NEXT_PUBLIC_SITE_URL=https://isha-11.github.io/spot-demo-preview npm run build:pages` (defaults: `/spot-demo` and `https://isha-11.github.io/spot-demo`).
+To build the earlier static demo for another GitHub Pages project path: `PAGES_BASE=/spot-demo-preview NEXT_PUBLIC_SITE_URL=https://isha-11.github.io/spot-demo-preview npm run build:pages` (defaults: `/spot-demo` and `https://isha-11.github.io/spot-demo`).
 
 ## Stack
 

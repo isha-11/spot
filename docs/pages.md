@@ -1,5 +1,7 @@
 # GitHub Pages demo
 
+> **This describes the earlier demo.** Since 2026-12-22 the live site at https://isha-11.github.io/spot-demo/ is a separate static site, and `npm run build:pages` does not build it. Do not publish `out/` to `isha-11/spot-demo`: it would replace the live site.
+
 Target: https://isha-11.github.io/spot-demo/ (static, `$0`, no server).
 
 ## Build
